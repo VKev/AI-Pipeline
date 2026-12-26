@@ -1,0 +1,13 @@
+{
+ "archetype": "aura-weapon",
+ "situation": "aura",
+ "style": "stylized",
+ "layers": 3,
+ "visible_s": 1.03,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "sprite", "mesh": "billboard", "delay": 0.017, "life": 1.01, "count": 19, "blend": "alpha", "shader": "custom", "tex": {"main": "flip-misc-09"}, "grid": "2x2", "size_m": [[0, 0.3], [0.1, 0.461], [0.25, 0.751], [0.5, 1.07], [0.75, 1.27], [1, 1.41]], "speed_mps": [[0, 0.641], [0.1, 0.966], [0.25, 0.00289], [0.5, 0.00234], [0.75, 0.0023], [1, 0.992]], "travel_m": 0.558, "hdr_rgb": [0.219, 0.0, 3.0], "alpha": [[0, 0.983], [0.1, 0.9], [0.25, 0.75], [0.5, 0.5], [0.75, 0.25], [1, 0.0255]], "motion": ["expand", "burst", "billow", "fade"]},
+  {"order": 1, "shape": "sprite", "mesh": "billboard", "delay": 0.016, "life": 0.329, "count": 9, "blend": "alpha", "shader": "custom", "tex": {"main": "flip-misc-09"}, "grid": "2x2", "size_m": [[0, 0.339], [0.1, 0.421], [0.25, 0.685], [0.5, 0.976], [0.75, 1.16], [1, 1.49]], "spin_deg": 65, "speed_mps": [[0, 0.77], [0.1, 0.865], [0.25, 0.815], [0.5, 0.203], [0.75, 0.835], [1, 0.692]], "travel_m": 0.228, "hdr_rgb": [0.219, 0.0, 3.0], "alpha": [[0, 0.947], [0.1, 0.9], [0.25, 0.75], [0.5, 0.5], [0.75, 0.25], [1, 0.0354]], "motion": ["expand", "spin", "billow", "fade"]},
+  {"order": 2, "shape": "plane", "mesh": "other", "delay": 0.017, "life": 0.4, "count": 3, "blend": "alpha", "shader": "custom", "tex": {"main": "other"}, "size_m": 4.0, "hdr_rgb": [9.77, 0.0, 55.0], "alpha": [[0, 1.0], [0.1, 1.0], [0.25, 1.0], [0.5, 0.896], [0.75, 0.0], [1, 0.0]], "motion": ["pop", "fade"]}
+ ]
+}

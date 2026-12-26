@@ -1,0 +1,13 @@
+{
+ "archetype": "dust-land",
+ "situation": "dust",
+ "style": "stylized",
+ "layers": 3,
+ "visible_s": 0.786,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "sprite", "mesh": "billboard", "delay": 0.017, "life": 0.769, "count": 7, "blend": "alpha", "shader": "erosion", "tex": {"main": "smoke-01", "erode": "noise-05", "mask": "white", "warp": "glow-01"}, "size_m": [[0, 0.17], [0.1, 0.369], [0.25, 0.916], [0.5, 1.33], [0.75, 1.33], [1, 1.33]], "speed_mps": [[0, 3.36], [0.1, 2.83], [0.25, 1.32], [0.5, 0.695], [0.75, 0.335], [1, 0.126]], "travel_m": 0.848, "hdr_rgb": [0.722, 0.648, 0.466], "hdr_scale": [[0, 0.208], [0.1, 0.273], [0.25, 0.398], [0.5, 0.605], [0.75, 0.813], [1, 1.0]], "alpha": [[0, 5.0], [0.1, 0.886], [0.25, 0.15], [0.5, 0.0844], [0.75, 0.0332], [1, 0.00471]], "dp_x": [[0, 0.9], [0.1, 0.9], [0.25, 0.9], [0.5, 0.899], [0.75, 0.0705], [1, -0.93]], "dp_y": 1.0, "dp_z": 1.0, "params": {"glow_power_intensity": [0.0, 3.5], "erosion_power_mix": [0.5, 1.0], "soft_fade_per_m": 2.0, "erode_uv": [0.4, 0.4, 0.0, 0.7]}, "motion": ["burst", "billow", "erode", "fade"]},
+  {"order": 1, "shape": "wall-ring", "mesh": "wall-ring-bowl", "delay": 0.017, "life": 0.25, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "flip-smoke-02", "erode": "noise-01", "mask": "white"}, "grid": "2x3", "size_m": [[0, 0.0197], [0.1, 0.0423], [0.25, 0.125], [0.5, 0.154], [0.75, 0.163], [1, 0.168]], "speed_mps": [[0, 4.0], [0.1, 4.0], [0.25, 4.0], [0.5, 4.0], [0.75, 4.0], [1, 4.0]], "travel_m": 1.0, "hdr_rgb": [0.74, 0.664, 0.478], "alpha": [[0, 1.0], [0.1, 1.0], [0.25, 0.929], [0.5, 0.335], [0.75, 0.181], [1, 0.057]], "params": {"glow_power_intensity": [0.0, 1.0], "erosion_power_mix": [0.1, 0.0], "soft_fade_per_m": 1.0}, "motion": ["expand", "burst", "billow", "fade"]},
+  {"order": 2, "shape": "plane", "mesh": "plane", "delay": 0.017, "life": 0.307, "count": 1, "blend": "alpha", "shader": "flipbook", "tex": {"main": "flip-smoke-01"}, "size_m": 2.0, "hdr_rgb": [0.74, 0.664, 0.478], "alpha": 0.5, "motion": ["pop"]}
+ ]
+}

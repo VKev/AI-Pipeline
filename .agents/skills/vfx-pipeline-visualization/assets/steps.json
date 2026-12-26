@@ -1,0 +1,219 @@
+[
+ {
+  "id": "ref",
+  "name": "Ảnh ref",
+  "needs": "bbox",
+  "ask": "Nguồn có gì, và thiếu gì?",
+  "do": [
+   "Xếp ảnh theo thứ tự thời gian, giữ nguyên kích thước gốc.",
+   "So vật đứng yên như tường, sàn giữa các ảnh để biết camera có di chuyển không.",
+   "Ghi ra những thứ ảnh tĩnh không cho biết: mốc giây, chiều sâu, kiểu blend, UV chạy."
+  ],
+  "done": "Mọi ảnh cùng cỡ, đúng thứ tự, đã biết camera đứng yên hay không.",
+  "avoid": [
+   "Coi lỗi vẽ trong ảnh là chuyển động thật."
+  ],
+  "out": "Bộ ảnh có thứ tự",
+  "skill": "",
+  "cmd": ""
+ },
+ {
+  "id": "bbox",
+  "name": "BBox",
+  "needs": "bbox",
+  "ask": "Trong từng ảnh có những gì, và vật nào là vật cũ?",
+  "do": [
+   "Kiểm kê từng ảnh riêng, chưa so với ảnh khác. Mỗi tia, mỗi viên đá một hộp.",
+   "Chỗ dày thì cắt ô phóng to rồi mới đặt hộp.",
+   "Ghép ID giữa hai ảnh liền nhau theo hướng bay, góc, dáng và độ sáng, không ghép chỉ vì ở gần.",
+   "Khớp chưa chắc thì giữ ID riêng và đánh dấu hỏi."
+  ],
+  "done": "Mỗi ID có tối đa một hộp trong một ảnh, và đã soát cả đời của ID đó.",
+  "avoid": [
+   "Gộp nhiều hạt vào một hộp.",
+   "Đặt hộp cho thứ đang bị che."
+  ],
+  "out": "hộp và ID trên trang này",
+  "skill": "vfx-bbox",
+  "cmd": "python scripts/render.py INPUT_DIR MANIFEST.json"
+ },
+ {
+  "id": "motion",
+  "name": "Motion",
+  "needs": "motion",
+  "ask": "Lực nào đẩy, và mỗi vật bay theo lực đó ra sao trong 3D?",
+  "do": [
+   "Tìm vector lực tổng quát trước: từ đâu tới đâu, mạnh nhất lúc nào, cái gì dội lại.",
+   "Mỗi component lấy luật bay từ lực của nó: hút vào thì nhanh dần, văng ra thì hãm lại, vật nặng thì rơi.",
+   "Đặt đường bay vào không gian: phủ cầu, nón hoặc quấn quanh trục, không nằm trên một mặt phẳng.",
+   "Ref là ảnh phẳng, có thể vẽ sai. Giữ hình và màu, đổi hướng bay ở chỗ cần, rồi ghi lại đã đổi gì.",
+   "Số đo trên ảnh 2D chỉ để đối chiếu chỗ đứng và nhịp."
+  ],
+  "done": "Xoay 45°, 90°, 180° và nhìn từ trên đều đọc được lực đi từ đâu tới đâu, không nhóm hạt nào dẹt thành một tờ.",
+  "avoid": [
+   "Bắt đầu từ từng hạt trước khi có vector lực.",
+   "Chép đường đi trên ảnh ra một độ sâu duy nhất.",
+   "Nói khung bù như thể đã quan sát được."
+  ],
+  "out": "vector lực và đường bay 3D trên trang này",
+  "skill": "vfx-motion",
+  "cmd": "python scripts/motion.py render INPUT_DIR review.json"
+ },
+ {
+  "id": "part",
+  "name": "Part",
+  "needs": "parts",
+  "ask": "Một emitter với khoảng ngẫu nhiên có vẽ được cả hai không?",
+  "do": [
+   "Chia effect thành 3–7 component lớn trước, mỗi cái một việc, một chỗ gắn, một khoảng thời gian.",
+   "Tách theo chỗ gắn trước: nòng, đạn, điểm trúng, mặt sàn. Mỗi chỗ một prefab.",
+   "Trong một nhóm, gộp các ID cùng dáng, cùng luật bay, cùng đồng hồ.",
+   "Chỉ tách khi nêu được lý do: khác hình, khác kiểu dựng, khác đồng hồ, khác chuyển động, khác màu, khác cỡ.",
+   "Tìm lớp không có hộp, như quầng sáng và ánh hắt sàn, bằng cách trừ với ảnh không có effect."
+  ],
+  "done": "Mỗi hộp thuộc đúng một part, và part nào cũng có lý do tách.",
+  "avoid": [
+   "Tách vì đông hạt.",
+   "Gộp lửa và khói khi khói còn mà lửa đã tắt."
+  ],
+  "out": "nhóm và part trên trang này",
+  "skill": "vfx-parts",
+  "cmd": "python scripts/parts.py render INPUT_DIR parts.json"
+ },
+ {
+  "id": "mesh",
+  "name": "3D",
+  "needs": [
+   "d3",
+   "creator"
+  ],
+  "ask": "Xoay camera thì hình này có phải đổi dáng không?",
+  "do": [
+   "Hỏi từng part: có bề dày thật và che được thứ phía sau không? Có thì là khối 3D.",
+   "Không có bề dày nhưng phải ôm một trục, một mặt sàn hay một vỏ thì là mesh, đứng yên khi camera xoay.",
+   "Hình trông như nhau từ mọi phía thì là tấm quay về camera. Có hướng bay thì khóa trục dài theo hướng đó.",
+   "Nối hai điểm hoặc uốn trong không gian thì là dải dọc đường cong.",
+   "Ghi chỗ gắn, trục, cỡ bằng mét và chiều UV cho từng part."
+  ],
+  "done": "Xoay 45°, 90°, 180° và nhìn từ trên, part nào cũng giữ đúng nghĩa của nó.",
+  "avoid": [
+   "Dựng khói lửa bằng khối cầu: trông ra bong bóng.",
+   "Để vòng phép quay về camera: nghiêng máy là nó nghiêng theo.",
+   "Để mọi tấm cùng một độ sâu: nhìn ngang còn một dải mỏng."
+  ],
+  "out": "khối, mesh hay tấm quay về camera cho từng part",
+  "skill": "vfx-3d",
+  "cmd": "python scripts/shape.py render INPUT_DIR 3d.json"
+ },
+ {
+  "id": "texture",
+  "name": "Texture",
+  "needs": [
+   "texture",
+   "creator"
+  ],
+  "ask": "Bỏ hết màu đi, chỗ nào vẫn còn nét vẽ để nhận ra?",
+  "do": [
+   "Soi ref từng vùng ở 300%, bỏ màu. Còn thấy viền, nét trong, bậc tông thì cần texture. Chỉ còn loang mờ thì để shader.",
+   "Chọn kiểu: nét tay stylized, mảng cứng 2–3 tông, bóng một tông, nét sắc lõi sáng, khói mềm, hoa văn, nhiễu.",
+   "Tả hình của ô: dáng ngoài, chỗ dày chỗ mảnh, đầu và đuôi, có mấy bậc xám.",
+   "Vẽ thuần trắng đen. Độ xám là vị trí trên dải màu, alpha là chỗ có nét. Màu để shader tô.",
+   "Mỗi nét trọn trong một ô có đúng tỉ lệ dài rộng khi hiện lên. Dải dài thêm thì lát tiếp, không kéo giãn."
+  ],
+  "done": "Đặt ô xám cạnh vùng ref đã bỏ màu ở cùng cỡ thì nhận ra cùng tay vẽ.",
+  "avoid": [
+   "Vẽ sẵn màu, quầng hay nhòe vào texture: sau này không đổi màu được.",
+   "Ghép hình từ hình tròn, tam giác đều.",
+   "Kéo một ô cho vừa dải dài."
+  ],
+  "out": "ô texture xám và dải màu cho từng part",
+  "skill": "vfx-texture",
+  "cmd": "python scripts/texture.py render INPUT_DIR texture.json"
+ },
+ {
+  "id": "anim",
+  "name": "Animation",
+  "needs": [
+   "animation",
+   "creator"
+  ],
+  "ask": "Đứng yên một chỗ thì hình bên trong có tự đổi không?",
+  "do": [
+   "Hỏi từng part: chỉ dời, phóng, mờ là đủ, hay hình bên trong phải chảy, tan, đổi dáng? Đủ rồi thì để texture đứng yên.",
+   "Mesh thì thường quét hoặc cuộn UV. Tấm quay về camera thì thường chỉ đổi cỡ, độ đặc, hoặc chạy từng ô.",
+   "Chọn ít kỹ thuật nhất: một cái chính, thêm nhiều nhất một cái phụ.",
+   "Ghi chiều, tốc độ hoặc curve theo tuổi hạt, và loại nhiễu hợp chất liệu.",
+   "Xem mẫu chạy thử ngay trên trang trước khi dựng."
+  ],
+  "done": "Mỗi part có một cách động rõ ràng, và tắt nó đi thì thấy thiếu.",
+  "avoid": [
+   "Bật nhiễu méo cho mọi lớp: cả effect sôi lên như nhau.",
+   "Cuộn texture có hình rõ: mắt bắt được nhịp lặp.",
+   "Dùng sheet nhiều ô khi tan theo nhiễu đã đủ."
+  ],
+  "out": "kỹ thuật, tốc độ, curve và nhiễu cho từng part",
+  "skill": "vfx-animation",
+  "cmd": "python scripts/anim.py render INPUT_DIR anim.json"
+ },
+ {
+  "id": "shader",
+  "name": "Shader",
+  "needs": "creator",
+  "ask": "Từ nét vẽ, ánh sáng và cách tan đến từ đâu?",
+  "do": [
+   "Chọn một họ có sẵn trước khi viết mới. Mỗi họ là một đoạn GLSL ngắn trong runtime.",
+   "Texture xám: tra dải màu theo độ xám và tuổi hạt, nên một cụm tự nguội dần và đổi màu không phải vẽ lại.",
+   "Lõi đẩy lên HDR cho bloom bắt, thân và khe tối giữ dưới 1.",
+   "Quầng, nhòe, tan đầu nét, loang và dày ở viền khối đều tính ở đây.",
+   "Alpha cho mọi lớp mang hình dạng. Add chỉ dành cho quầng sáng mềm."
+  ],
+  "done": "Mọi lớp chạy trên một họ có sẵn, xem ảnh xám vẫn tách được nền tối, thân và lõi.",
+  "avoid": [
+   "Dùng add cho hình có tông tối: mất tông và mất viền trên nền sáng.",
+   "Dải màu hai bậc cho texture nhiều bậc xám: mất hết nét trong."
+  ],
+  "out": "họ shader và params của từng lớp",
+  "skill": "vfx-creator",
+  "cmd": "python scripts/page.py ramp effect.json LỚP ramp.png"
+ },
+ {
+  "id": "timing",
+  "name": "Nhịp",
+  "needs": "creator",
+  "ask": "Lớp nào chết trước, lớp nào ở lại?",
+  "do": [
+   "Đặt cú chạm ở khung 0 và để khung đó mạnh nhất.",
+   "Cho tuổi thọ so le: lóe tắt trước, thân tắt sau, tàn dư tắt cuối.",
+   "Bung khoảng 90% cỡ trong 3 khung, rồi chuyển sang cuộn và bốc chậm.",
+   "Vào bằng cỡ hoặc độ dài, ra bằng tan, co, nguội. Không vào và ra bằng cùng một cách."
+  ],
+  "done": "Chụp liền từng nhịp 1/60 giây không thấy khối nào bật ra hay biến mất, trừ cú chạm.",
+  "avoid": [
+   "Phồng đều rồi đứng yên.",
+   "Nối hai dáng vẽ bằng cắt cứng."
+  ],
+  "out": "delay, life và curve của từng lớp",
+  "skill": "vfx-creator",
+  "cmd": "references/timing-motion.md"
+ },
+ {
+  "id": "stack",
+  "name": "Ghép lớp",
+  "needs": "creator",
+  "ask": "Tắt lớp này đi thì mất thông tin gì?",
+  "do": [
+   "Xếp từ sàn lên: vết cháy, ánh hắt, vòng sóng, khói, lửa, gai, lõi, tia, đá.",
+   "Bật dần từng lớp theo thứ tự vẽ, mỗi lớp phải thêm được một thông tin mới.",
+   "Đặt cạnh ảnh ref ở cùng camera, sửa lớp lệch nhiều nhất trước.",
+   "Xem trên nền sáng, nền tối, và xoay camera."
+  ],
+  "done": "Tắt lớp nào cũng thấy khác, và từng cặp ảnh cạnh ref đã khớp dáng, màu, vị trí.",
+  "avoid": [
+   "Vẽ khói sau lửa thì lửa bị che.",
+   "Quá 6–8 lớp trong suốt phủ rộng chồng một chỗ: máy yếu sẽ giật."
+  ],
+  "out": "effect chạy được trên trang này",
+  "skill": "vfx-creator",
+  "cmd": "python scripts/page.py publish effect.json INPUT_DIR"
+ }
+]

@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX Creator"
+  short_description: "Dựng VFX chạy trên web từ các bước phân tích"
+  default_prompt: "Dùng $vfx-creator để dựng effect từ các bước Motion, Part, 3D, Texture, Animation đã có, làm xong từng component rồi ghi vào các bước Shader, Nhịp, Ghép lớp của trang vfx-pipeline-visualization.html."

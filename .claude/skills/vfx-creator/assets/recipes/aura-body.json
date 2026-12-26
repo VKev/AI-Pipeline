@@ -1,0 +1,15 @@
+{
+ "archetype": "aura-body",
+ "situation": "aura",
+ "style": "stylized",
+ "loop": true,
+ "layers": 4,
+ "visible_s": 1.17,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "plane", "mesh": "other", "delay": 0.0, "life": 1.0, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "other", "erode": "noise-01", "mask": "shape-05", "warp": "noise-05"}, "size_m": 2.5, "hdr_rgb": [0.0, 2.47, 16.1], "alpha": 6.0, "dp_x": 0.8, "dp_y": -0.2, "params": {"glow_power_intensity": [3.0, 3.0], "erosion_power_mix": [0.2, 1.0], "warp_strength_blend": [0.2, 1.0], "pan_noise_main": [0.0, -0.5, 0.0, -2.0], "pan_erode_mask": [0.2, -1.5, 0.0, 0.0], "edge_offset_sharp": [0.5, 0.0], "soft_fade_per_m": 2.0, "main_uv": [1.0, 1.0, 0.0, -1.0], "erode_uv": [2.0, 0.8, 0.0, 0.2], "warp_uv": [0.8, 0.8, 0.0, 0.2]}, "motion": ["scroll"]},
+  {"order": 1, "shape": "sprite", "mesh": "billboard", "delay": 0.1, "life": 1.07, "count": 14, "blend": "alpha", "shader": "erosion", "tex": {"main": "other", "erode": "noise-01", "mask": "white", "warp": "noise-05"}, "grid": "2x2", "size_m": 1.41, "hdr_rgb": [0.0, 2.45, 16.0], "hdr_scale": [[0, 0.202], [0.1, 0.202], [0.25, 0.202], [0.5, 0.432], [0.75, 0.72], [1, 1.0]], "alpha": [[0, 0.931], [0.1, 2.71], [0.25, 1.4], [0.5, 0.934], [0.75, 0.467], [1, 0.012]], "dp_x": [[0, 1.0], [0.1, 1.0], [0.25, 0.997], [0.5, 0.705], [0.75, 0.244], [1, 0.00017]], "params": {"glow_power_intensity": [2.0, 1.0], "erosion_power_mix": [0.2, 1.0], "warp_strength_blend": [0.1, 1.0], "pan_noise_main": [1.0, 0.0, 0.0, 0.0], "pan_erode_mask": [0.5, 1.0, 0.0, 0.0], "edge_offset_sharp": [0.2, 1.0], "soft_fade_per_m": 2.0, "main_uv": [1.0, 1.0, 0.0, -1.0], "erode_uv": [2.0, 2.0, 0.0, -1.0], "warp_uv": [0.5, 1.8, 0.0, -0.8]}, "motion": ["billow", "scroll", "erode", "fade"]},
+  {"order": 2, "shape": "plane", "mesh": "other", "delay": 0.0, "life": 1.0, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "other", "erode": "noise-01", "mask": "shape-05", "warp": "noise-05"}, "size_m": 2.0, "hdr_rgb": [0.0, 8.56, 16.1], "alpha": 1.0, "dp_x": 0.6, "dp_y": -0.5, "params": {"glow_power_intensity": [3.0, 3.0], "erosion_power_mix": [0.2, 1.0], "warp_strength_blend": [0.2, 1.0], "pan_noise_main": [0.0, -0.5, 0.0, -2.0], "pan_erode_mask": [0.2, -1.5, 0.0, 0.0], "edge_offset_sharp": [0.5, 0.0], "soft_fade_per_m": 2.0, "main_uv": [1.0, 1.0, 0.0, -1.0], "erode_uv": [2.0, 0.8, 0.0, 0.2], "warp_uv": [0.8, 0.8, 0.0, 0.2]}, "motion": ["scroll"]},
+  {"order": 3, "shape": "sprite", "mesh": "billboard", "delay": 0.0, "life": 1.0, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "glow-01", "mask": "white"}, "size_m": 3.5, "hdr_rgb": [0.0, 0.0819, 1.0], "alpha": 0.5, "dp_x": 1.1, "params": {"glow_power_intensity": [1.0, 1.0], "erosion_power_mix": [0.0, 1.0], "soft_fade_per_m": 1.0}, "motion": []}
+ ]
+}

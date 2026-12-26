@@ -1,0 +1,12 @@
+{
+ "archetype": "air-jump",
+ "situation": "dash",
+ "style": "stylized",
+ "layers": 2,
+ "visible_s": 0.836,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "plane", "mesh": "plane", "delay": 0.0, "life": 0.2, "count": 1, "blend": "alpha", "shader": "flipbook", "tex": {"main": "flip-misc-02"}, "size_m": 1.44, "speed_mps": [[0, 4.83], [0.1, 4.83], [0.25, 4.83], [0.5, 4.67], [0.75, 4.53], [1, 4.53]], "travel_m": 0.935, "hdr_rgb": [2.88, 2.34, 1.25], "hdr_scale": [[0, 1.0], [0.1, 1.0], [0.25, 0.714], [0.5, 0.257], [0.75, 0.257], [1, 0.257]], "alpha": [[0, 0.506], [0.1, 0.506], [0.25, 0.46], [0.5, 0.322], [0.75, 0.184], [1, 0.138]], "motion": ["burst", "cool", "fade"]},
+  {"order": 0, "shape": "ground", "mesh": "ground-quad", "delay": 0.05, "life": 0.786, "count": 1, "blend": "add-alpha", "shader": "custom", "tex": {"main": "other"}, "grid": "4x3", "size_m": [[0, 1.31], [0.1, 2.79], [0.25, 2.89], [0.5, 3.04], [0.75, 3.22], [1, 3.3]], "hdr_rgb": [0.74, 0.664, 0.478], "hdr_scale": [[0, 1.0], [0.1, 0.732], [0.25, 0.228], [0.5, 0.15], [0.75, 0.15], [1, 0.15]], "alpha": [[0, 1.5], [0.1, 0.853], [0.25, 0.292], [0.5, 0.2], [0.75, 0.0724], [1, 0.00101]], "motion": ["expand", "billow", "cool", "fade"]}
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "archetype": "telegraph-aim",
+ "situation": "telegraph",
+ "style": "stylized",
+ "layers": 5,
+ "visible_s": 0.667,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "dome", "mesh": "dome", "delay": 0.017, "life": 0.65, "count": 1, "blend": "alpha", "shader": "custom", "tex": {}, "size_m": [[0, 0.205], [0.1, 0.8], [0.25, 0.859], [0.5, 0.906], [0.75, 0.953], [1, 1.0]], "hdr_rgb": [10.0, 0.0667, 0.0], "alpha": 15.0, "motion": ["expand"]},
+  {"order": 1, "shape": "sprite", "mesh": "billboard", "delay": 0.1, "life": 0.2, "count": 1, "blend": "alpha", "shader": "custom", "tex": {"main": "flash-01"}, "size_m": [[0, 3.0], [0.1, 2.6], [0.25, 2.75], [0.5, 4.03], [0.75, 10.6], [1, 12.5]], "hdr_rgb": [97.1, 33.6, 150.0], "hdr_scale": [[0, 1.0], [0.1, 1.0], [0.25, 0.902], [0.5, 1.0], [0.75, 1.0], [1, 1.0]], "alpha": [[0, 0.0], [0.1, 0.4], [0.25, 1.0], [0.5, 1.93], [0.75, 2.0], [1, 2.0]], "motion": ["expand"]},
+  {"order": 2, "shape": "sprite", "mesh": "billboard", "delay": 0.1, "life": 0.2, "count": 1, "blend": "alpha", "shader": "custom", "tex": {"main": "flash-01"}, "size_m": [[0, 4.8], [0.1, 4.16], [0.25, 4.4], [0.5, 6.46], [0.75, 17.0], [1, 20.0]], "hdr_rgb": [97.1, 33.6, 150.0], "hdr_scale": [[0, 1.0], [0.1, 1.0], [0.25, 0.902], [0.5, 1.0], [0.75, 1.0], [1, 1.0]], "alpha": [[0, 0.0], [0.1, 0.4], [0.25, 1.0], [0.5, 1.93], [0.75, 2.0], [1, 2.0]], "motion": ["expand"]},
+  {"order": 3, "shape": "sprite", "mesh": "billboard", "delay": 0.1, "life": 0.2, "count": 1, "blend": "alpha", "shader": "custom", "tex": {"main": "flash-01"}, "size_m": [[0, 1.8], [0.1, 1.56], [0.25, 1.65], [0.5, 2.42], [0.75, 6.37], [1, 7.5]], "hdr_rgb": [0.05, 0.00184, 0.0], "alpha": [[0, 0.0], [0.1, 1.2], [0.25, 3.0], [0.5, 5.8], [0.75, 6.0], [1, 6.0]], "motion": ["expand"]},
+  {"order": 4, "shape": "sprite", "mesh": "billboard", "delay": 0.1, "life": 0.2, "count": 1, "blend": "alpha", "shader": "custom", "tex": {"main": "flash-01"}, "size_m": [[0, 3.0], [0.1, 2.6], [0.25, 2.75], [0.5, 4.03], [0.75, 10.6], [1, 12.5]], "hdr_rgb": [0.05, 0.00184, 0.0], "alpha": [[0, 0.0], [0.1, 1.2], [0.25, 3.0], [0.5, 5.8], [0.75, 6.0], [1, 6.0]], "motion": ["expand"]}
+ ]
+}

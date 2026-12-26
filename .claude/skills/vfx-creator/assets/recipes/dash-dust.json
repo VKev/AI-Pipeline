@@ -1,0 +1,13 @@
+{
+ "archetype": "dash-dust",
+ "situation": "dash",
+ "style": "stylized",
+ "layers": 3,
+ "visible_s": 0.597,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "sprite", "mesh": "billboard", "delay": 0.0, "life": 0.597, "count": 10, "blend": "add-alpha", "shader": "custom", "tex": {"main": "smoke-02"}, "size_m": [[0, 0.053], [0.1, 0.165], [0.25, 0.762], [0.5, 1.33], [0.75, 1.33], [1, 1.33]], "speed_mps": [[0, 3.02], [0.1, 2.47], [0.25, 3.53], [0.5, 2.61], [0.75, 3.08], [1, 2.66]], "travel_m": 1.84, "hdr_rgb": [0.719, 0.646, 0.464], "hdr_scale": [[0, 1.0], [0.1, 0.955], [0.25, 0.8], [0.5, 0.543], [0.75, 0.286], [1, 0.0805]], "alpha": [[0, 0.87], [0.1, 0.867], [0.25, 0.838], [0.5, 0.676], [0.75, 0.305], [1, 0.0528]], "motion": ["burst", "billow", "cool", "fade"]},
+  {"order": 0, "shape": "plane", "mesh": "plane", "delay": 0.0, "life": 0.221, "count": 1, "blend": "alpha", "shader": "flipbook", "tex": {"main": "flip-smoke-01"}, "size_m": 1.05, "hdr_rgb": [0.74, 0.664, 0.478], "alpha": 1.0, "motion": ["pop"]},
+  {"order": 0, "shape": "plane", "mesh": "plane", "delay": 0.0, "life": 0.0855, "count": 1, "blend": "alpha", "shader": "flipbook", "tex": {"main": "other"}, "size_m": 2.05, "hdr_rgb": [0.74, 0.664, 0.478], "alpha": 0.175, "motion": ["pop"]}
+ ]
+}

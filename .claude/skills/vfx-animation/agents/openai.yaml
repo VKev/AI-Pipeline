@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX Animation"
+  short_description: "Part nào cần shader đổi texture, bằng kỹ thuật nào"
+  default_prompt: "Dùng $vfx-animation để phân tích part nào cần shader làm texture chuyển động, bằng kỹ thuật và tốc độ nào, rồi ghi vào bước Animation của trang vfx-pipeline-visualization.html."

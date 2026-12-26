@@ -1,0 +1,550 @@
+{
+ "title": "Nổ mặt đất",
+ "situation": "explosion",
+ "style": "realistic",
+ "fps": 30,
+ "duration": [-0.05, 2.75],
+ "film": [0, 1, 3, 6, 12, 22, 40, 64],
+ "crop": [0.2, 0.08, 0.8, 0.92],
+ "bloom": 0.035,
+ "brief": {
+  "role": "explosion",
+  "contact_s": 0,
+  "visible_s": 2.6,
+  "radius_m": 2.1,
+  "direction": "bán cầu lên trên",
+  "hue": "cam lửa, khói xám đen",
+  "sources": {
+   "contact_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "visible_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "radius_m": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "direction": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "hue": "mẫu trung tính của skill, thay bằng số của gameplay"
+  }
+ },
+ "groups": [
+  {
+   "id": "main",
+   "name": "Nổ mặt đất",
+   "at": 0
+  }
+ ],
+ "cameras": {
+  "game": {
+   "name": "Camera game",
+   "pos": [0, 3.946, 7.989],
+   "target": [0, 1.35, 0],
+   "vfov": 36
+  },
+  "side": {
+   "name": "Góc 3/4",
+   "pos": [6.048, 3.87, 5.208],
+   "target": [0, 1.35, 0],
+   "vfov": 36
+  },
+  "top": {
+   "name": "Từ trên",
+   "pos": [0.01, 9.918, 1.008],
+   "target": [0, 0.54, 0],
+   "vfov": 36
+  }
+ },
+ "refs": [],
+ "notes": [],
+ "fire": {
+  "hdr": [9, 3.4, 0.6],
+  "at": [0, 0.8, 0],
+  "stage": [1.3, 0.6, 0.2],
+  "curve": [[0, 1], [0.2, 0.7], [0.6, 0.25], [1, 0]],
+  "life": 0.6
+ },
+ "shake": {
+  "at": 0,
+  "amp": 0.08,
+  "life": 0.5,
+  "freq": 8,
+  "punch": 0.03
+ },
+ "layers": [
+  {
+   "id": "V01",
+   "name": "Vết cháy",
+   "job": "Neo vụ nổ vào mặt đất, ở lại sau cùng",
+   "phase": "tàn dư",
+   "tier": "tối",
+   "group": "main",
+   "order": 1,
+   "family": "erosion",
+   "mesh": "plane",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-scorch",
+    "erode": "real-fbm",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 2.6,
+   "hdr": [0.012, 0.011, 0.01],
+   "motion": [
+    "expand",
+    "fade"
+   ],
+   "enter": "loang ra cùng cú bung",
+   "leave": "mờ dần trong giây cuối",
+   "note": "Dấu trên đất chỉ mờ, đứng yên.",
+   "size": 3.6,
+   "lift": 0.012,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "rot": 40,
+   "delay": 0.02,
+   "alpha": 0.85,
+   "alphaCurve": [[0, 0], [0.04, 1], [0.75, 1], [1, 0]],
+   "sizeCurve": [[0, 0.3], [0.03, 0.9], [1, 1]],
+   "wrap": {
+    "main": "Clamp"
+   },
+   "params": {
+    "erosion": [1, 1, 1, 0]
+   }
+  },
+  {
+   "id": "V02",
+   "name": "Quầng sáng",
+   "job": "Ánh lửa hắt xuống đất",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 2,
+   "family": "simple",
+   "mesh": "plane",
+   "orient": "ground",
+   "blend": "add",
+   "tex": {
+    "main": "real-glow",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.5,
+   "hdr": [1.6, 0.7, 0.2],
+   "motion": [
+    "pop",
+    "fade"
+   ],
+   "enter": "hiện ngay, đủ sáng",
+   "leave": "mờ nhanh",
+   "size": 6.5,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "delay": 0,
+   "alphaCurve": [[0, 1], [0.4, 0.5], [1, 0]],
+   "lift": 0.02,
+   "sizeCurve": [[0, 0.9], [0.3, 1], [1, 0.55]]
+  },
+  {
+   "id": "V03",
+   "name": "Vòng sóng",
+   "job": "Lực tỏa trên mặt đất, cho biết tầm",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 3,
+   "family": "erosion",
+   "mesh": "flat-ring-narrow",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-shock",
+    "erode": "real-fbm",
+    "mask": "white",
+    "warp": "real-fbm"
+   },
+   "life": 0.5,
+   "hdr": [0.7, 0.62, 0.54],
+   "motion": [
+    "expand",
+    "erode",
+    "fade"
+   ],
+   "enter": "bung nhanh từ tâm, chậm dần",
+   "leave": "vẫn nới ra trong khi rách và mờ",
+   "size": 6.4,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "lift": 0.03,
+   "delay": 0,
+   "wrap": {
+    "main": "Repeat"
+   },
+   "sizeCurve": [[0, 0.34], [0.1, 0.66], [0.3, 0.9], [1, 1.08]],
+   "alpha": 0.5,
+   "alphaCurve": [[0, 0.6], [0.1, 1], [0.5, 0.75], [1, 0]],
+   "dpx": [[0, 1], [0.4, 0.9], [1, 0.25]],
+   "params": {
+    "erodeUV": [4, 1, 0, 0],
+    "erosion": [1, 1, 1, 0],
+    "warp": [0.05, 1, 1, 0],
+    "glow": [1, 1]
+   }
+  },
+  {
+   "id": "V04",
+   "name": "Quầng sáng",
+   "job": "Quầng nóng quanh lõi",
+   "phase": "lóe",
+   "tier": "thân",
+   "group": "main",
+   "order": 4,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "add",
+   "tex": {
+    "main": "real-glow",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.3,
+   "hdr": [2.6, 1.1, 0.3],
+   "motion": [
+    "pop",
+    "fade"
+   ],
+   "enter": "hiện ngay, đủ sáng",
+   "leave": "mờ nhanh",
+   "size": 5.0,
+   "emit": {
+    "at": [0, 0.9, 0]
+   },
+   "delay": 0,
+   "alphaCurve": [[0, 1], [0.4, 0.5], [1, 0]],
+   "params": {
+    "soft": 1.6
+   },
+   "sizeCurve": [[0, 0.9], [0.3, 1], [1, 0.55]]
+  },
+  {
+   "id": "V05",
+   "name": "Khói",
+   "job": "Khối tối nhận chỗ của lửa, kể nốt câu chuyện",
+   "phase": "tàn dư",
+   "tier": "tối",
+   "group": "main",
+   "order": 5,
+   "family": "gradient",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-smoke",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [1.5, 2.4],
+   "hdr": [1, 1, 1],
+   "motion": [
+    "billow",
+    "rise",
+    "fade"
+   ],
+   "enter": "nở nhanh từ cụm nhỏ",
+   "leave": "loãng dần và mờ",
+   "rot": [-22, 22],
+   "frame": {
+    "grid": [6, 6],
+    "frames": 36,
+    "curve": [[0, 0.02], [0.18, 0.28], [1, 1]],
+    "blend": true
+   },
+   "sizeCurve": [[0, 0.4], [0.15, 0.82], [1, 1.3]],
+   "alpha": 0.92,
+   "alphaCurve": [[0, 0.2], [0.08, 1], [0.55, 0.8], [1, 0]],
+   "params": {
+    "ramp": {
+     "pos": [0, 0.5, 1],
+     "hot": [
+      [
+       0,
+       [[0.022, 0.02, 0.02], [0.1254, 0.11625000000000002, 0.11075000000000002], [0.21, 0.195, 0.185]]
+      ],
+      [
+       1,
+       [[0.019799999999999998, 0.018000000000000002, 0.018000000000000002], [0.1254, 0.11625000000000002, 0.11075000000000002], [0.21, 0.195, 0.185]]
+      ]
+     ]
+    },
+    "fade": 1,
+    "soft": 2
+   },
+   "count": 8,
+   "size": [1.7, 2.5],
+   "emit": {
+    "at": [0, 0.7, -0.1],
+    "pitch": [5, 85],
+    "r": [0.1, 0.6]
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.5, 1.1],
+    "speed": "burst-speed",
+    "rise": 0.9
+   },
+   "delay": 0.07,
+   "stagger": 0.12,
+   "sort": true,
+   "mirror": true
+  },
+  {
+   "id": "V06",
+   "name": "Cầu lửa",
+   "job": "Thân của vụ nổ: nở, lăn, nguội thành khói",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 6,
+   "family": "gradient",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-fireball",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.8, 1.15],
+   "hdr": [1, 1, 1],
+   "motion": [
+    "billow",
+    "cool",
+    "rise"
+   ],
+   "enter": "nở 60% trong 3 khung đầu",
+   "leave": "lửa nguội thành khói rồi loãng dần",
+   "count": 7,
+   "size": [2.6, 3.7],
+   "emit": {
+    "at": [0, 0.75, 0.1],
+    "pitch": [-5, 85],
+    "r": [0, 0.3]
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.45, 1.0],
+    "speed": "burst-speed",
+    "rise": 0.5
+   },
+   "rot": [-60, 60],
+   "mirror": true,
+   "sort": true,
+   "frame": {
+    "grid": [6, 6],
+    "frames": 36,
+    "curve": [[0, 0.06], [0.1, 0.19], [0.45, 0.42], [1, 0.98]],
+    "blend": true
+   },
+   "sizeCurve": [[0, 0.62], [0.07, 0.95], [1, 1.18]],
+   "delay": 0,
+   "stagger": 0.02,
+   "params": {
+    "ramp": {
+     "pos": [0, 0.2, 0.44, 0.5, 0.66, 0.84, 1],
+     "hot": [
+      [
+       0,
+       [[0.02, 0.017, 0.016], [0.07, 0.06, 0.055], [0.18, 0.15, 0.13], [0.9, 0.09, 0.015], [3.6, 0.7, 0.06], [11, 3.8, 0.5], [26, 17, 7]]
+      ],
+      [
+       1,
+       [[0.02, 0.018, 0.018], [0.06, 0.055, 0.052], [0.15, 0.14, 0.13], [0.3, 0.05, 0.02], [1.2, 0.2, 0.03], [4, 1.2, 0.15], [9, 5, 1.6]]
+      ]
+     ]
+    },
+    "fade": 1,
+    "soft": 2.5
+   },
+   "alphaCurve": [[0, 1], [0.5, 0.95], [1, 0]]
+  },
+  {
+   "id": "V07",
+   "name": "Lóe",
+   "job": "Khoảnh khắc sáng nhất, chỉ đúng điểm chạm",
+   "phase": "lóe",
+   "tier": "lõi",
+   "group": "main",
+   "order": 7,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "add",
+   "tex": {
+    "main": "real-flare",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.1,
+   "hdr": [120, 92, 55],
+   "motion": [
+    "pop",
+    "shrink"
+   ],
+   "enter": "hiện nguyên ở khung 0",
+   "leave": "co lại rất nhanh",
+   "size": 4.2,
+   "emit": {
+    "at": [0, 0.9, 0.4]
+   },
+   "delay": 0,
+   "rot": [0, 360],
+   "sizeCurve": [[0, 0.85], [0.3, 1], [1, 0.35]],
+   "alphaCurve": [[0, 1], [0.4, 0.8], [1, 0]],
+   "params": {
+    "soft": 1.6
+   }
+  },
+  {
+   "id": "V08",
+   "name": "Tia",
+   "job": "Mảnh nóng văng xa nhất, vẽ ra bán kính",
+   "phase": "tàn dư",
+   "tier": "thân",
+   "group": "main",
+   "order": 8,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "velocity",
+   "blend": "add",
+   "tex": {
+    "main": "real-spark",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.5, 0.95],
+   "hdr": [26, 11, 2.6],
+   "motion": [
+    "ballistic",
+    "shrink",
+    "cool"
+   ],
+   "enter": "phóng ra từ điểm chạm",
+   "leave": "thắt bề ngang và nguội",
+   "count": 26,
+   "size": [0.12, 0.34],
+   "aspect": [0.075, 1],
+   "emit": {
+    "at": [0, 0.6, 0],
+    "pitch": [15, 85],
+    "r": 0
+   },
+   "move": {
+    "type": "burst",
+    "dist": [1.8, 3.6],
+    "speed": [[0, 1], [1, 0.7]],
+    "gravity": 7
+   },
+   "delay": 0,
+   "stagger": 0.02,
+   "widCurve": [[0, 1], [0.6, 0.7], [1, 0.08]],
+   "lenCurve": [[0, 0.4], [0.15, 1], [1, 0.35]],
+   "hdrCurve": "cool-down@p75"
+  },
+  {
+   "id": "V09",
+   "name": "Mảnh đá",
+   "job": "Vật có khối lượng, cho cú chạm sức nặng",
+   "phase": "tàn dư",
+   "tier": "tối",
+   "group": "main",
+   "order": 9,
+   "family": "solid",
+   "mesh": "rock",
+   "orient": "random",
+   "blend": "opaque",
+   "tex": {
+    "main": "white",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 1.5,
+   "hdr": [0.16, 0.15, 0.14],
+   "motion": [
+    "ballistic"
+   ],
+   "enter": "văng ra từ tâm",
+   "leave": "rơi, nảy một lần, nằm yên rồi tan",
+   "count": 12,
+   "size": [0.05, 0.16],
+   "emit": {
+    "at": [0, 0.15, 0],
+    "pitch": 0,
+    "arc": [0, 360],
+    "order": true
+   },
+   "move": {
+    "type": "fall",
+    "dist": [1.0, 2.5],
+    "time": [0.45, 0.7],
+    "apex": [0.5, 1.3]
+   },
+   "spin": [160, 380],
+   "alphaCurve": [[0, 1], [0.85, 1], [1, 0]],
+   "delay": 0.01,
+   "note": "Vật rắn nằm lại, chỉ mờ ở cuối."
+  },
+  {
+   "id": "V10",
+   "name": "Than hồng",
+   "job": "Không khí còn nóng sau khi khói che lửa",
+   "phase": "tàn dư",
+   "tier": "thân",
+   "group": "main",
+   "order": 10,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "add",
+   "tex": {
+    "main": "real-ember",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.9, 1.7],
+   "hdr": [7, 2.2, 0.4],
+   "motion": [
+    "rise",
+    "drift",
+    "fade"
+   ],
+   "enter": "hiện dần trong khói",
+   "leave": "mờ và nguội",
+   "count": 16,
+   "size": [0.03, 0.07],
+   "emit": {
+    "at": [0, 0.6, 0],
+    "pitch": [0, 60],
+    "r": [0.2, 1.3]
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.2, 0.7],
+    "rise": 1.1,
+    "swirl": 0.2
+   },
+   "delay": 0.2,
+   "stagger": 0.4,
+   "alphaCurve": [[0, 0], [0.15, 1], [0.7, 0.7], [1, 0]],
+   "flicker": [7, 0.2]
+  }
+ ]
+}

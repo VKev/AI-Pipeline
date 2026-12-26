@@ -1,0 +1,309 @@
+{
+ "title": "Xuất hiện",
+ "situation": "appear",
+ "style": "realistic",
+ "fps": 30,
+ "duration": [-0.05, 1.65],
+ "film": [0, 2, 4, 7, 11, 17, 26, 38],
+ "crop": [0.2, 0.08, 0.8, 0.92],
+ "bloom": 0.035,
+ "brief": {
+  "role": "appear",
+  "contact_s": 0,
+  "visible_s": 1.5,
+  "radius_m": 1.5,
+  "direction": "cột đứng từ đất lên",
+  "hue": "lục nhạt, trắng",
+  "sources": {
+   "contact_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "visible_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "radius_m": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "direction": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "hue": "mẫu trung tính của skill, thay bằng số của gameplay"
+  }
+ },
+ "groups": [
+  {
+   "id": "main",
+   "name": "Xuất hiện",
+   "at": 0
+  }
+ ],
+ "cameras": {
+  "game": {
+   "name": "Camera game",
+   "pos": [0, 3.097, 5.992],
+   "target": [0, 1.15, 0],
+   "vfov": 36
+  },
+  "side": {
+   "name": "Góc 3/4",
+   "pos": [4.536, 3.04, 3.906],
+   "target": [0, 1.15, 0],
+   "vfov": 36
+  },
+  "top": {
+   "name": "Từ trên",
+   "pos": [0.01, 7.576, 0.756],
+   "target": [0, 0.45999999999999996, 0],
+   "vfov": 36
+  }
+ },
+ "refs": [],
+ "notes": [],
+ "layers": [
+  {
+   "id": "V01",
+   "name": "Vòng sóng",
+   "job": "Mở chỗ cho nhân vật bước vào",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 1,
+   "family": "erosion",
+   "mesh": "flat-ring-narrow",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-shock",
+    "erode": "real-fbm",
+    "mask": "white",
+    "warp": "real-fbm"
+   },
+   "life": 0.45,
+   "hdr": [3, 11, 7],
+   "motion": [
+    "expand",
+    "erode",
+    "fade"
+   ],
+   "enter": "bung nhanh từ tâm, chậm dần",
+   "leave": "vẫn nới ra trong khi rách và mờ",
+   "size": 3.8,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "lift": 0.03,
+   "delay": 0,
+   "wrap": {
+    "main": "Repeat"
+   },
+   "sizeCurve": [[0, 0.34], [0.1, 0.66], [0.3, 0.9], [1, 1.08]],
+   "alpha": 0.8,
+   "alphaCurve": [[0, 0.6], [0.1, 1], [0.5, 0.75], [1, 0]],
+   "dpx": [[0, 1], [0.4, 0.9], [1, 0.25]],
+   "params": {
+    "erodeUV": [4, 1, 0, 0],
+    "erosion": [1, 1, 1, 0],
+    "warp": [0.05, 1, 1, 0],
+    "glow": [1, 1]
+   }
+  },
+  {
+   "id": "V02",
+   "name": "Quầng sáng",
+   "job": "Hắt sáng quanh chân",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 2,
+   "family": "simple",
+   "mesh": "plane",
+   "orient": "ground",
+   "blend": "add",
+   "tex": {
+    "main": "real-glow",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.8,
+   "hdr": [0.9, 3.4, 2.2],
+   "motion": [
+    "pop",
+    "fade"
+   ],
+   "enter": "hiện ngay, đủ sáng",
+   "leave": "mờ nhanh",
+   "size": 3.4,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "delay": 0,
+   "alphaCurve": [[0, 1], [0.4, 0.5], [1, 0]],
+   "lift": 0.02,
+   "sizeCurve": [[0, 0.9], [0.3, 1], [1, 0.55]]
+  },
+  {
+   "id": "V03",
+   "name": "Cột sáng",
+   "job": "Chỉ chỗ xuất hiện từ xa",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 3,
+   "family": "erosion",
+   "mesh": "quad",
+   "orient": "upright",
+   "blend": "add",
+   "tex": {
+    "main": "mask-02",
+    "erode": "real-fbm",
+    "mask": "mask-15",
+    "warp": "real-fbm"
+   },
+   "life": 0.75,
+   "hdr": [2.2, 8.5, 5.6],
+   "motion": [
+    "stab",
+    "scroll",
+    "shrink"
+   ],
+   "enter": "dựng lên trong 3 khung",
+   "leave": "thắt bề ngang về 0",
+   "size": 1,
+   "scale3": [1.5, 2.7, 1],
+   "pivot": [0.5, 0],
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "dpx": [[0, 1], [0.5, 0.9], [1, 0.4]],
+   "alphaCurve": [[0, 0.6], [0.08, 1], [0.5, 0.7], [1, 0]],
+   "params": {
+    "erodeUV": [2, 0.7, 0, 0],
+    "panErodeMask": [0, -1.4, 0, 0],
+    "erosion": [1, 1, 1, 0],
+    "glow": [1.4, 1]
+   }
+  },
+  {
+   "id": "V04",
+   "name": "Dải xoáy",
+   "job": "Năng lượng dệt thành người",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 4,
+   "family": "erosion",
+   "mesh": "helix",
+   "orient": "fixed",
+   "blend": "add",
+   "tex": {
+    "main": "real-fbm",
+    "erode": "real-flow",
+    "mask": "white",
+    "warp": "real-fbm"
+   },
+   "life": 0.8,
+   "hdr": [3, 12, 8],
+   "motion": [
+    "swirl",
+    "erode"
+   ],
+   "enter": "quay lên quanh thân",
+   "leave": "rách theo nhiễu",
+   "count": 2,
+   "size": 1.25,
+   "emit": {
+    "at": [0, 0.9, 0]
+   },
+   "rot": [0, 360],
+   "spin": [300, 420],
+   "spinCurve": "spin-ease",
+   "delay": 0.05,
+   "stagger": 0.08,
+   "sizeCurve": [[0, 0.55], [0.3, 1], [1, 1.1]],
+   "dpx": [[0, 0.9], [0.4, 0.8], [1, 0.02]],
+   "alphaCurve": [[0, 0.2], [0.15, 1], [1, 0]],
+   "params": {
+    "mainUV": [2, 1, 0, 0],
+    "panWarpMain": [0, 0, -0.8, 0],
+    "erodeUV": [3, 1, 0, 0],
+    "erosion": [1, 1, 1, 0]
+   }
+  },
+  {
+   "id": "V05",
+   "name": "Lóe",
+   "job": "Khung nhân vật hiện ra, che chỗ bật model",
+   "phase": "lóe",
+   "tier": "lõi",
+   "group": "main",
+   "order": 5,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "add",
+   "tex": {
+    "main": "real-flare",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.12,
+   "hdr": [64, 100, 82],
+   "motion": [
+    "pop",
+    "shrink"
+   ],
+   "enter": "hiện nguyên ở khung 0",
+   "leave": "co lại rất nhanh",
+   "size": 2.3,
+   "emit": {
+    "at": [0, 1.05, 0.2]
+   },
+   "delay": 0.12,
+   "rot": [0, 360],
+   "sizeCurve": [[0, 0.85], [0.3, 1], [1, 0.35]],
+   "alphaCurve": [[0, 1], [0.4, 0.8], [1, 0]],
+   "params": {
+    "soft": 1.6
+   },
+   "note": "Nhân vật bật lên ở khung này."
+  },
+  {
+   "id": "V06",
+   "name": "Đốm bốc lên",
+   "job": "Dư âm sau khi người đã đứng đó",
+   "phase": "tàn dư",
+   "tier": "thân",
+   "group": "main",
+   "order": 6,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "add",
+   "tex": {
+    "main": "real-ember",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.6, 1.1],
+   "hdr": [6, 24, 15],
+   "motion": [
+    "rise",
+    "drift",
+    "fade"
+   ],
+   "enter": "hiện dần quanh chân",
+   "leave": "mờ khi lên cao",
+   "count": 26,
+   "size": [0.04, 0.1],
+   "emit": {
+    "at": [0, 0.1, 0],
+    "r": [0.2, 0.95],
+    "pitch": 0
+   },
+   "move": {
+    "type": "burst",
+    "rise": 1.7,
+    "swirl": 0.12
+   },
+   "delay": 0.06,
+   "stagger": 0.35,
+   "alphaCurve": [[0, 0], [0.15, 1], [0.7, 0.7], [1, 0]],
+   "sizeCurve": [[0, 0.4], [0.2, 1], [1, 0.3]]
+  }
+ ]
+}

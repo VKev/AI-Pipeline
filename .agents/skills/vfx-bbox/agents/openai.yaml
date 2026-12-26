@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX BBox"
+  short_description: "Gắn nhãn từng hạt VFX và theo dõi qua các ảnh"
+  default_prompt: "Dùng $vfx-bbox để phân tích từng thành phần VFX, đánh dấu hạt mới và hạt nối tiếp, rồi ghi vào bước BBox của trang vfx-pipeline-visualization.html."

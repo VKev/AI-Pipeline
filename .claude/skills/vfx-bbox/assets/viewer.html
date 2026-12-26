@@ -1,0 +1,261 @@
+<!doctype html><!-- vfx-bbox:1 -->
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VFX BBox</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1015;--card:#141a21;--edge:#2c3541;--fg:#ecf0f4;--faint:#aab6c5;--active:#a6f1c9;--new:#ffce73;--old:#65dbff;--base:#d1dcff;--again:#d1a5ff;--doubt:#ff9aa9;--lost:#adb9c8;--abs:#647181}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",Arial,sans-serif;margin:0 auto;padding:0 2.25vw 32px;max-width:2200px}button,select,input{color:inherit;font:inherit;background:#1a222c;border:1px solid var(--edge);border-radius:6px;min-height:33px;padding:5px 11px}button,select{cursor:pointer}button:hover,select:hover{border-color:#76879a;background:#26303c}button:disabled{opacity:.4;cursor:default}button.on{color:var(--active);border-color:#66ae91;background:#18352d}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--active)}h1,h2,p{margin:0}h1{font-weight:650;letter-spacing:-.7px;font-size:24px}h2{font-size:17px;font-weight:600}header,.line,.controls,.between,.name,.status,.film,.toolbar,.legend{display:flex;align-items:center;gap:9px}header,.between{justify-content:space-between}header{padding:19px 0}.line,.toolbar,.controls,.legend{flex-wrap:wrap}.brand{color:var(--active);letter-spacing:1.4px;font:bold 13px Consolas,monospace;border-right:1px solid #465362;padding-right:16px;margin-right:5px}.muted,p{color:var(--faint)}.mono,.count,.item b,.tag,td:first-child{font-family:Consolas,monospace}.shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(316px,24%);gap:15px}.left{min-width:0}.panel,aside,.matrix{background:var(--card);border:1px solid var(--edge);border-radius:10px;overflow:hidden}.toolbar{padding:10px 13px;justify-content:space-between;min-height:55px}.toolbar strong{font-size:16px}.toolbar button{min-height:30px;padding:4px 10px;font-size:13px}.toolbar .line{gap:6px}.stage{position:relative;height:clamp(420px,58vh,930px);overflow:hidden;touch-action:none;cursor:grab;user-select:none;background-color:#0b0f14;background-image:linear-gradient(45deg,#111820 25%,transparent 25%,transparent 75%,#111820 75%),linear-gradient(45deg,#111820 25%,transparent 25%,transparent 75%,#111820 75%);background-size:24px 24px;background-position:0 0,12px 12px}.stage:active{cursor:grabbing}#photo,#overlay{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}#overlay{width:100%;height:100%;font:700 11px Consolas,monospace}#overlay text{pointer-events:none}#overlay g{cursor:pointer;pointer-events:auto}#overlay .edge{fill:none;stroke-width:1.5;pointer-events:stroke}#overlay g:hover .edge{stroke-width:3;stroke:white}#overlay g:hover .chip{fill:white}#overlay .ghost{stroke:#070b12;fill:none;stroke-width:3;pointer-events:none}.bar{padding:11px 15px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.dot{height:8px;width:8px;display:inline-block;border-radius:50%;background:currentColor;flex:none}.legend{font-size:13px;gap:15px}.legend span{display:inline-flex;align-items:center;gap:6px}.film{gap:9px;align-items:stretch;margin:12px 0;overflow-x:auto;padding-bottom:3px}.film button{padding:0;min-width:125px;flex:1;overflow:hidden;background:var(--card);border:1px solid var(--edge);text-align:left}.film button.on{border-color:var(--active);box-shadow:inset 0 -2px 0 var(--active)}.preview{position:relative;display:block;width:100%;height:clamp(68px,9vh,120px);overflow:hidden;background:#090d13}.preview img{position:absolute;left:0;top:0;transform-origin:0 0}.film .between{padding:8px 10px;gap:4px;font-size:13px}.film small{font-size:12px}.film svg{position:absolute;inset:0;width:100%;height:100%}.controls{gap:6px}.filters .between button{padding:4px 8px;font-size:13px}.controls button{font-size:13px;line-height:1.4}.count{font-size:12px;background:#080e1599;border-radius:4px;padding:2px 4px;margin-left:4px}.filters{padding:13px;border-bottom:1px solid var(--edge)}.filters .line{margin:11px 0;flex-wrap:nowrap}.filters input{min-width:0;width:45%;flex:1}.filters select{min-width:0;width:52%}aside{display:flex;flex-direction:column;min-height:0;position:relative}.inside{position:absolute;inset:0;display:flex;flex-direction:column}.items{overflow:auto;flex:1;min-height:0;scrollbar-color:#435061 var(--card)}.item{width:100%;border:0;background:transparent;border-bottom:1px solid #242d38;border-radius:0;padding:10px 12px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:5px;text-align:left;font-size:13px}.item b{font-size:14px}.flag{color:var(--doubt);font-weight:700}.item .name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .status{font-size:12px}.item.on{box-shadow:inset 3px 0 var(--active)}.section{font:600 12px "Segoe UI";color:#9aa8b8;letter-spacing:.6px;padding:10px 13px;background:#10161d;text-transform:uppercase}.detail{padding:13px 15px;border-bottom:1px solid var(--edge);background:#0f171e}.detail .mono{font-size:13px;padding:7px 0;color:#d3deed}.detail p{font-size:13px}.detail button{padding:2px 9px;min-height:24px}.matrix{margin-top:13px}.guide{padding:14px 18px;gap:15px;align-items:start}.guide p{font-size:13px;margin-top:6px;max-width:1100px}.scroll{overflow:auto;max-height:500px}table{border-collapse:collapse;width:100%;font-size:13px;text-align:left}td,th{white-space:nowrap;padding:10px 15px;border-top:1px solid var(--edge)}th{color:#adbfd0;font-weight:600;position:sticky;top:0;background:#18222c}tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:#22303c}td:first-child{font-weight:700}.note{font-size:13px;margin:7px 0}.meta{font-size:12px}.empty{padding:18px;color:#b2bfce}#hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:8px 15px;border-radius:7px;max-width:85%;background:#080d14ed;font-size:13px;pointer-events:none}#detail:empty,#hint:empty{display:none}.brand svg{vertical-align:middle;margin-right:7px}.fullwidth{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}@media(max-width:1100px){body{padding:0 12px 25px}.shell{grid-template-columns:minmax(0,1fr) 296px}.stage{height:52vh}.toolbar{gap:5px}.brand{font-size:12px}.item{padding:9px}.film button{min-width:106px}.film .between{padding:7px 5px}.toolbar .line{gap:4px}.legend{gap:8px}.guide{flex-wrap:wrap}}
+@media(max-width:820px){.shell{display:block}.inside{position:static}aside{margin-top:12px}.items{height:320px;flex:auto}.stage{height:56vh;min-height:325px}header{flex-wrap:wrap;gap:6px;padding:12px 0}.brand{padding-right:9px}.guide{padding:12px}.toolbar{padding:8px}.preview{height:60px}h1{font-size:21px}.film .between{font-size:12px}.film button{min-width:114px}.meta{font-size:11px}.bar{padding:8px}.film{margin:8px 0}.toolbar .line{flex-wrap:wrap}.toolbar button{padding:3px 7px;font-size:12px}}
+</style></head>
+<body>
+<header><div class="line"><span class="brand"><svg width="21" height="21" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8V2H8M14 2H20V8M20 14V20H14M8 20H2V14"/><circle cx="11" cy="11" r="3" fill="currentColor"/></svg>VFX BBOX</span><h1 id="title"></h1></div><div class="line"><span id="total" class="muted"></span><button id="save">Tải dữ liệu JSON ↓</button></div></header>
+<main class="shell">
+<div class="left">
+<div class="panel">
+<div class="toolbar">
+<div class="line"><button id="prev" aria-label="Ảnh trước">←</button><strong id="position"></strong><button id="next" aria-label="Ảnh sau">→</button><span id="size" class="mono muted meta"></span></div>
+<div class="line"><button id="box" class="on">BBox</button><button id="labels" class="on">Nhãn</button><button id="region">Vùng VFX</button><button id="fit">Toàn ảnh</button><button id="minus">−</button><span id="zoom" class="mono meta"></span><button id="plus">+</button></div></div>
+<div class="stage" id="stage"><img id="photo" alt="" draggable="false"><svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg><div id="hint"></div></div>
+<div class="bar"><div class="legend" id="legend"></div><span class="muted meta" id="shown"></span></div>
+</div>
+<div class="film" id="film"></div>
+<div class="fullwidth muted meta"><span id="tip">Chọn một ID để đối chiếu trên tất cả ảnh.</span><span>Kéo để di chuyển · Cuộn để phóng to · ← → đổi ảnh · Space ẩn khung · Esc bỏ chọn</span></div>
+</div>
+<aside><div class="inside">
+<div class="filters"><div class="between"><h2>Thành phần</h2><div class="line" style="margin:0"><button id="spark">Spark</button><button id="clear">Đặt lại</button></div></div>
+<div class="line"><select aria-label="Loại thành phần" id="type"></select><input id="query" type="search" aria-label="Tìm ID hoặc tên" placeholder="Tìm ID, tên…"></div>
+<div class="controls" id="states"></div></div>
+<div id="detail"></div>
+<div id="items" class="items"></div>
+</div></aside>
+</main>
+<section class="matrix">
+<div class="between guide"><div><h2 id="matrixTitle"></h2><p id="notes"></p><p>Mới = lần đầu nhìn thấy sau ảnh 1. Cũ = có ở ảnh trước. Trở lại = có khoảng trống. Dấu ? và viền đứt chỉ nhận dạng chưa chắc. Bộ lọc Chưa rõ có thể trùng với Mới, Cũ hoặc Trở lại. Vừa mất = có ở ảnh trước nhưng vắng ở ảnh này.</p></div><div class="controls"><button id="all" class="on">Tất cả ID</button><button id="through">Xuyên suốt</button></div></div>
+<div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+</section>
+<script type="application/json" id="source">@@DATA@@</script>
+<script>
+
+'use strict'
+const $=id=>document.getElementById(id), data=JSON.parse($('source').textContent), {images,tracks,files}=data, n=images.length
+$('source').remove()
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const urls=images.map(im=>{const [prefix,raw]=im.src.split(',');const b=atob(raw);const a=new Uint8Array(b.length);for(let j=0;j<b.length;j++)a[j]=b.charCodeAt(j);delete im.src;return URL.createObjectURL(new Blob([a],{type:prefix.slice(5).split(';')[0]}))})
+const words={visible:'Trong ảnh',base:'Mốc',new:'Mới',old:'Cũ',again:'Trở lại',doubt:'Chưa rõ',lost:'Vừa mất',abs:'Vắng',persistent:'Xuyên suốt'}
+const keys=['base','new','old','again','doubt','lost'], col=k=>'var(--'+k+')'
+const colors={base:'#d1dcff',old:'#65dbff',new:'#ffce73',again:'#d1a5ff',doubt:'#ff9aa9',lost:'#adb9c8',abs:'#647181'}
+const symbols={new:'+',old:'=',again:'↺',base:'',doubt:'?'}
+let frame=0,statusKey='visible',persistent=false,chosen=null,boxesOn=true,labelsOn=true,z=1,px=0,py=0,view='region',drag=null
+const stage=$('stage'),svg=$('overlay'),types=Array.from(new Set(tracks.map(t=>t.type)))
+const W=()=>stage.clientWidth,H=()=>stage.clientHeight
+const unsure=(t,i)=>!!t.boxes[i]?.[4]?.startsWith('?')
+const label=(t,i)=>words[state(t,i)]+(unsure(t,i)?' ?':'')
+function state(t,i){
+ const box=t.boxes[i]
+ if(!box)return i>0&&t.boxes[i-1]?'lost':'abs'
+
+ if(i===0)return 'base'
+ if(t.boxes[i-1])return 'old'
+ return t.boxes.slice(0,i).some(Boolean)?'again':'new'
+}
+const lifelong=t=>t.boxes.every(Boolean)
+const find=id=>tracks.find(t=>t.id===id)
+function match(t){
+ const q=$('query').value.toLowerCase().trim()
+ return (!$('type').value||t.type===$('type').value)&&(!q||(t.id+' '+t.name+' '+t.type+' '+(t.look||'')+' '+(t.in||'')+' '+((D.families||[]).find(f=>f.ids.includes(t.id))?.name||'')).toLowerCase().includes(q))
+}
+function visible(t,k=statusKey){
+ if(k==='visible')return !!t.boxes[frame]
+ if(k==='persistent')return lifelong(t)
+ if(k==='doubt')return unsure(t,frame)
+ return state(t,frame)===k
+}
+function region(i){
+ const list=tracks.filter(match).map(t=>t.boxes[i]).filter(Boolean)
+ if(!list.length)return [0,0,images[i].w,images[i].h]
+ const x=Math.min(...list.map(b=>b[0])),y=Math.min(...list.map(b=>b[1]))
+ return [x,y,Math.max(...list.map(b=>b[0]+b[2]))-x,Math.max(...list.map(b=>b[1]+b[3]))-y]
+}
+function center(mode=view){
+ view=mode
+ const im=images[frame],b=mode==='fit'?[0,0,im.w,im.h]:region(frame)
+ const pad=mode==='fit'?0:Math.min(45,W()*.07)
+ z=Math.min((W()-pad*2)/b[2],(H()-pad*2)/b[3],12)
+ px=W()/2-(b[0]+b[2]/2)*z;py=H()/2-(b[1]+b[3]/2)*z
+ draw()
+}
+function scale(f,x=W()/2,y=H()/2){
+ const next=Math.max(Math.min(15,z*f),Math.min(W()/images[frame].w,H()/images[frame].h)*.5)
+ px=x-(x-px)*next/z;py=y-(y-py)*next/z;z=next;view='custom';draw()
+}
+function focusBox(t){
+ const b=t.boxes[frame];if(!b)return
+ view='custom';z=Math.min(12,W()/(b[2]+70),H()/(b[3]+70))
+ px=W()/2-(b[0]+b[2]/2)*z;py=H()/2-(b[1]+b[3]/2)*z;draw()
+}
+function overlaps(a,b,g=1){return a[0]<b[0]+b[2]+g && a[0]+a[2]+g>b[0] && a[1]<b[1]+b[3]+g && a[1]+a[3]+g>b[1]}
+function paint(){
+ if(!boxesOn){svg.innerHTML='';return}
+ const w=W(),h=H()
+ const targets=(chosen?[chosen]:tracks.filter(t=>match(t)&&visible(t))).filter(t=>t.boxes[frame]).map(t=>{
+ const [x,y,a,b]=t.boxes[frame];return {t,b:[px+x*z,py+y*z,a*z,b*z],key:state(t,frame)}
+ }).filter(o=>overlaps(o.b,[0,0,w,h])).sort((a,b)=>a.b[2]*a.b[3]-b.b[2]*b.b[3])
+ const taken=[],lines=[],chips=[],rects=[]
+ const avoid=targets.filter(o=>o.b[2]<95&&o.b[3]<95).map(o=>o.b)
+ for(const {t,b,key} of targets){
+ const [x,y,u,v]=b,c=colors[key],text=(unsure(t,frame)?'?':'')+symbols[key]+t.id,id=t.id,tip=esc(id+' · '+label(t,frame)+' · '+t.name)
+ const box='x="'+x+'" y="'+y+'" width="'+u+'" height="'+v+'"'
+ const click=u<70&&v<70?'<rect '+box+' fill="transparent" pointer-events="all"/>':''
+ rects.unshift('<g data-id="'+id+'"><title>'+tip+'</title><rect class="ghost" '+box+'/><rect class="edge" '+box+' stroke="'+c+'" '+(unsure(t,frame)?'stroke-dasharray="3 2"':'')+'/>'+click+'</g>')
+ if(!labelsOn)continue
+ const a=8+text.length*6.5,d=16,cx=Math.min(w,Math.max(0,x+u/2)),cy=Math.min(h,Math.max(0,y+v/2))
+ let best=null,cost=Infinity
+ const test=(p,q,penalty)=>{
+ p=Math.round(Math.max(2,Math.min(w-a-2,p)));q=Math.round(Math.max(2,Math.min(h-d-2,q)))
+ const label=[p,q,a,d]
+ if(taken.some(other=>overlaps(other,label,2)))return
+ const dist=Math.hypot(Math.max(x-p-a,p-x-u,0),Math.max(y-q-d,q-y-v,0))
+ let score=dist+penalty
+ if(score>=cost)return
+ if(avoid.some(other=>overlaps(other,label,2)))score+=160
+ if(score<cost){cost=score;best=label}
+ }
+ test(x,y-d-3,0);test(x+u+4,cy-d/2,0);test(x-a-4,cy-d/2,0);test(x,y+v+3,0)
+ for(let ring=1;ring<17&&cost>ring*14-10;ring++){
+ for(let j=-ring;j<=ring;j++){
+ test(cx+j*19-a/2,cy-ring*18-d/2,ring*.6);test(cx+j*19-a/2,cy+ring*18-d/2,ring*.6)
+ test(cx-ring*22-a/2,cy+j*18-d/2,ring*.6);test(cx+ring*22-a/2,cy+j*18-d/2,ring*.6)
+ }}
+ if(!best){for(let gy=3;gy<h-d-2;gy+=18){for(let gx=3;gx<w-a-2;gx+=a+2)test(gx,gy,0)}}
+ if(!best)continue
+ taken.push(best)
+ const [l,r]=best,ax=Math.max(x,Math.min(l+a/2,x+u)),ay=Math.max(y,Math.min(r+d/2,y+v)),ex=Math.max(l,Math.min(l+a,ax)),ey=Math.max(r,Math.min(r+d,ay))
+ const path='M'+ax+' '+ay+'L'+ex+' '+ey
+ lines.push('<path d="'+path+'" stroke="#07101c" stroke-width="2.6"/><path d="'+path+'" stroke="'+c+'" stroke-width="1"/>')
+ chips.push('<g data-id="'+id+'"><title>'+tip+'</title><rect class="chip" x="'+l+'" y="'+r+'" rx="3" width="'+a+'" height="16" fill="'+c+'" stroke="#09131c"/><text x="'+(l+a/2)+'" y="'+(r+11.8)+'" text-anchor="middle" fill="#0a121d">'+text+'</text></g>')
+ }
+ svg.innerHTML=lines.join('')+rects.join('')+chips.join('')
+}
+function draw(){
+ const im=images[frame]
+ if(view==='custom'){px=Math.min(W()-30,Math.max(30-im.w*z,px));py=Math.min(H()-30,Math.max(30-im.h*z,py))}
+ $('photo').style.transform='translate('+px+'px,'+py+'px) scale('+z+')'
+ $('zoom').textContent=Math.round(z*100)+'%'
+ $('fit').classList.toggle('on',view==='fit');$('region').classList.toggle('on',view==='region')
+ $('hint').textContent=chosen&&!chosen.boxes[frame]?chosen.id+' · Không thấy ở ảnh này':!chosen&&statusKey==='lost'?'Chọn một ID để xem vị trí ở ảnh trước.':''
+ paint()
+}
+function film(){
+ $('film').innerHTML=images.map((im,i)=>{
+ const status=chosen?state(chosen,i):null,b=chosen?.boxes[i]
+ const note=chosen?'<small style="color:'+col(status)+'">'+label(chosen,i)+'</small>':'<small class="muted">'+tracks.filter(t=>t.boxes[i]&&match(t)).length+' khung</small>'
+ return '<button data-frame="'+i+'" class="'+(frame===i?'on':'')+'"><span class="preview"><img alt="" src="'+urls[i]+'"><svg></svg></span><span class="between"><b>Ảnh '+(i+1)+'</b>'+note+'</span></button>'
+ }).join('')
+ document.querySelectorAll('.preview').forEach((e,i)=>{
+ const im=images[i],b=chosen?.boxes[i]||region(i),w=e.clientWidth,h=e.clientHeight
+ const f=chosen?.boxes[i]?Math.min(6,w/(b[2]+22),h/(b[3]+22)):Math.max(w/im.w,h/im.h,Math.min(w/b[2],h/b[3])*.90)
+ const x=w/2-(b[0]+b[2]/2)*f,y=h/2-(b[1]+b[3]/2)*f
+ e.firstElementChild.style.transform='translate('+x+'px,'+y+'px) scale('+f+')'
+ if(chosen&&chosen.boxes[i]&&boxesOn)e.lastElementChild.innerHTML='<rect x="'+(x+b[0]*f)+'" y="'+(y+b[1]*f)+'" width="'+b[2]*f+'" height="'+b[3]*f+'" stroke="'+colors[state(chosen,i)]+'" stroke-width="1.5" fill="none"/>'
+ })
+ const active=$('film').children[frame];if(active&&$('film').scrollWidth>$('film').clientWidth)$('film').scrollLeft=Math.max(0,active.offsetLeft-$('film').offsetLeft-($('film').clientWidth-active.clientWidth)/2)
+ $('tip').textContent=chosen?chosen.id+' · Các ảnh có mặt được phóng theo khung riêng.':'Chọn một ID để đối chiếu trên tất cả ảnh.'
+}
+const FAMP={root:'Gốc',body:'Thân',kink:'Chỗ gập',branch:'Nhánh',tip:'Đầu mút',halo:'Quầng',twist:'Chỗ xoắn',holes:'Lỗ thủng',films:'Lớp màng',grain:'Hạt bên trong',extent:'Phạm vi',density:'Độ dày',edge:'Mép',arms:'Số cánh',pitch:'Độ xoáy',centre:'Tâm',gaps:'Khoảng trống',outline:'Đường bao',cells:'Ô',rim:'Viền',joint:'Chỗ giao',window:'Lòng ô',thick:'Chỗ dày',bare:'Phần còn hở',facets:'Mặt cắt',clusters:'Cụm',lengths:'Độ dài',ridges:'Gân lớn',join:'Chỗ nối',layers:'Lớp gần xa',carrier:'Trôi theo',hold:'Cách ôm',glow:'Ánh sáng'}
+function famText(t){const f=(D.families||[]).find(f=>f.ids.includes(t.id));return f?'<br><b>Họ: '+esc(f.name)+'</b>'+(f.width?' · dày '+f.width.join('–')+' px':'')+(f.colours?' '+f.colours.map(c=>'<i title="'+esc(c)+'" style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+esc(c)+'"></i>').join(' '):'')+Object.keys(f.anatomy).filter(k=>f.anatomy[k]).map(k=>'<br>'+(FAMP[k]||k)+': '+esc(f.anatomy[k])).join('')+(f.count?'<br>Số hình: '+f.count+(f.rhythm?' · '+esc(f.rhythm):''):'')+(f.joins||[]).map(j=>'<br>Nối với '+esc(j.to)+': '+esc(j.how)).join(''):''}
+function details(){
+ const t=chosen
+ $('detail').innerHTML=''
+ if(!t)return
+ const b=t.boxes[frame],k=state(t,frame),prior=t.boxes[frame-1]
+ const note=b?.[4]?.replace(/^\?/,'')||''
+ let desc=b?'x '+b[0]+' · y '+b[1]+' · '+b[2]+' × '+b[3]+' px':'Không có khung ở ảnh này.'
+ if(b&&prior){const dx=b[0]-prior[0]+(b[2]-prior[2])/2,dy=b[1]-prior[1]+(b[3]-prior[3])/2;desc+='<br>Δ tâm ('+dx+', '+dy+') px'}
+ const first=t.boxes.findIndex(Boolean)
+ $('detail').innerHTML='<div class="detail"><div class="between"><strong style="color:'+col(k)+'">'+t.id+' · '+label(t,frame)+'</strong><div>'+(b?'<button id="focus">Soi</button> ':'')+'<button id="close" aria-label="Bỏ chọn">×</button></div></div><b>'+esc(t.name)+'</b><div class="mono">'+desc+'</div><p>'+esc(t.type)+(t.in?' · nằm trong '+esc(t.in):'')+(t.look?'<br>Nét vẽ: '+esc(t.look):'')+famText(t)+' · Lần đầu ở ảnh '+(first+1)+(lifelong(t)?' · Xuyên suốt':'')+'</p><p>'+esc(note)+'</p></div>'
+ $('close').onclick=()=>selectTrack(null)
+ if(b)$('focus').onclick=()=>focusBox(t)
+}
+function list(reset=false){
+ $('spark').classList.toggle('on',$('type').value==='Spark')
+ const group=tracks.filter(match),rows=group.filter(t=>visible(t))
+ const choices=['visible',...keys.filter(k=>k!=='base'||frame===0).filter(k=>k==='base'||!['new','again','lost','old'].includes(k)||frame>0),'persistent']
+ $('states').innerHTML=choices.map(k=>'<button data-status="'+k+'" class="'+(k===statusKey?'on':'')+'">'+words[k]+'<span class="count" style="color:'+col(k)+'">'+group.filter(t=>visible(t,k)).length+'</span></button>').join('')
+ const last=reset?0:$('items').scrollTop
+ $('items').innerHTML=types.map(type=>{
+ const items=rows.filter(t=>t.type===type)
+ return items.length?'<div class="section">'+esc(type)+' · '+items.length+'</div>'+items.map(t=>{
+ const k=state(t,frame)
+ return '<button class="item '+(chosen===t?'on':'')+'" data-id="'+t.id+'"><b style="color:'+col(k)+'">'+t.id+'</b><span class="name" title="'+esc(t.name)+'">'+esc(t.name)+'</span><span class="status" style="color:'+col(k)+'">'+label(t,frame)+'</span></button>'
+ }).join(''):''
+ }).join('')||'<div class="empty">Không có ID phù hợp.</div>'
+ $('items').scrollTop=last
+ const act=$('items').querySelector('.item.on');if(act)$('items').scrollTop=act.offsetTop-$('items').offsetTop-45
+ $('shown').textContent=chosen?chosen.id+' · '+label(chosen,frame):rows.length+(statusKey==='lost'?' ID vừa mất':' khung phù hợp')
+ $('legend').innerHTML=keys.filter(k=>k!=='lost'&&group.some(t=>visible(t,k))).map(k=>'<span style="color:'+col(k)+'"><i class="dot"></i>'+symbols[k]+' '+words[k]+'</span>').join('')
+}
+function matrix(){
+ const rows=tracks.filter(t=>match(t)&&(!persistent||lifelong(t)))
+ $('matrixTitle').textContent='Đối chiếu qua '+n+' ảnh · '+rows.length+' ID'
+ $('all').classList.toggle('on',!persistent);$('through').classList.toggle('on',persistent)
+ $('thead').innerHTML='<tr><th>ID</th><th>Loại</th><th>Thành phần</th>'+files.map((f,i)=>'<th title="'+esc(f)+'">Ảnh '+(i+1)+'</th>').join('')+'</tr>'
+ $('tbody').innerHTML=rows.map(t=>'<tr data-id="'+t.id+'" class="'+(t===chosen?'sel':'')+'"><td>'+t.id+'</td><td>'+esc(t.type)+'</td><td>'+esc(t.name)+'</td>'+t.boxes.map((b,i)=>{
+ const k=state(t,i)
+ return '<td data-frame="'+i+'" style="color:'+col(k)+'" title="'+esc(b?b.slice(0,4).join(', ')+' '+(b[4]||''):'')+'">'+(k==='abs'?'·':label(t,i))+'</td>'
+ }).join('')+'</tr>').join('')
+}
+function refresh(reset=false){list(reset);details();film();matrix();draw()}
+function selectTrack(t){
+ chosen=t;refresh()
+ if(t?.boxes[frame]){
+ const [x,y,w,h]=t.boxes[frame]
+ if(!overlaps([x*z+px,y*z+py,w*z,h*z],[0,0,W(),H()]))focusBox(t)
+ }else if(!t&&view==='custom')center('region')
+}
+function goto(i){
+ if(i<0||i>=n)return
+ frame=i
+ if((frame===0&&['new','old','again','lost'].includes(statusKey))||(frame!==0&&statusKey==='base'))statusKey='visible'
+ $('photo').src=urls[i];$('photo').alt=files[i];$('position').textContent='Ảnh '+(i+1)+' / '+n
+ $('size').textContent=images[i].w+' × '+images[i].h
+ $('prev').disabled=i===0;$('next').disabled=i===n-1
+ refresh(true)
+ if(view!=='custom')center(view)
+ else if(chosen?.boxes[i])focusBox(chosen)
+}
+function filters(){chosen=null;statusKey='visible';refresh(true);center('region')}
+$('title').textContent=data.title;document.title=data.title+' · VFX BBox'
+$('notes').textContent=data.notes||''
+$('total').textContent=n+' ảnh · '+tracks.length+' ID · '+tracks.filter(lifelong).length+' xuyên suốt'
+$('type').innerHTML='<option value="">Mọi loại</option>'+types.map(t=>'<option>'+esc(t)+'</option>').join('')
+$('spark').onclick=()=>{$('type').value=$('type').value==='Spark'?'':'Spark';$('query').value='';filters()};$('spark').hidden=!types.includes('Spark');$('type').onchange=filters;$('query').oninput=filters
+$('clear').onclick=()=>{$('type').value='';$('query').value='';persistent=false;filters()}
+$('all').onclick=()=>{persistent=false;matrix()}
+$('through').onclick=()=>{persistent=true;matrix()}
+$('states').onclick=e=>{const b=e.target.closest('button');if(b){statusKey=b.dataset.status;chosen=null;refresh(true);if(view==='custom')center('region')}}
+$('film').onclick=e=>{const b=e.target.closest('button');if(b)goto(+b.dataset.frame)}
+$('items').onclick=e=>{const b=e.target.closest('[data-id]');if(b)selectTrack(chosen?.id===b.dataset.id?null:find(b.dataset.id))}
+$('tbody').onclick=e=>{const b=e.target.closest('tr');if(!b)return;chosen=find(b.dataset.id);statusKey='visible';goto(+(e.target.dataset.frame??chosen.boxes.findIndex(Boolean)));center('region');stage.scrollIntoView({block:'center'})}
+$('prev').onclick=()=>goto(frame-1);$('next').onclick=()=>goto(frame+1)
+$('fit').onclick=()=>center('fit');$('region').onclick=()=>center('region')
+$('minus').onclick=()=>scale(.8);$('plus').onclick=()=>scale(1.25)
+$('box').onclick=()=>{boxesOn=!boxesOn;$('box').classList.toggle('on',boxesOn);draw();film()}
+$('labels').onclick=()=>{labelsOn=!labelsOn;$('labels').classList.toggle('on',labelsOn);draw()}
+stage.onwheel=e=>{e.preventDefault();const r=stage.getBoundingClientRect();scale(e.deltaY<0?1.16:1/1.16,e.clientX-r.left,e.clientY-r.top)}
+stage.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,px,py,id:e.target.closest('[data-id]')?.dataset.id};stage.setPointerCapture(e.pointerId)}
+stage.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4){drag.moved=true;view='custom';px=drag.px+dx;py=drag.py+dy;draw()}}
+stage.onpointerup=e=>{if(drag&&!drag.moved){if(drag.id)selectTrack(chosen?.id===drag.id?null:find(drag.id));else if(chosen)selectTrack(null)}drag=null}
+stage.onpointercancel=()=>drag=null
+onkeydown=e=>{
+ if(e.target.closest('input,select'))return
+ if(e.key==='ArrowRight')goto(frame+1)
+ if(e.key==='ArrowLeft')goto(frame-1)
+ if(e.key==='Escape')selectTrack(null)
+ if(e.code==='Space'){e.preventDefault();$('box').click()}
+}
+$('save').onclick=()=>{
+ const {images,...rest}=data
+ const a=document.createElement('a');a.download='vfx-bbox.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(rest,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
+onresize=()=>{film();center(view==='fit'?'fit':'region')}
+goto(0)
+
+</script></body></html>

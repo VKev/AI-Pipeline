@@ -1,0 +1,313 @@
+{
+ "title": "Lửa đầu nòng",
+ "situation": "muzzle",
+ "style": "realistic",
+ "fps": 30,
+ "duration": [-0.05, 0.6],
+ "film": [0, 1, 2, 3, 4, 6, 9, 13],
+ "crop": [0.2, 0.08, 0.8, 0.92],
+ "bloom": 0.035,
+ "brief": {
+  "role": "muzzle",
+  "contact_s": 0,
+  "visible_s": 0.45,
+  "radius_m": 0.8,
+  "direction": "thẳng theo nòng, +x",
+  "hue": "vàng cam, khói xám",
+  "sources": {
+   "contact_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "visible_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "radius_m": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "direction": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "hue": "mẫu trung tính của skill, thay bằng số của gameplay"
+  }
+ },
+ "groups": [
+  {
+   "id": "main",
+   "name": "Lửa đầu nòng",
+   "at": 0
+  }
+ ],
+ "cameras": {
+  "game": {
+   "name": "Camera game",
+   "pos": [0, 2.038, 3.196],
+   "target": [0, 1.0, 0],
+   "vfov": 36
+  },
+  "side": {
+   "name": "Góc 3/4",
+   "pos": [2.419, 2.008, 2.083],
+   "target": [0, 1.0, 0],
+   "vfov": 36
+  },
+  "top": {
+   "name": "Từ trên",
+   "pos": [0.01, 4.427, 0.403],
+   "target": [0, 0.4, 0],
+   "vfov": 36
+  }
+ },
+ "refs": [],
+ "notes": [],
+ "layers": [
+  {
+   "id": "V01",
+   "name": "Quầng sáng",
+   "job": "Hắt sáng lên tay và súng",
+   "phase": "lóe",
+   "tier": "thân",
+   "group": "main",
+   "order": 1,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "add",
+   "tex": {
+    "main": "real-glow",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.1,
+   "hdr": [2.6, 1.5, 0.6],
+   "motion": [
+    "pop",
+    "fade"
+   ],
+   "enter": "hiện ngay, đủ sáng",
+   "leave": "mờ nhanh",
+   "size": 2.2,
+   "emit": {
+    "at": [-0.3, 1, 0]
+   },
+   "delay": 0,
+   "alphaCurve": [[0, 1], [0.4, 0.5], [1, 0]],
+   "params": {
+    "soft": 1.6
+   },
+   "sizeCurve": [[0, 0.9], [0.3, 1], [1, 0.55]]
+  },
+  {
+   "id": "V02",
+   "name": "Lưỡi lửa",
+   "job": "Thân lửa phụt theo nòng",
+   "phase": "lóe",
+   "tier": "thân",
+   "group": "main",
+   "order": 2,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "radial",
+   "blend": "add",
+   "tex": {
+    "main": "real-muzzle",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.075,
+   "hdr": [22, 11, 3.2],
+   "motion": [
+    "stab",
+    "shrink"
+   ],
+   "enter": "dài đủ ngay khung 0",
+   "leave": "thắt bề ngang về 0",
+   "frame": {
+    "grid": [2, 2],
+    "frames": 4,
+    "pick": true
+   },
+   "lenCurve": [[0, 0.8], [0.3, 1.1], [1, 0.9]],
+   "widCurve": [[0, 1], [0.5, 0.8], [1, 0.05]],
+   "alphaCurve": [[0, 1], [0.6, 0.9], [1, 0]],
+   "emit": {
+    "at": [-0.55, 1, 0],
+    "points": [
+     {
+      "to": [0.44999999999999996, 1, 0],
+      "len": 1.25,
+      "wid": 0.62,
+      "size": 1.25,
+      "frame": 0
+     },
+     {
+      "to": [0.44999999999999996, 1.42, 0.1],
+      "len": 0.62,
+      "wid": 0.36,
+      "size": 0.62,
+      "frame": 1
+     },
+     {
+      "to": [0.44999999999999996, 0.62, 0.12],
+      "len": 0.58,
+      "wid": 0.34,
+      "size": 0.58,
+      "frame": 2
+     }
+    ]
+   },
+   "pivot": [0.5, 0]
+  },
+  {
+   "id": "V03",
+   "name": "Lóe",
+   "job": "Điểm sáng nhất, ngay miệng nòng",
+   "phase": "lóe",
+   "tier": "lõi",
+   "group": "main",
+   "order": 3,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "add",
+   "tex": {
+    "main": "real-flare",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.06,
+   "hdr": [80, 66, 44],
+   "motion": [
+    "pop",
+    "shrink"
+   ],
+   "enter": "hiện nguyên ở khung 0",
+   "leave": "co lại rất nhanh",
+   "size": 0.95,
+   "emit": {
+    "at": [-0.43000000000000005, 1, 0.05]
+   },
+   "delay": 0,
+   "rot": [0, 360],
+   "sizeCurve": [[0, 0.85], [0.3, 1], [1, 0.35]],
+   "alphaCurve": [[0, 1], [0.4, 0.8], [1, 0]],
+   "params": {
+    "soft": 1.6
+   }
+  },
+  {
+   "id": "V04",
+   "name": "Tia",
+   "job": "Thuốc cháy dở bay theo hướng đạn",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 4,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "velocity",
+   "blend": "add",
+   "tex": {
+    "main": "real-spark",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.16, 0.26],
+   "hdr": [22, 11, 3],
+   "motion": [
+    "burst",
+    "shrink",
+    "cool"
+   ],
+   "enter": "phóng ra từ điểm chạm",
+   "leave": "thắt bề ngang và nguội",
+   "count": 11,
+   "size": [0.1, 0.3],
+   "aspect": [0.075, 1],
+   "emit": {
+    "at": [-0.55, 1, 0],
+    "pitch": [0, 0],
+    "r": 0
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.6, 1.5],
+    "speed": "burst-speed",
+    "dir": [1, 0, 0],
+    "spread": 16
+   },
+   "delay": 0,
+   "stagger": 0.02,
+   "widCurve": [[0, 1], [0.6, 0.7], [1, 0.08]],
+   "lenCurve": [[0, 0.4], [0.15, 1], [1, 0.35]],
+   "hdrCurve": "cool-down@p75"
+  },
+  {
+   "id": "V05",
+   "name": "Khói",
+   "job": "Khói mỏng, tan trước phát sau",
+   "phase": "thân",
+   "tier": "tối",
+   "group": "main",
+   "order": 5,
+   "family": "gradient",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-smoke",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.3, 0.44],
+   "hdr": [1, 1, 1],
+   "motion": [
+    "billow",
+    "burst",
+    "fade"
+   ],
+   "enter": "nở nhanh từ cụm nhỏ",
+   "leave": "loãng dần và mờ",
+   "rot": [-22, 22],
+   "frame": {
+    "grid": [6, 6],
+    "frames": 36,
+    "curve": [[0, 0.02], [0.18, 0.28], [1, 1]],
+    "blend": true
+   },
+   "sizeCurve": [[0, 0.4], [0.15, 0.82], [1, 1.25]],
+   "alpha": 0.2,
+   "alphaCurve": [[0, 0.2], [0.08, 1], [0.55, 0.8], [1, 0]],
+   "params": {
+    "ramp": {
+     "pos": [0, 0.5, 1],
+     "hot": [
+      [
+       0,
+       [[0.12, 0.12, 0.12], [0.28500000000000003, 0.28500000000000003, 0.29050000000000004], [0.42, 0.42, 0.43]]
+      ],
+      [
+       1,
+       [[0.108, 0.108, 0.108], [0.28500000000000003, 0.28500000000000003, 0.29050000000000004], [0.42, 0.42, 0.43]]
+      ]
+     ]
+    },
+    "fade": 1,
+    "soft": 2
+   },
+   "count": 5,
+   "size": [0.38, 0.66],
+   "emit": {
+    "at": [-0.35000000000000003, 1, 0],
+    "pitch": [0, 20],
+    "r": [0, 0.08]
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.15, 0.6],
+    "speed": "burst-speed",
+    "rise": 0.18
+   },
+   "delay": 0.03,
+   "stagger": 0.06,
+   "sort": true,
+   "mirror": true
+  }
+ ]
+}

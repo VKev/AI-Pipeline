@@ -1,0 +1,17 @@
+{
+ "archetype": "beam-body",
+ "situation": "beam",
+ "style": "stylized",
+ "loop": true,
+ "layers": 6,
+ "visible_s": 2.05,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "beam", "mesh": "other", "delay": 0.05, "life": 2.0, "count": 1, "blend": "alpha", "shader": "trail", "tex": {"main": "noise-04"}, "size_m": [[0, 1.67], [0.1, 5.0], [0.25, 5.0], [0.5, 5.0], [0.75, 5.0], [1, 5.0]], "hdr_rgb": [1.5, 1.5, 1.5], "alpha": 1.0, "motion": ["expand"]},
+  {"order": 1, "shape": "beam", "mesh": "other", "delay": 0.05, "life": 2.0, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "noise-15", "erode": "noise-01", "mask": "other"}, "size_m": [[0, 1.67], [0.1, 5.0], [0.25, 5.0], [0.5, 5.0], [0.75, 5.0], [1, 5.0]], "hdr_rgb": [0.0765, 0.186, 0.5], "alpha": 15.0, "dp_x": 0.5, "dp_y": 1.0, "params": {"glow_power_intensity": [2.0, 50.0], "erosion_power_mix": [0.0, 1.0], "pan_noise_main": [0.0, 0.0, -1.5, 0.0], "pan_erode_mask": [0.0, -1.0, 0.0, 0.0], "main_uv": [0.5, 0.5, 0.0, 0.4], "erode_uv": [1.0, 0.5, 0.0, 0.5]}, "motion": ["expand", "scroll"]},
+  {"order": 2, "shape": "beam", "mesh": "other", "delay": 0.05, "life": 0.5, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "noise-15", "erode": "noise-01", "mask": "other"}, "size_m": [[0, 1.67], [0.1, 5.0], [0.25, 5.0], [0.5, 5.0], [0.75, 5.0], [1, 5.0]], "hdr_rgb": [0.00016, 0.00353, 0.01], "alpha": 5.0, "dp_x": 0.5, "dp_y": 1.0, "params": {"glow_power_intensity": [2.0, 50.0], "erosion_power_mix": [0.0, 1.0], "pan_noise_main": [0.0, 0.0, -1.5, 0.0], "pan_erode_mask": [0.0, -1.0, 0.0, 0.0], "main_uv": [0.5, 0.5, 0.0, 0.4], "erode_uv": [1.0, 0.5, 0.0, 0.5]}, "motion": ["expand"]},
+  {"order": 3, "shape": "beam", "mesh": "other", "delay": 0.05, "life": 0.5, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "other", "mask": "other"}, "size_m": [[0, 1.67], [0.1, 5.0], [0.25, 5.0], [0.5, 5.0], [0.75, 5.0], [1, 5.0]], "hdr_rgb": [0.0997, 0.8, 2.0], "alpha": 1.0, "dp_y": 1.0, "params": {"glow_power_intensity": [1.0, 30.0], "erosion_power_mix": [0.0, 1.0], "mask_uv": [1.0, 1.0, 1.0, 0.0]}, "motion": ["expand"]},
+  {"order": 4, "shape": "beam", "mesh": "other", "delay": 0.05, "life": 0.5, "count": 1, "blend": "add-alpha", "shader": "custom", "tex": {}, "size_m": [[0, 1.67], [0.1, 5.0], [0.25, 5.0], [0.5, 5.0], [0.75, 5.0], [1, 5.0]], "hdr_rgb": [0.0, 0.538, 1.0], "alpha": 0.5, "motion": ["expand"]},
+  {"order": 5, "shape": "beam", "mesh": "other", "delay": 0.05, "life": 0.2, "count": 1, "blend": "add-alpha", "shader": "custom", "tex": {"main": "other"}, "size_m": [[0, 1.67], [0.1, 2.0], [0.25, 5.0], [0.5, 5.0], [0.75, 5.0], [1, 5.0]], "hdr_rgb": [50.0, 0.215, 35.1], "alpha": 1.0, "motion": ["expand"]}
+ ]
+}

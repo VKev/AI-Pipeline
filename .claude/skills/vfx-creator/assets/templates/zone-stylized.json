@@ -1,0 +1,359 @@
+{
+ "title": "Vùng chiêu mở, giữ, đóng",
+ "situation": "zone",
+ "style": "stylized",
+ "fps": 30,
+ "duration": [-0.05, 3.15],
+ "film": [0, 2, 5, 12, 36, 66, 86, 91],
+ "crop": [0.2, 0.08, 0.8, 0.92],
+ "bloom": 0.04,
+ "brief": {
+  "role": "zone",
+  "contact_s": 0,
+  "visible_s": 3.0,
+  "radius_m": 2.4,
+  "direction": "trụ thấp quanh tâm, bán kính 2 m",
+  "hue": "lam lục",
+  "sources": {
+   "contact_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "visible_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "radius_m": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "direction": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "hue": "mẫu trung tính của skill, thay bằng số của gameplay"
+  }
+ },
+ "groups": [
+  {
+   "id": "main",
+   "name": "Vùng chiêu mở, giữ, đóng",
+   "at": 0
+  }
+ ],
+ "cameras": {
+  "game": {
+   "name": "Camera game",
+   "pos": [0, 5.119, 9.06],
+   "target": [0, 0.7, 0],
+   "vfov": 36
+  },
+  "side": {
+   "name": "Góc 3/4",
+   "pos": [7.258, 3.724, 6.25],
+   "target": [0, 0.7, 0],
+   "vfov": 36
+  },
+  "top": {
+   "name": "Từ trên",
+   "pos": [0.01, 10.982, 1.21],
+   "target": [0, 0.27999999999999997, 0],
+   "vfov": 36
+  }
+ },
+ "refs": [],
+ "notes": [],
+ "layers": [
+  {
+   "id": "V01",
+   "name": "Nền vùng",
+   "job": "Cho biết đứng đâu là trong vùng",
+   "phase": "thân",
+   "tier": "tối",
+   "group": "main",
+   "order": 1,
+   "family": "erosion",
+   "mesh": "plane",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "glow-12",
+    "erode": "noise-05",
+    "mask": "white",
+    "warp": "noise-02"
+   },
+   "life": 3.0,
+   "hdr": [0.03, 0.22, 0.3],
+   "motion": [
+    "expand",
+    "scroll",
+    "implode"
+   ],
+   "enter": "bung ra trong 3 khung",
+   "leave": "sập vào tâm trong 0,2 giây",
+   "size": 4.827586206896552,
+   "lift": 0.012,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "sizeCurve": [[0, 0.3], [0.03, 0.86], [0.07, 1], [0.93, 1], [1, 0.05]],
+   "alpha": 0.55,
+   "dpx": 0.78,
+   "params": {
+    "erodeUV": [1.6, 1.6, 0, 0],
+    "panErodeMask": [0.05, 0.08, 0, 0],
+    "erosion": [0, 1, 1, 0]
+   },
+   "note": "Sống theo thời gian giữ của chiêu."
+  },
+  {
+   "id": "V02",
+   "name": "Hoa văn chảy",
+   "job": "Vùng đang hoạt động, không phải hình in",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 2,
+   "family": "erosion",
+   "mesh": "plane",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "noise-01",
+    "erode": "noise-02",
+    "mask": "glow-12",
+    "warp": "noise-02"
+   },
+   "life": 3.0,
+   "hdr": [0.5, 2.4, 3.0],
+   "motion": [
+    "scroll",
+    "implode"
+   ],
+   "enter": "hiện theo nền",
+   "leave": "sập vào tâm cùng nền",
+   "size": 4.827586206896552,
+   "lift": 0.018,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "sizeCurve": [[0, 0.3], [0.03, 0.86], [0.07, 1], [0.93, 1], [1, 0.05]],
+   "alpha": 0.7,
+   "alphaCurve": [[0, 0.3], [0.04, 1], [0.9, 1], [1, 0]],
+   "params": {
+    "mainUV": [1.5, 1.5, 0, 0],
+    "panWarpMain": [0.06, 0.04, 0.05, 0.03],
+    "warp": [0.12, 1, 0, 0],
+    "erosion": [0, 1, 1, 0],
+    "glow": [1.5, 1]
+   },
+   "dpx": 0.55,
+   "note": "Sống theo thời gian giữ của chiêu."
+  },
+  {
+   "id": "V03",
+   "name": "Viền đất",
+   "job": "Ranh giới chính xác",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 3,
+   "family": "erosion",
+   "mesh": "flat-ring-narrow",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "mask-22",
+    "erode": "noise-12",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 3.0,
+   "hdr": [3, 12, 15],
+   "motion": [
+    "expand",
+    "breathe",
+    "implode"
+   ],
+   "enter": "chạy ra trong 3 khung",
+   "leave": "sập vào tâm",
+   "size": 4.35,
+   "lift": 0.025,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "sizeCurve": [[0, 0.3], [0.03, 0.86], [0.07, 1], [0.93, 1], [1, 0.05]],
+   "alphaCurve": [[0, 0.3], [0.04, 1], [0.9, 1], [1, 0]],
+   "spin": 60,
+   "spinCurve": "linear",
+   "params": {
+    "mainUV": [4, 1, 0, 0],
+    "erosion": [0, 1, 1, 0]
+   },
+   "note": "Sống theo thời gian giữ của chiêu."
+  },
+  {
+   "id": "V04",
+   "name": "Tường năng lượng",
+   "job": "Chiều cao của vùng, nhìn từ ngoài vẫn thấy",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 4,
+   "family": "erosion",
+   "mesh": "wall-ring-straight",
+   "orient": "fixed",
+   "blend": "alpha",
+   "tex": {
+    "main": "strip-01",
+    "erode": "noise-04",
+    "mask": "white",
+    "warp": "noise-02"
+   },
+   "life": 3.0,
+   "hdr": [1.6, 6.5, 8],
+   "motion": [
+    "expand",
+    "scroll",
+    "fade"
+   ],
+   "enter": "dựng lên trong 0,2 giây",
+   "leave": "hạ xuống và mờ",
+   "size": 1,
+   "scale3": [4.25, 2.4, 4.25],
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "sizeCurve": [[0, 0.3], [0.03, 0.9], [0.07, 1], [1, 1]],
+   "alphaCurve": [[0, 0.1], [0.06, 1], [0.92, 1], [1, 0]],
+   "alpha": 0.6,
+   "dpx": 0.84,
+   "params": {
+    "mainUV": [6, 1, 0, 0],
+    "erodeUV": [5, 1.2, 0, 0],
+    "panErodeMask": [0.05, -0.35, 0, 0],
+    "panWarpMain": [0, -0.2, 0.03, 0],
+    "erosion": [0, 1, 1, 0],
+    "warp": [0.1, 1, 1, 0]
+   },
+   "cull": "front",
+   "note": "Sống theo thời gian giữ của chiêu."
+  },
+  {
+   "id": "V05",
+   "name": "Đốm bốc lên",
+   "job": "Trong vùng có gì đó đang diễn ra",
+   "phase": "tàn dư",
+   "tier": "thân",
+   "group": "main",
+   "order": 5,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "alpha",
+   "tex": {
+    "main": "flash-06",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.8, 1.3],
+   "hdr": [3, 12, 14],
+   "motion": [
+    "rise",
+    "drift",
+    "fade"
+   ],
+   "enter": "hiện dần sát đất",
+   "leave": "mờ khi lên cao",
+   "count": 34,
+   "size": [0.05, 0.11],
+   "emit": {
+    "at": [0, 0.05, 0],
+    "r": [0.2, 1.95],
+    "pitch": 0
+   },
+   "move": {
+    "type": "burst",
+    "rise": 1.3,
+    "swirl": 0.12
+   },
+   "delay": 0.15,
+   "stagger": 1.9,
+   "alphaCurve": [[0, 0], [0.2, 1], [0.6, 0.8], [1, 0]],
+   "sizeCurve": [[0, 0.5], [0.3, 1], [1, 0.4]]
+  },
+  {
+   "id": "V06",
+   "name": "Sóng mở",
+   "job": "Nhịp mở: vùng bật lên",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 6,
+   "family": "erosion",
+   "mesh": "flat-ring-narrow",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "mask-22",
+    "erode": "noise-12",
+    "mask": "white",
+    "warp": "noise-02"
+   },
+   "life": 0.35,
+   "hdr": [5, 20, 24],
+   "motion": [
+    "expand",
+    "erode",
+    "fade"
+   ],
+   "enter": "bung nhanh từ tâm, chậm dần",
+   "leave": "vẫn nới ra trong khi rách và mờ",
+   "size": 5.2,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "lift": 0.03,
+   "delay": 0,
+   "wrap": {
+    "main": "Clamp"
+   },
+   "sizeCurve": [[0, 0.34], [0.1, 0.66], [0.3, 0.9], [1, 1.08]],
+   "alpha": 0.8,
+   "alphaCurve": [[0, 0.6], [0.1, 1], [0.5, 0.75], [1, 0]],
+   "dpx": [[0, 1], [0.4, 0.9], [1, 0.25]],
+   "params": {
+    "erodeUV": [4, 1, 0, 0],
+    "erosion": [0.25, 1, 1, 0],
+    "warp": [0.12, 1, 1, 0],
+    "glow": [1, 1]
+   }
+  },
+  {
+   "id": "V07",
+   "name": "Quầng sáng",
+   "job": "Nhịp đóng: năng lượng dồn về tâm rồi tắt",
+   "phase": "lóe",
+   "tier": "thân",
+   "group": "main",
+   "order": 7,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "add",
+   "tex": {
+    "main": "glow-01",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.22,
+   "hdr": [2, 9, 11],
+   "motion": [
+    "pop",
+    "fade"
+   ],
+   "enter": "hiện ngay, đủ sáng",
+   "leave": "mờ nhanh",
+   "size": 2.6,
+   "emit": {
+    "at": [0, 0.4, 0]
+   },
+   "delay": 2.92,
+   "alphaCurve": [[0, 0.2], [0.3, 1], [1, 0]],
+   "params": {
+    "soft": 1.6
+   },
+   "note": "Sinh ở nhịp đóng."
+  }
+ ]
+}

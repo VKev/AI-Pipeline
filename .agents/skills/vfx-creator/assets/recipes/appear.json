@@ -1,0 +1,15 @@
+{
+ "archetype": "appear",
+ "situation": "appear",
+ "style": "stylized",
+ "layers": 5,
+ "visible_s": 0.573,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "ground", "mesh": "ground-quad", "delay": 0.0, "life": 0.55, "count": 1, "blend": "other", "shader": "custom", "tex": {}, "size_m": [[0, 0.549], [0.1, 0.589], [0.25, 0.856], [0.5, 1.58], [0.75, 2.3], [1, 2.63]], "hdr_rgb": [0.349, 0.851, 1.0], "alpha": [[0, 0.506], [0.1, 0.827], [0.25, 0.854], [0.5, 0.568], [0.75, 0.283], [1, 0.0353]], "motion": ["expand", "fade"]},
+  {"order": 0, "shape": "ground", "mesh": "ground-quad", "delay": 0.0, "life": 0.45, "count": 1, "blend": "other", "shader": "custom", "tex": {"main": "other"}, "size_m": 3.4, "hdr_rgb": [0.502, 0.902, 1.0], "alpha": [[0, 0.553], [0.1, 0.664], [0.25, 0.768], [0.5, 0.513], [0.75, 0.257], [1, 0.0392]], "motion": ["fade"]},
+  {"order": 0, "shape": "mesh", "mesh": "other", "delay": 0.0, "life": 0.35, "count": 1, "blend": "other", "shader": "custom", "tex": {"main": "other"}, "size_m": 4.2, "hdr_rgb": [0.6, 0.949, 1.0], "alpha": [[0, 0.631], [0.1, 0.637], [0.25, 0.681], [0.5, 0.453], [0.75, 0.227], [1, 0.0431]], "motion": ["pop", "fade"]},
+  {"order": 0, "shape": "sprite", "mesh": "billboard", "delay": 0.0, "life": 0.573, "count": 30, "blend": "other", "shader": "custom", "tex": {"main": "other"}, "size_m": [[0, 0.137], [0.1, 0.137], [0.25, 0.137], [0.5, 0.137], [0.75, 0.137], [1, 0.153]], "speed_mps": [[0, 0.558], [0.1, 0.668], [0.25, 0.685], [0.5, 1.22], [0.75, 0.971], [1, 1.98]], "travel_m": 0.586, "hdr_rgb": [0.349, 0.851, 1.0], "alpha": [[0, 0.533], [0.1, 0.792], [0.25, 0.853], [0.5, 0.569], [0.75, 0.285], [1, 0.00784]], "motion": ["burst", "fade"]},
+  {"order": 0, "shape": "sprite", "mesh": "billboard", "delay": 0.0, "life": 0.258, "count": 18, "blend": "other", "shader": "custom", "tex": {}, "size_m": 1.0, "speed_mps": [[0, 0.5], [0.1, 0.5], [0.25, 0.5], [0.5, 0.5], [0.75, 0.5], [1, 0.5]], "travel_m": 0.129, "hdr_rgb": [0.855, 0.969, 1.0], "alpha": [[0, 1.0], [0.1, 1.0], [0.25, 1.0], [0.5, 0.916], [0.75, 0.501], [1, 0.00392]], "motion": ["pop", "fade"]}
+ ]
+}

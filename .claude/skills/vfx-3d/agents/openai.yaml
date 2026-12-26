@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX 3D"
+  short_description: "Part nào là khối 3D, mesh, hay quay về camera"
+  default_prompt: "Dùng $vfx-3d để phân tích từng part nên là khối 3D, mesh hay mesh quay về camera, rồi ghi vào bước 3D của trang vfx-pipeline-visualization.html."

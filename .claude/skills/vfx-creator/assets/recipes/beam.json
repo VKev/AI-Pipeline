@@ -1,0 +1,13 @@
+{
+ "archetype": "beam",
+ "situation": "beam",
+ "style": "stylized",
+ "layers": 3,
+ "visible_s": 1.53,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "sprite", "mesh": "billboard", "delay": 0.2, "life": 0.463, "count": 5, "blend": "alpha", "shader": "erosion", "tex": {"main": "flash-01", "erode": "flash-02", "mask": "white", "warp": "white"}, "size_m": [[0, 0.593], [0.1, 0.565], [0.25, 0.42], [0.5, 0.218], [0.75, 0.0727], [1, 0.0187]], "hdr_rgb": [25.0, 0.0, 28.1], "alpha": [[0, 0.18], [0.1, 0.32], [0.25, 0.931], [0.5, 0.744], [0.75, 0.295], [1, 0.0479]], "dp_x": [[0, 1.0], [0.1, 1.0], [0.25, 0.969], [0.5, 0.67], [0.75, 0.357], [1, 0.126]], "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [3.0, 5.0], "erosion_power_mix": [0.5, 1.0], "pan_noise_main": [0.0, -1.0, 0.0, 0.0], "soft_fade_per_m": 2.0}, "motion": ["erode", "shrink", "fade"]},
+  {"order": 1, "shape": "sprite", "mesh": "billboard", "delay": 0.022, "life": 0.0929, "count": 5, "blend": "alpha", "shader": "custom", "tex": {"main": "flash-09"}, "size_m": [[0, 0.275], [0.1, 0.275], [0.25, 0.574], [0.5, 1.16], [0.75, 1.81], [1, 2.04]], "hdr_rgb": [18.8, 23.3, 45.2], "hdr_scale": [[0, 1.0], [0.1, 1.0], [0.25, 0.804], [0.5, 0.439], [0.75, 0.173], [1, 0.08]], "alpha": 4.0, "motion": ["expand", "cool"]},
+  {"order": 3, "shape": "line", "mesh": "line-wave", "delay": 0.333, "life": 1.2, "count": 4, "blend": "alpha", "shader": "erosion", "tex": {"main": "shape-04", "erode": "noise-01", "mask": "mask-08", "warp": "noise-07"}, "grid": "3x3", "size_m": 1.22, "hdr_rgb": [450.0, 0.0, 60.0], "hdr_scale": [[0, 0.333], [0.1, 0.333], [0.25, 0.717], [0.5, 1.0], [0.75, 1.0], [1, 1.0]], "alpha": 1.0, "dp_x": [[0, 1.0], [0.1, 1.0], [0.25, 0.96], [0.5, 0.651], [0.75, 0.232], [1, 0.0144]], "dp_z": [[0, -5.0], [0.1, -3.96], [0.25, -2.16], [0.5, 0.826], [0.75, 1.0], [1, 1.0]], "params": {"glow_power_intensity": [3.0, 10.0], "erosion_power_mix": [0.0, 1.0], "main_uv": [1.0, 7.0, 0.0, -6.0], "erode_uv": [1.0, 0.8, 0.0, 0.2], "warp_uv": [0.6, 0.2, 0.0, 0.8]}, "motion": ["billow", "scroll", "erode"]}
+ ]
+}

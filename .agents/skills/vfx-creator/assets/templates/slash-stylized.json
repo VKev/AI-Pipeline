@@ -1,0 +1,348 @@
+{
+ "title": "Chém một nhát",
+ "situation": "slash",
+ "style": "stylized",
+ "fps": 30,
+ "duration": [-0.05, 0.65],
+ "film": [0, 1, 2, 3, 4, 6, 9, 14],
+ "crop": [0.2, 0.08, 0.8, 0.92],
+ "bloom": 0.04,
+ "brief": {
+  "role": "slash",
+  "contact_s": 0,
+  "visible_s": 0.5,
+  "radius_m": 1.8,
+  "direction": "quét ngang từ phải sang trái, nghiêng 24 độ",
+  "hue": "thép trắng",
+  "sources": {
+   "contact_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "visible_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "radius_m": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "direction": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "hue": "mẫu trung tính của skill, thay bằng số của gameplay"
+  }
+ },
+ "groups": [
+  {
+   "id": "main",
+   "name": "Chém một nhát",
+   "at": 0
+  }
+ ],
+ "cameras": {
+  "game": {
+   "name": "Camera game",
+   "pos": [0, 3.336, 7.19],
+   "target": [0, 1.0, 0],
+   "vfov": 36
+  },
+  "side": {
+   "name": "Góc 3/4",
+   "pos": [5.443, 3.268, 4.687],
+   "target": [0, 1.0, 0],
+   "vfov": 36
+  },
+  "top": {
+   "name": "Từ trên",
+   "pos": [0.01, 8.711, 0.907],
+   "target": [0, 0.4, 0],
+   "vfov": 36
+  }
+ },
+ "refs": [],
+ "notes": [],
+ "layers": [
+  {
+   "id": "V01",
+   "name": "Vệt gió tối",
+   "job": "Nền tối sau lưỡi, giữ hướng đòn sau khi sáng tắt",
+   "phase": "thân",
+   "tier": "tối",
+   "group": "main",
+   "order": 1,
+   "family": "erosion",
+   "mesh": "arc-flat",
+   "orient": "fixed",
+   "blend": "alpha",
+   "tex": {
+    "main": "slash-13",
+    "erode": "noise-01",
+    "mask": "white",
+    "warp": "noise-02"
+   },
+   "life": 0.42,
+   "hdr": [0.1, 0.11, 0.13],
+   "motion": [
+    "sweep",
+    "erode"
+   ],
+   "enter": "quét dọc cung từ đầu tới cuối đòn",
+   "leave": "tan theo nhiễu sau khi lưỡi đi qua",
+   "size": 3.55,
+   "emit": {
+    "at": [0, 1.05, 0]
+   },
+   "euler": [18, 0, -24],
+   "rot": 0,
+   "wrap": {
+    "main": "Clamp"
+   },
+   "delay": 0,
+   "alpha": 0.7,
+   "scale3": [1, 1, 1],
+   "dpz": [[0, -0.46], [0.5, -0.1], [1, 0]],
+   "dpx": [[0, 1], [0.55, 1], [1, 0.2]],
+   "alphaCurve": [[0, 1], [0.6, 1], [1, 0]],
+   "params": {
+    "erosion": [0.3, 1, 1, 0],
+    "erodeUV": [2, 1, 0, 0],
+    "warp": [0.04, 1, 1, 0],
+    "glow": [1, 1]
+   }
+  },
+  {
+   "id": "V02",
+   "name": "Thân cung",
+   "job": "Hình của đòn, đọc ra hướng và tầm",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 2,
+   "family": "erosion",
+   "mesh": "arc-flat",
+   "orient": "fixed",
+   "blend": "alpha",
+   "tex": {
+    "main": "slash-04",
+    "erode": "noise-01",
+    "mask": "mask-03",
+    "warp": "noise-02"
+   },
+   "life": 0.2,
+   "hdr": [6, 6.6, 8],
+   "motion": [
+    "sweep",
+    "erode"
+   ],
+   "enter": "quét dọc cung từ đầu tới cuối đòn",
+   "leave": "tan theo nhiễu sau khi lưỡi đi qua",
+   "size": 3.45,
+   "emit": {
+    "at": [0, 1.05, 0]
+   },
+   "euler": [18, 0, -24],
+   "rot": 0,
+   "wrap": {
+    "main": "Clamp"
+   },
+   "delay": 0,
+   "alpha": 1,
+   "scale3": [1, 1, 1],
+   "dpz": [[0, -0.46], [0.5, -0.1], [1, 0]],
+   "dpx": [[0, 1], [0.55, 1], [1, 0.2]],
+   "alphaCurve": [[0, 1], [0.6, 1], [1, 0]],
+   "params": {
+    "erosion": [0, 1, 1, 0],
+    "erodeUV": [2, 1, 0, 0],
+    "warp": [0.04, 1, 1, 0],
+    "glow": [1, 1]
+   }
+  },
+  {
+   "id": "V03",
+   "name": "Mép lưỡi",
+   "job": "Đường sáng mảnh nhất, chỉ chỗ lưỡi đang ở",
+   "phase": "lóe",
+   "tier": "lõi",
+   "group": "main",
+   "order": 3,
+   "family": "erosion",
+   "mesh": "arc-flat",
+   "orient": "fixed",
+   "blend": "alpha",
+   "tex": {
+    "main": "slash-05",
+    "erode": "noise-01",
+    "mask": "mask-03",
+    "warp": "noise-02"
+   },
+   "life": 0.13,
+   "hdr": [90, 95, 110],
+   "motion": [
+    "sweep",
+    "erode"
+   ],
+   "enter": "quét dọc cung từ đầu tới cuối đòn",
+   "leave": "tan theo nhiễu sau khi lưỡi đi qua",
+   "size": 3.5,
+   "emit": {
+    "at": [0, 1.05, 0]
+   },
+   "euler": [18, 0, -24],
+   "rot": 0,
+   "wrap": {
+    "main": "Clamp"
+   },
+   "delay": 0.03,
+   "alpha": 1,
+   "scale3": [1, 1, 1],
+   "dpz": [[0, -0.46], [0.5, -0.1], [1, 0]],
+   "dpx": [[0, 1], [0.55, 1], [1, 0.2]],
+   "alphaCurve": [[0, 1], [0.6, 1], [1, 0]],
+   "params": {
+    "erosion": [0, 1, 1, 0],
+    "erodeUV": [2, 1, 0, 0],
+    "warp": [0.04, 1, 1, 0],
+    "glow": [1, 1]
+   }
+  },
+  {
+   "id": "V04",
+   "name": "Tia",
+   "job": "Bay tiếp tuyến ở cuối đường chém",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 4,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "velocity",
+   "blend": "alpha",
+   "tex": {
+    "main": "spark-01",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.16, 0.34],
+   "hdr": [20, 20, 24],
+   "motion": [
+    "burst",
+    "shrink",
+    "cool"
+   ],
+   "enter": "phóng ra từ điểm chạm",
+   "leave": "thắt bề ngang và nguội",
+   "count": 9,
+   "size": [0.16, 0.42],
+   "aspect": [0.17, 1],
+   "emit": {
+    "at": [-1.25, 1.15, 0.55],
+    "pitch": [-10, 40],
+    "r": 0
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.7, 1.6],
+    "speed": "burst-speed",
+    "dir": [-0.75, 0.2, -0.65],
+    "spread": 34
+   },
+   "delay": 0.05,
+   "stagger": 0.02,
+   "widCurve": [[0, 1], [0.6, 0.7], [1, 0.08]],
+   "lenCurve": [[0, 0.4], [0.15, 1], [1, 0.35]],
+   "hdrCurve": "cool-down@p75"
+  },
+  {
+   "id": "V05",
+   "name": "Sao lóe",
+   "job": "Lóe ở đầu lưỡi, không đặt ở tâm",
+   "phase": "lóe",
+   "tier": "lõi",
+   "group": "main",
+   "order": 5,
+   "family": "erosion",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "alpha",
+   "tex": {
+    "main": "flash-04",
+    "erode": "noise-01",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.13,
+   "hdr": [60, 62, 70],
+   "motion": [
+    "pop",
+    "shrink",
+    "erode"
+   ],
+   "enter": "hiện nguyên ở khung 0",
+   "leave": "co lại và tan mép cứng",
+   "size": 0.8800000000000001,
+   "emit": {
+    "at": [1.35, 1.1, 0.75]
+   },
+   "delay": 0,
+   "rot": [-20, 20],
+   "sizeCurve": [[0, 0.9], [0.25, 1], [1, 0.3]],
+   "dpx": [[0, 1], [0.4, 0.95], [1, 0.2]],
+   "params": {
+    "erosion": [0, 1, 1, 0],
+    "glow": [1.6, 1]
+   }
+  },
+  {
+   "id": "V06",
+   "name": "Bụi theo đòn",
+   "job": "Gió đòn hất bụi sát đất",
+   "phase": "tàn dư",
+   "tier": "tối",
+   "group": "main",
+   "order": 6,
+   "family": "gradient",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "alpha",
+   "tex": {
+    "main": "smoke-05",
+    "erode": "noise-05",
+    "mask": "white",
+    "warp": "noise-02"
+   },
+   "life": [0.4, 0.6],
+   "hdr": [1, 1, 1],
+   "motion": [
+    "billow",
+    "burst",
+    "erode"
+   ],
+   "enter": "bung nhanh từ cụm nhỏ",
+   "leave": "lòng tan theo nhiễu mép cứng, để lại mảng khuyết",
+   "rot": [-25, 25],
+   "spin": [-25, 25],
+   "sizeCurve": [[0, 0.36], [0.12, 0.88], [1, 1.1875]],
+   "dpx": [[0, 1], [0.35, 0.96], [0.7, 0.62], [1, 0.05]],
+   "params": {
+    "dark": [0.08000000000000002, 0.072, 0.064],
+    "mid": [0.1985, 0.17975, 0.15550000000000003],
+    "core": [0.32, 0.29, 0.25],
+    "bands": [0.78, 0.05],
+    "erodeUV": [0.8, 0.8, 0, 0],
+    "warp": [0.1, 1, 1, 0],
+    "soft": 3,
+    "opacity": 0.76
+   },
+   "count": 4,
+   "size": [0.55, 0.9],
+   "emit": {
+    "at": [-0.2, 0.05, 0.9],
+    "pitch": [0, 10],
+    "r": [0, 1.0]
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.2, 0.5],
+    "speed": "burst-speed",
+    "rise": 0.05,
+    "stretch": [1, 0.4, 1]
+   },
+   "delay": 0.06,
+   "stagger": 0.06,
+   "sort": true,
+   "mirror": true
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "archetype": "projectile-energy",
+ "situation": "projectile",
+ "style": "stylized",
+ "loop": true,
+ "layers": 2,
+ "visible_s": 1.1,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "sprite", "mesh": "quad", "delay": 0.0, "life": 1.0, "count": 1, "blend": "alpha", "shader": "trail", "tex": {"main": "other"}, "size_m": 1.6, "hdr_rgb": [3.25, 4.49, 5.0], "alpha": 1.0, "motion": []},
+  {"order": 1, "shape": "sprite", "mesh": "billboard", "delay": 0.0, "life": 1.0, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "glow-01", "mask": "white"}, "size_m": 3.5, "hdr_rgb": [0.0, 0.265, 1.0], "alpha": 0.8, "params": {"glow_power_intensity": [1.0, 1.0], "erosion_power_mix": [0.0, 1.0], "soft_fade_per_m": 1.0}, "motion": []}
+ ]
+}

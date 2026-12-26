@@ -1,0 +1,56 @@
+﻿id,situation,style,layers,visible_s,loop,shapes,motions
+slash-claw,slash,stylized,11,0.55,,flat-ring arc,pop:6 sweep:5 erode:5
+slash-fire,slash,stylized,8,0.317,,arc wall-ring flat-ring streak,pop:6 fade:4 billow:3 cool:3 sweep:1
+slash-heavy,slash,stylized,6,1.15,,arc,sweep:4 fade:4 erode:2 scroll:2
+slash-light,slash,stylized,4,0.8,,arc mesh,sweep:3 fade:3 cool:2 expand:1 scroll:1
+spin,slash,stylized,10,2.25,,wall-ring flat-ring streak arc,expand:6 erode:6 scroll:5 spin:4 burst:4
+spin-wind,slash,stylized,2,0.328,,wall-ring,expand:2 spin:2 fade:2
+thrust,slash,stylized,11,0.68,,sprite wall-ring plane,fade:7 pop:4 shatter:4 burst:3 expand:2
+hit-burst,hit,stylized,7,0.315,,sprite streak,pop:6 shatter:4 fade:2 cool:1 burst:1
+hit-cut,hit,stylized,13,0.583,,streak cross-planes dome sprite,fade:8 pop:5 expand:4 shatter:3 cool:3
+hit-electric,hit,stylized,3,0.626,,sprite,pop:1 shatter:1 burst:1 expand:1 billow:1
+hit-energy,hit,stylized,8,0.937,,sprite dome,fade:5 pop:5 shatter:3 cool:1 erode:1
+hit-heavy,hit,stylized,8,0.5,,sprite,pop:5 fade:4 shatter:3 burst:2
+hit-light,hit,stylized,6,1.29,,sprite dome,fade:3 pop:3 burst:2 expand:1 erode:1
+knockback,hit,stylized,12,1.0,,plane sprite streak cross-planes,fade:7 cool:6 pop:5 expand:4 burst:2
+explosion,explosion,stylized,11,1.6,,sprite ribbon dome flat-ring,fade:6 pop:3 expand:3 trail:3 shatter:2
+explosion-energy,explosion,stylized,11,0.667,,sprite wall-ring dome streak,fade:6 cool:4 pop:4 billow:2 shatter:2
+explosion-fire,explosion,stylized,13,1.3,,sprite dome ribbon flat-ring,fade:8 expand:4 pop:3 burst:3 shatter:2
+explosion-gas,explosion,stylized,17,2.5,,sprite ground,fade:14 burst:5 erode:5 cool:4 expand:3
+explosion-smoke,explosion,stylized,15,2.65,,sprite wall-ring,billow:10 burst:6 fade:6 erode:3 cool:3
+muzzle,muzzle,stylized,5,0.462,,streak sprite arc,pop:2 cool:2 shatter:2 burst:2 shrink:2
+muzzle-heavy,muzzle,stylized,16,0.5,,sprite wall-ring dome,expand:9 erode:8 fade:8 spin:5 burst:5
+projectile,projectile,stylized,5,2.0,,sprite mesh dome,fade:3 expand:2 scroll:2 pop:1 spin:1
+projectile-energy,projectile,stylized,2,1.1,yes,sprite,
+projectile-rocket,projectile,stylized,3,2.0,yes,sprite mesh,pop:2 fade:1
+beam,beam,stylized,3,1.53,,sprite line,erode:2 shrink:1 fade:1 expand:1 cool:1
+beam-body,beam,stylized,6,2.05,yes,beam,expand:6 scroll:1
+ground-slam,slam,stylized,25,2.0,,wall-ring sprite plane dome,fade:20 expand:9 cool:6 spin:5 billow:4
+slam-fire,slam,stylized,20,3.15,,sprite plane debris wall-ring,erode:9 burst:8 fade:7 scroll:7 cool:6
+slam-spikes,slam,stylized,6,1.02,,plane sprite flat-ring wall-ring,fade:4 expand:3 billow:2 pop:2 burst:1
+dust-land,dust,stylized,3,0.786,,sprite wall-ring plane,burst:2 billow:2 fade:2 erode:1 expand:1
+footstep,dust,stylized,2,0.586,,plane sprite,fade:2 burst:1 billow:1 erode:1
+leap,dust,stylized,8,1.54,,sprite wall-ring,burst:4 fade:4 cool:3 erode:2 pop:2
+air-jump,dash,stylized,2,0.836,,plane ground,cool:2 fade:2 burst:1 expand:1 billow:1
+dash-dust,dash,stylized,3,0.597,,plane sprite,pop:2 burst:1 billow:1 cool:1 fade:1
+dash-rocket,dash,stylized,5,0.667,,streak sprite,burst:4 shrink:4 cool:3 shatter:2 expand:1
+dash-wind,dash,stylized,2,1.5,,flat-ring sprite,scroll:2 fade:2 spin:1
+telegraph-aim,telegraph,stylized,5,0.667,,sprite dome,expand:5
+telegraph-circle,telegraph,stylized,8,2.0,yes,flat-ring sprite wall-ring dome,spin:3 scroll:2 expand:1
+telegraph-pulse,telegraph,stylized,5,0.5,,wall-ring flat-ring sprite,fade:5 sweep:1
+cast-flash,charge,stylized,4,0.65,,sprite dome,fade:3 pop:2 cool:2 scroll:1 shrink:1
+charge,charge,stylized,16,1.77,,flat-ring plane helix line,fade:7 shrink:6 expand:5 pop:5 billow:3
+zone-end,zone,stylized,12,1.0,,sprite dome mesh,pop:5 fade:4 erode:3 expand:3 burst:2
+zone-flame-ring,zone,stylized,21,1.54,,sprite plane cross-planes dome,fade:20 burst:13 scroll:13 erode:13 expand:12
+zone-loop,zone,stylized,26,2.7,yes,ribbon dome sprite flat-ring,trail:9 scroll:3 pop:2 billow:2 erode:2
+zone-seal,zone,stylized,16,1.1,yes,dome flat-ring wall-ring sprite,scroll:10 expand:8 fade:8 cool:3 spin:3
+zone-spawn,zone,stylized,8,1.49,,sprite dome,scroll:4 fade:4 pop:3 cool:3 erode:2
+zone-storm,zone,stylized,8,2.07,,sprite wall-ring flat-ring,fade:7 cool:4 spin:3 burst:2 scroll:2
+aura-body,aura,stylized,4,1.17,yes,plane sprite,scroll:3 billow:1 erode:1 fade:1
+aura-electric,aura,stylized,6,1.2,yes,sprite ribbon wall-ring,cool:2 fade:2 trail:2 spin:1 billow:1
+aura-weapon,aura,stylized,3,1.03,,sprite plane,fade:3 expand:2 billow:2 burst:1 spin:1
+shield-bubble,shield,stylized,11,1.1,yes,dome flat-ring debris sprite,scroll:1 expand:1 spin:1 shrink:1 pop:1
+shield-flash,shield,stylized,10,0.6,,sprite dome wall-ring,fade:8 pop:5 cool:5 expand:3 erode:2
+appear,appear,stylized,5,0.573,,ground sprite mesh,fade:5 pop:2 expand:1 burst:1
+blink,appear,stylized,8,1.09,,plane flat-ring sprite,fade:6 shrink:4 erode:3 expand:2 spin:2
+destroy,appear,stylized,14,3.08,,sprite dome,fade:7 erode:6 pop:4 burst:4 cool:4

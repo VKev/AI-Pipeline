@@ -1,0 +1,13 @@
+{
+ "archetype": "hit-electric",
+ "situation": "hit",
+ "style": "stylized",
+ "layers": 3,
+ "visible_s": 0.626,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "sprite", "mesh": "billboard", "delay": 0.0, "life": 0.15, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "flip-hit-04", "erode": "noise-01", "mask": "white"}, "grid": "2x2", "size_m": 1.85, "hdr_rgb": [0.62, 0.16, 2.0], "alpha": 1.0, "params": {"glow_power_intensity": [1.0, 20.0], "erosion_power_mix": [0.0, 1.0], "edge_offset_sharp": [0.3, 1.0], "soft_fade_per_m": 1.0, "erode_uv": [1.0, 1.0, 0.2, -0.1]}, "motion": ["pop", "shatter"]},
+  {"order": 1, "shape": "sprite", "mesh": "quad", "delay": 0.05, "life": 0.576, "count": 2, "blend": "add-alpha", "shader": "erosion", "pivot_uv": [0.5, 0.4], "tex": {"main": "glow-12", "mask": "white"}, "size_m": 1.0, "speed_mps": [[0, 5.13], [0.1, 3.77], [0.25, 1.76], [0.5, 1.08], [0.75, 1.0], [1, 1.77]], "travel_m": 0.931, "hdr_rgb": [14.7, 16.1, 4.48], "alpha": 1.0, "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [1.0, 150.0], "erosion_power_mix": [0.0, 1.0]}, "motion": ["burst"]},
+  {"order": 2, "shape": "sprite", "mesh": "billboard", "delay": 0.0, "life": 0.407, "count": 1, "blend": "add-alpha", "shader": "erosion", "tex": {"main": "flip-misc-04", "mask": "white"}, "grid": "3x3", "size_m": [[0, 1.55], [0.1, 1.58], [0.25, 1.81], [0.5, 2.0], [0.75, 2.14], [1, 2.26]], "hdr_rgb": [53.5, 24.5, 85.1], "alpha": 20.0, "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [2.0, 10.0], "erosion_power_mix": [0.0, 1.0], "edge_offset_sharp": [0.5, 1.0]}, "motion": ["expand", "billow"]}
+ ]
+}

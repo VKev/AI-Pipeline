@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX Motion"
+  short_description: "Lực chính, vật cứng, phản lực và motion 3D"
+  default_prompt: "Dùng $vfx-motion để xác định trường lực chính, vật cứng và phản lực từ bước BBox, rồi dựng motion 3D theo từng component lớn. Ghi vào bước Motion của trang vfx-pipeline-visualization.html."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX Texture"
+  short_description: "Chỗ nào cần texture, kiểu gì, hình gì, chỗ nào shader"
+  default_prompt: "Dùng $vfx-texture để phân tích từng part có cần texture không, kiểu nét và hình nào, chỗ nào để shader lo, texture thuần xám, rồi ghi vào bước Texture của trang vfx-pipeline-visualization.html."

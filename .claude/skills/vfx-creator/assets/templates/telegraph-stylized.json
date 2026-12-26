@@ -1,0 +1,251 @@
+{
+ "title": "Vùng cảnh báo 1 giây",
+ "situation": "telegraph",
+ "style": "stylized",
+ "fps": 30,
+ "duration": [-0.05, 1.4],
+ "film": [0, 4, 9, 15, 21, 27, 30, 33],
+ "crop": [0.2, 0.08, 0.8, 0.92],
+ "bloom": 0.04,
+ "brief": {
+  "role": "telegraph",
+  "contact_s": 1.0,
+  "visible_s": 1.25,
+  "radius_m": 2.2,
+  "direction": "vòng tròn trên đất, nổ ở giây 1,0",
+  "hue": "đỏ cam",
+  "sources": {
+   "contact_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "visible_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "radius_m": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "direction": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "hue": "mẫu trung tính của skill, thay bằng số của gameplay"
+  }
+ },
+ "groups": [
+  {
+   "id": "main",
+   "name": "Vùng cảnh báo 1 giây",
+   "at": 0
+  }
+ ],
+ "cameras": {
+  "game": {
+   "name": "Camera game",
+   "pos": [0, 5.113, 6.288],
+   "target": [0, 0.2, 0],
+   "vfov": 36
+  },
+  "side": {
+   "name": "Góc 3/4",
+   "pos": [5.746, 2.594, 4.948],
+   "target": [0, 0.2, 0],
+   "vfov": 36
+  },
+  "top": {
+   "name": "Từ trên",
+   "pos": [0.01, 8.34, 0.958],
+   "target": [0, 0.08000000000000002, 0],
+   "vfov": 36
+  }
+ },
+ "refs": [],
+ "notes": [],
+ "layers": [
+  {
+   "id": "V01",
+   "name": "Nền vùng",
+   "job": "Tầm sát thương, thấy được mà không che sàn",
+   "phase": "thân",
+   "tier": "tối",
+   "group": "main",
+   "order": 1,
+   "family": "simple",
+   "mesh": "plane",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "glow-12",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 1.2,
+   "hdr": [0.5, 0.03, 0.04],
+   "motion": [
+    "breathe",
+    "fade"
+   ],
+   "enter": "hiện dần trong 3 khung",
+   "leave": "tắt đúng lúc nổ",
+   "size": 5.057471264367816,
+   "lift": 0.012,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "alpha": 0.35,
+   "alphaCurve": [[0, 0], [0.08, 1], [0.8, 1], [0.86, 1.6], [1, 0]],
+   "note": "Sống theo thời gian cảnh báo của gameplay."
+  },
+  {
+   "id": "V02",
+   "name": "Phần đã lấp",
+   "job": "Đồng hồ: chạm viền là nổ",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 2,
+   "family": "simple",
+   "mesh": "plane",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "glow-12",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 1.0,
+   "hdr": [5, 0.5, 0.25],
+   "motion": [
+    "fill"
+   ],
+   "enter": "lớn đều từ tâm",
+   "leave": "chạm viền đúng khung nổ rồi nhường cho lóe",
+   "size": 5.057471264367816,
+   "lift": 0.016,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "alpha": 0.55,
+   "sizeCurve": [[0, 0.02], [1, 1]],
+   "alphaCurve": [[0, 1], [1, 1]],
+   "note": "Tuyến tính và tắt ngang vì là đồng hồ, không phải năng lượng."
+  },
+  {
+   "id": "V03",
+   "name": "Viền",
+   "job": "Ranh giới chính xác, dày, ngắt đoạn, quay chậm",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 3,
+   "family": "erosion",
+   "mesh": "flat-ring-thin",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "mask-29",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 1.2,
+   "hdr": [5.5, 0.62, 0.22],
+   "motion": [
+    "spin",
+    "breathe"
+   ],
+   "enter": "hiện trong 3 khung",
+   "leave": "lóe rồi tắt",
+   "size": 4.65,
+   "scale3": [1, 1, 1],
+   "lift": 0.02,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "spin": 40,
+   "spinCurve": "linear",
+   "alphaCurve": [[0, 0], [0.08, 1], [0.8, 1], [0.86, 1.6], [1, 0]],
+   "params": {
+    "mainUV": [8, 1, 0, 0],
+    "erosion": [0, 1, 1, 0]
+   },
+   "note": "Sống theo thời gian cảnh báo của gameplay."
+  },
+  {
+   "id": "V04",
+   "name": "Nhịp nổ",
+   "job": "Báo khung nổ, nối sang hiệu ứng nổ",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 4,
+   "family": "erosion",
+   "mesh": "flat-ring-narrow",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "mask-22",
+    "erode": "noise-12",
+    "mask": "white",
+    "warp": "noise-02"
+   },
+   "life": 0.2,
+   "hdr": [28, 7, 2],
+   "motion": [
+    "pop",
+    "expand",
+    "fade"
+   ],
+   "enter": "bung nhanh từ tâm, chậm dần",
+   "leave": "vẫn nới ra trong khi rách và mờ",
+   "size": 4.6,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "lift": 0.03,
+   "delay": 1.0,
+   "wrap": {
+    "main": "Clamp"
+   },
+   "sizeCurve": [[0, 0.95], [1, 1.12]],
+   "alpha": 1,
+   "alphaCurve": [[0, 0.6], [0.1, 1], [0.5, 0.75], [1, 0]],
+   "dpx": [[0, 1], [0.4, 0.9], [1, 0.25]],
+   "params": {
+    "erodeUV": [4, 1, 0, 0],
+    "erosion": [0.25, 1, 1, 0],
+    "warp": [0.12, 1, 1, 0],
+    "glow": [1, 1]
+   },
+   "note": "Chỉ là điểm nối; vụ nổ thật là một effect riêng."
+  },
+  {
+   "id": "V05",
+   "name": "Quầng sáng",
+   "job": "Nhịp sáng cuối cảnh báo",
+   "phase": "lóe",
+   "tier": "thân",
+   "group": "main",
+   "order": 5,
+   "family": "simple",
+   "mesh": "plane",
+   "orient": "ground",
+   "blend": "add",
+   "tex": {
+    "main": "glow-01",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": 0.2,
+   "hdr": [4, 0.9, 0.3],
+   "motion": [
+    "pop",
+    "fade"
+   ],
+   "enter": "hiện ngay, đủ sáng",
+   "leave": "mờ nhanh",
+   "size": 5.4,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "delay": 1.0,
+   "alphaCurve": [[0, 1], [0.4, 0.5], [1, 0]],
+   "lift": 0.02,
+   "sizeCurve": [[0, 0.9], [0.3, 1], [1, 0.55]],
+   "note": "Sinh ở giây 1,0 theo gameplay."
+  }
+ ]
+}

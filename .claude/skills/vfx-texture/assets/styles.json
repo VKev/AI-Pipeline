@@ -1,0 +1,39 @@
+{
+ "needs": {
+  "draw":   ["Cần texture riêng", "Mắt người đọc được hình của nó: có viền, có nét trong, có tông."],
+  "stock":  ["Dùng nhiễu hoặc mask có sẵn", "Chỉ cần thứ gì đó chảy hoặc tan. Không ai nhớ hình của nó."],
+  "shared": ["Dùng chung texture", "Cùng họ nét với part khác, khác ô hoặc khác cỡ."],
+  "shader": ["Chỉ cần shader", "Loang trơn, quầng, viền dày theo góc nhìn: công thức làm sạch hơn texture."],
+  "none":   ["Không cần texture", "Vật rắn: màu và bậc đèn lấy từ material."]
+ },
+ "styles": {
+  "brush":    {"name": "Nét tay stylized", "look": "Nét dày mỏng, đầu nhọn đầu tù, 3–5 bậc xám trong một mảng, một mép sắc một mép mất dần.", "tones": [255, 200, 130, 60], "make": "paint.py với brush.py"},
+  "cel":      {"name": "Mảng cứng 2–3 tông", "look": "Lõi trắng, thân xám, khe tối. Ranh giới giữa các bậc sắc, không chuyển mềm.", "tones": [255, 150, 60], "make": "paint.py"},
+  "flat":     {"name": "Bóng một tông", "look": "Một mảng trắng, chỉ cần dáng ngoài. Mọi thứ bên trong do shader.", "tones": [255], "make": "paint.py"},
+  "line":     {"name": "Nét sắc lõi sáng", "look": "Sợi trắng rất mảnh, thân xám ôm sát, bẻ góc gắt, thắt và phình không đều.", "tones": [255, 170, 80], "make": "paint.py, họ tia"},
+  "soft":     {"name": "Mềm nhiều tầng xám", "look": "Khói, sương như mô phỏng: chuyển xám liên tục, không viền.", "tones": [230, 170, 110, 50], "make": "paint.py puff, hoặc smoke-* trong kho"},
+  "ornament": {"name": "Hoa văn, ký hiệu", "look": "Hình học có chủ ý: vòng chữ, mắt lưới, biểu tượng. Độ dày nét đều.", "tones": [255, 140], "make": "vẽ .svg rồi đổ xám, hoặc paint.py"},
+  "tile":     {"name": "Nhiễu ghép liền", "look": "Lặp được hai chiều, không có chỗ nào nổi bật để mắt bắt được nhịp lặp.", "tones": [255, 128, 0], "make": "noise-* trong kho"},
+  "gradient": {"name": "Mask chuyển tông", "look": "Đen sang trắng theo một hướng hoặc từ tâm ra. Dùng để cắt mép, dẫn thứ tự hiện.", "tones": [255, 128, 0], "make": "mask-* trong kho"}
+ },
+ "sources": {"paint": "Tự vẽ", "lift": "Nhấc nét từ ảnh ref", "kho": "Lấy trong kho", "code": "Sinh bằng công thức"},
+ "shapes": {
+  "blob": "Cụm nhiều múi", "plume": "Luồng có gốc, ngọn xé", "plate": "Tấm liền có gân", "streak": "Vệt thoi", "bolt": "Tia gãy khúc", "arc": "Cung khuyết", "ring": "Vòng", "petal": "Cánh, lưỡi", "shard": "Mảnh vát cạnh", "strip": "Dải dài lát tiếp",
+  "tile": "Ô lát hai chiều", "swirl": "Xoáy", "star": "Sao lóe", "web": "Mạng tơ", "crack": "Vết nứt", "glyph": "Ký hiệu", "disc": "Đĩa loang", "wave": "Sóng lụa"
+ },
+ "shader": {
+  "colour":   ["Tô màu theo độ xám", "params.ramp"],
+  "cool":     ["Nguội màu theo tuổi", "params.ramp hai hàng tuổi"],
+  "glow":     ["Đẩy lõi lên HDR cho bloom", "hdr, params.glow"],
+  "halo":     ["Quầng ôm viền", "params.halo, haloColor"],
+  "blur":     ["Nhòe, vệt dọc", "params.blur"],
+  "fall":     ["Loang trơn từ tâm hoặc từ trục", "params.fall"],
+  "edge":     ["Tan mềm ở mép, ở hai đầu", "params.cap, ends, mask"],
+  "fresnel":  ["Dày lên ở viền khối", "params.fres"],
+  "dissolve": ["Tan theo nhiễu", "dpx, params.melt, params.erosion"],
+  "flow":     ["Ruột cuộn, chảy dọc", "params.flow, panWarpMain"],
+  "warp":     ["Méo bằng nhiễu", "params.warp, dpw"],
+  "light":    ["Hắt sáng lên cảnh", "fire, stage light"]
+ },
+ "wraps": {"clamp": "Clamp hai chiều", "repeat-u": "Lặp theo chiều dọc dải", "repeat-v": "Lặp theo chiều ngang", "repeat": "Lặp hai chiều"}
+}

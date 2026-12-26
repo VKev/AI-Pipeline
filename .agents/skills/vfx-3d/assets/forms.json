@@ -1,0 +1,32 @@
+{
+ "kinds": {
+  "model": ["Khối 3D", "Vật rắn có bề dày thật, ghi depth, nhận đèn. Xoay góc nào cũng thấy một mặt khác."],
+  "mesh": ["Mesh", "Tấm lưới có dáng, đứng yên trong không gian, không quay theo camera. Texture hoặc shader chạy trên mặt lưới."],
+  "facing": ["Mesh quay về camera", "Tấm phẳng hoặc dải mà mặt luôn xoay về phía người xem."],
+  "none": ["Không có hình riêng", "Vẽ chung vào part khác, hoặc chỉ là ánh sáng và hiệu ứng màn hình."]
+ },
+ "forms": {
+  "solid":   {"kind": "model", "name": "Khối đặc", "mesh": "ice, rock, diamond, blob", "orient": "velocity, random, fixed", "size": "dài × dày", "when": "Đá, mảnh băng, gai mọc, viên đạn: vật phải che được thứ phía sau và đổi mặt khi xoay."},
+  "prop":    {"kind": "model", "name": "Vật có dáng riêng", "mesh": "tự vẽ .obj", "orient": "fixed, velocity", "size": "dài × dày", "when": "Kiếm, mũi tên, hoa băng, vật triệu hồi: người chơi gọi được tên."},
+  "ring":    {"kind": "mesh", "name": "Vòng quanh một trục", "mesh": "flat-ring, torus, star-ring", "orient": "face", "size": "đường kính × bề rộng vành", "when": "Vòng phép, sóng tỏa vuông góc với hướng bắn."},
+  "disc":    {"kind": "mesh", "name": "Mặt phẳng vuông góc một trục", "mesh": "quad, plane", "orient": "face", "size": "đường kính × đường kính", "when": "Hoa văn, vết va đập ôm một trục cố định."},
+  "ground":  {"kind": "mesh", "name": "Tấm nằm sàn", "mesh": "quad, plane, flat-ring", "orient": "ground", "size": "đường kính × bề rộng vành", "when": "Vết nứt, vết cháy, sóng sàn, ánh hắt xuống đất."},
+  "tube":    {"kind": "mesh", "name": "Vỏ trụ hoặc nón", "mesh": "tube, cylinder-taper, cone", "orient": "fixed theo trục", "size": "dài × đường kính", "when": "Thân tia dày, cột sáng, luồng phụt: nhìn dọc trục phải thấy lòng ống."},
+  "dome":    {"kind": "mesh", "name": "Vỏ cầu hoặc vòm", "mesh": "sphere, dome, dome-cup", "orient": "fixed", "size": "đường kính × chiều cao", "when": "Khiên, vỏ nổ, khối cầu năng lượng có viền dày."},
+  "wall":    {"kind": "mesh", "name": "Vành đứng quanh chân", "mesh": "wall-ring", "orient": "ground", "size": "đường kính × chiều cao", "when": "Bụi hất quanh cú dậm, tường lửa, sóng đất."},
+  "helix":   {"kind": "mesh", "name": "Dải xoắn quanh trục", "mesh": "helix, helix-blades", "orient": "fixed theo trục", "size": "dài × đường kính", "when": "Lốc, luồng quấn quanh tia hoặc quanh người."},
+  "vortex":  {"kind": "mesh", "name": "Xoáy phễu nhiều cánh", "mesh": "path, một dải cho mỗi cánh", "orient": "quanh trục", "size": "đường kính × độ sâu phễu", "when": "Tụ lực, hút, lốc mà ref vẽ được số cánh: giữ đúng số cánh và chiều xoáy, thêm độ sâu."},
+  "shell":   {"kind": "mesh", "name": "Vỏ ôm vật, chia ô", "mesh": "vỏ dựng theo đường bao vật", "orient": "fixed", "size": "cao × đường kính", "when": "Băng, đá, giáp bọc thân: lưới ô và viền nằm trên mặt vỏ, đường bao dày mỏng không đều."},
+  "arc":     {"kind": "mesh", "name": "Cung", "mesh": "arc-*", "orient": "fixed", "size": "đường kính × bề rộng", "when": "Vệt chém, móng vuốt: UV chạy dọc cung."},
+  "cross":   {"kind": "mesh", "name": "Tấm cắt chéo", "mesh": "cross-planes", "orient": "fixed", "size": "dài × rộng", "when": "Lửa, tia, cỏ cần dày ở mọi góc mà không muốn quay theo camera."},
+  "sprite":  {"kind": "facing", "name": "Sprite, quay hẳn về camera", "mesh": "quad", "orient": "billboard", "size": "rộng × cao", "when": "Khói, quầng, lóe, đốm: hình tròn đều từ mọi phía. Nhiều tấm lệch nhau trong 3D thì ra khối."},
+  "streak":  {"kind": "facing", "name": "Tấm kéo theo hướng bay", "mesh": "quad", "orient": "velocity", "size": "dài × rộng", "when": "Tia lửa, vụn sáng bay nhanh: trục dài là hướng bay."},
+  "spike":   {"kind": "facing", "name": "Tấm có chân, mũi chĩa ra", "mesh": "quad", "orient": "radial, pivot ở chân", "size": "dài × rộng", "when": "Gai lóe, tia điện mọc từ một điểm: chân đứng yên, mũi vươn ra."},
+  "upright": {"kind": "facing", "name": "Tấm đứng, chỉ xoay quanh trục dọc", "mesh": "quad", "orient": "upright", "size": "rộng × cao", "when": "Lửa đứng, cột khói, hơi lạnh bốc: nhìn từ trên vẫn đứng thẳng."},
+  "plume":   {"kind": "facing", "name": "Luồng có gốc, nhiều màng", "mesh": "quad, 2–3 tấm lệch nhau một gốc", "orient": "gốc bám mặt vật, ngọn theo dòng, mặt quay về camera", "size": "dài × rộng", "when": "Luồng khói, hơi lạnh có dáng riêng: gốc dày dính nguồn, ngọn rách. Không dùng cho mù không hình."},
+  "strip":   {"kind": "facing", "name": "Dải dọc đường cong", "mesh": "path", "orient": "mặt dải quay về camera", "size": "dài × rộng", "when": "Tia nối hai điểm, dải lụa, dòng hút: texture chạy dọc đường 3D."},
+  "trail":   {"kind": "facing", "name": "Vệt kéo sau vật bay", "mesh": "ribbon", "orient": "mặt dải quay về camera", "size": "dài × rộng", "when": "Đuôi đạn, vệt vũ khí: hình sinh ra từ đường vật vừa đi qua."},
+  "painted": {"kind": "none", "name": "Vẽ chung vào part khác", "mesh": "", "orient": "", "size": "", "when": "Chi tiết chỉ trôi theo khối, không tự chuyển động."},
+  "screen":  {"kind": "none", "name": "Ánh sáng hoặc hiệu ứng màn hình", "mesh": "", "orient": "", "size": "", "when": "Hắt sáng lên nhân vật, rung, nháy trắng, méo cả khung hình."}
+ }
+}

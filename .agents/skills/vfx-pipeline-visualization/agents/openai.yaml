@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX Pipeline Visualization"
+  short_description: "Một trang HTML duy nhất cho cả quy trình VFX"
+  default_prompt: "Dùng $vfx-pipeline-visualization để xem effect này đã làm tới bước nào, chạy tiếp các bước còn thiếu theo thứ tự và ghi tất cả vào một trang vfx-pipeline-visualization.html."

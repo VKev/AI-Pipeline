@@ -1,0 +1,186 @@
+{
+ "pop": {
+  "name": "Hiện nguyên",
+  "group": "vào",
+  "numbers": "đủ cỡ, đủ sáng ngay khung 0; sống 0,05–0,2 s",
+  "effect": {"sizeCurve": [[0, 1], [1, 1]], "alphaCurve": [[0, 1], [0.5, 1], [1, 0]]},
+  "unity": "Start Size cố định, burst 1 hạt, không curve vào",
+  "niagara": "Spawn Burst Instantaneous, Scale hằng số"
+ },
+ "expand": {
+  "name": "Nở vòng",
+  "group": "vào",
+  "numbers": "sinh ở 30–50% cỡ cuối, đạt 90% trong 40% đời, sau đó nới chậm",
+  "effect": {"sizeCurve": "grow-flat-ring"},
+  "unity": "Size over Lifetime = grow-*",
+  "niagara": "Scale Mesh Size theo curve grow-*"
+ },
+ "stab": {
+  "name": "Đâm dài",
+  "group": "vào",
+  "numbers": "dài đủ trong 2–3 khung, vượt đà 10–20%, rồi thắt bề ngang về 0",
+  "effect": {"orient": "radial", "pivot": [0.5, 0], "lenCurve": [[0, 0.25], [0.18, 1.12], [0.4, 1], [1, 1.03]], "widCurve": [[0, 1], [0.35, 0.8], [1, 0]]},
+  "unity": "Mesh quad pivot ở chân; Size over Lifetime tách trục: Y vọt, X thắt về 0",
+  "niagara": "Sprite Size tách X/Y, Pivot in UV (0.5, 1)"
+ },
+ "sweep": {
+  "name": "Quét dọc cung",
+  "group": "vào",
+  "numbers": "UV main chạy khoảng 1,3 vòng ảnh trong một đời; mesh đứng yên. Texture có đầu ở mép phải (real-smear) thì thêm mainUV [-1,1,1,0]",
+  "effect": {"dpz": [[0, -0.67], [0.55, 0.1], [1, 0.67]], "dpx": [[0, 1], [0.6, 1], [1, 0.33]], "wrap": {"main": "Clamp"}},
+  "unity": "Custom Data z đẩy UV main theo u; main Clamp",
+  "niagara": "Dynamic Parameter z cộng vào UV.x"
+ },
+ "fill": {
+  "name": "Lấp đầy",
+  "group": "vào",
+  "numbers": "tuyến tính, xong đúng khung chạm; dùng easing là báo sai giờ",
+  "effect": {"sizeCurve": "linear"},
+  "unity": "Size hoặc ngưỡng mask chạy tuyến tính theo thời gian cảnh báo",
+  "niagara": "Curve tuyến tính trên Scale hoặc Dynamic Parameter"
+ },
+ "burst": {
+  "name": "Bắn ra rồi hãm",
+  "group": "đi",
+  "numbers": "còn 28% tốc độ ở 40% đời, 12% ở 80%",
+  "effect": {"orient": "velocity", "emit": {"at": [0, 0.7, 0], "pitch": [5, 75]}, "move": {"type": "burst", "dist": [1.2, 2.4], "speed": "burst-speed"}, "widCurve": "shrink-piece"},
+  "unity": "Start Speed cao + Limit Velocity over Lifetime (Drag), Size giảm",
+  "niagara": "Add Velocity from Point + Drag"
+ },
+ "ballistic": {
+  "name": "Văng cung rồi rơi",
+  "group": "đi",
+  "numbers": "gia tốc 9,8 m/s²; phóng to vật thì tăng thời gian bay theo căn bậc hai của tỉ lệ",
+  "effect": {"orient": "velocity", "emit": {"at": [0, 0.2, 0], "pitch": [35, 75]}, "move": {"type": "burst", "dist": [1.6, 2.6], "speed": [[0, 1], [1, 0.75]], "gravity": 9.8}},
+  "unity": "Gravity Modifier 1, Start Speed, Collision nảy 0,1–0,3",
+  "niagara": "Gravity Force + Collision"
+ },
+ "converge": {
+  "name": "Hút vào tâm",
+  "group": "đi",
+  "numbers": "chậm lúc đầu, nhanh dần, tới tâm đúng lúc chuyển pha",
+  "effect": {"orient": "velocity", "emit": {"r": [1.6, 2.2], "pitch": [-40, 70]}, "move": {"type": "burst", "dist": [-1.9, -1.5], "speed": [[0, 0.15], [0.6, 0.7], [1, 2.2]]}},
+  "unity": "Velocity over Lifetime: Radial âm, tăng dần",
+  "niagara": "Point Attraction Force, Kill khi gần tâm"
+ },
+ "rise": {
+  "name": "Bốc lên",
+  "group": "đi",
+  "numbers": "khói 0,5–1,5 m/s; lửa 2–4 m/s; đốm hồi máu 0,6–1,2 m/s",
+  "effect": {"emit": {"r": [0, 0.7], "pitch": 0}, "move": {"type": "burst", "rise": 1.6, "riseCurve": [[0, 1], [1, 0.5]], "swirl": 0.12}},
+  "unity": "Velocity over Lifetime Y dương, Noise nhẹ",
+  "niagara": "Add Velocity Z + Curl Noise Force"
+ },
+ "swirl": {
+  "name": "Xoáy quanh trục",
+  "group": "đi",
+  "numbers": "120–360 độ mỗi giây; lớp trong nhanh hơn lớp ngoài",
+  "effect": {"mesh": "helix", "orient": "fixed", "spin": 240, "spinCurve": "linear", "dpz": [[0, -0.4], [1, 0.4]]},
+  "unity": "Velocity over Lifetime: Orbital Y; hoặc mesh xoắn quay",
+  "niagara": "Vortex Velocity / mesh xoắn + Mesh Rotation Rate"
+ },
+ "spin": {
+  "name": "Mesh tự quay",
+  "group": "đi",
+  "numbers": "đi 47% góc ở 40% đời, 90% ở 80% đời",
+  "effect": {"spin": 300, "spinCurve": "spin-ease"},
+  "unity": "Rotation over Lifetime có curve chậm dần",
+  "niagara": "Mesh Rotation Rate nhân curve"
+ },
+ "trail": {
+  "name": "Dải đuôi",
+  "group": "đi",
+  "numbers": "dài ít nhất 2–3 khung bay; bề rộng giảm gần tuyến tính về 0",
+  "effect": {"mesh": "ribbon", "trail": 0.16, "widCurve": "ribbon-width"},
+  "unity": "Trails module hoặc Trail Renderer",
+  "niagara": "Ribbon Renderer"
+ },
+ "drift": {
+  "name": "Trôi lững lờ",
+  "group": "đi",
+  "numbers": "dưới 0,6 m/s; hiện dần và mất dần",
+  "effect": {"emit": {"r": [0, 1.2], "pitch": [0, 40]}, "move": {"type": "burst", "drift": [0.25, 0.12, 0], "swirl": 0.25, "freq": 1.4}, "alphaCurve": [[0, 0], [0.2, 1], [0.7, 0.8], [1, 0]]},
+  "unity": "Noise module cường độ thấp",
+  "niagara": "Curl Noise Force nhỏ"
+ },
+ "billow": {
+  "name": "Cuộn khối",
+  "group": "giữ",
+  "numbers": "khung chạy nhanh lúc đầu, chậm dần; mỗi cụm lệch 0,02–0,08 s và lệch góc",
+  "effect": {"frame": {"grid": [6, 6], "frames": 36, "curve": [[0, 0], [0.25, 0.42], [1, 1]], "blend": true}, "sizeCurve": [[0, 0.45], [0.15, 0.85], [1, 1.2]]},
+  "unity": "Texture Sheet Animation + Size over Lifetime, 3–9 cụm lệch nhịp",
+  "niagara": "Sub UV Animation (blend) + Scale Sprite Size"
+ },
+ "scroll": {
+  "name": "Cuộn UV liên tục",
+  "group": "giữ",
+  "numbers": "0,2–1 vòng/s cho khiên; 1,5–4 vòng/s cho beam; hai lớp hai tốc độ. Quad dựng đứng chảy theo trục y, vòng và dải chảy theo trục x",
+  "effect": {"params": {"panWarpMain": [0, 0, 0, -1.6], "panErodeMask": [0, -0.7, 0, 0]}},
+  "unity": "Pan UV trong shader theo thời gian",
+  "niagara": "Panner trong material"
+ },
+ "jitter": {
+  "name": "Giật đổi dáng",
+  "group": "giữ",
+  "numbers": "đổi dáng mỗi 0,05–0,09 s; không trộn giữa hai dáng",
+  "effect": {"frame": {"grid": [4, 1], "frames": 4, "pick": true}, "stagger": 0.3, "life": 0.07},
+  "unity": "Nhiều hạt sống 0,05–0,09 s, mỗi hạt một ô và một góc ngẫu nhiên",
+  "niagara": "Spawn Rate 12–16, Lifetime 0,07, SubUV Random"
+ },
+ "breathe": {
+  "name": "Nhịp thở",
+  "group": "giữ",
+  "numbers": "chu kỳ 1–2 s, biên độ cỡ 4–8%, alpha 20–40%; đầu trùng cuối",
+  "effect": {"sizeCurve": [[0, 0.94], [0.25, 1], [0.5, 1.06], [0.75, 1], [1, 0.94]], "alphaCurve": [[0, 0.65], [0.25, 0.82], [0.5, 1], [0.75, 0.82], [1, 0.65]]},
+  "unity": "Size và Color over Lifetime hình sin, đầu trùng cuối, Looping",
+  "niagara": "Sine trên Scale, Emitter Loop"
+ },
+ "erode": {
+  "name": "Tan theo nhiễu",
+  "group": "ra",
+  "numbers": "1 → 0,71 ở 40% đời → 0,22 ở 80%; mép cứng cho năng lượng, mép mềm cho khói",
+  "effect": {"dpx": "erode"},
+  "unity": "Custom Data x đẩy ngưỡng tan trong shader",
+  "niagara": "Dynamic Parameter x"
+ },
+ "shrink": {
+  "name": "Co lại",
+  "group": "ra",
+  "numbers": "còn 55% ở 40% đời, 14% ở 80%",
+  "effect": {"sizeCurve": "shrink-piece"},
+  "unity": "Size over Lifetime về 0",
+  "niagara": "Scale Sprite Size theo curve"
+ },
+ "cool": {
+  "name": "Nguội màu",
+  "group": "ra",
+  "numbers": "độ sáng còn 26% ở 40% đời, 8% ở 80%",
+  "effect": {"hdrCurve": "cool-down"},
+  "unity": "Gradient HDR theo tuổi: trắng, vàng, cam, đỏ, xám",
+  "niagara": "Scale Color by curve"
+ },
+ "fade": {
+  "name": "Mờ dần",
+  "group": "ra",
+  "numbers": "còn 64% ở 40% đời, 12% ở 80%",
+  "effect": {"alphaCurve": "alpha-fade"},
+  "unity": "Color over Lifetime alpha",
+  "niagara": "Scale Alpha"
+ },
+ "shatter": {
+  "name": "Vỡ mảnh",
+  "group": "ra",
+  "numbers": "vật nguyên biến mất đúng khung mảnh hiện ra; mảnh to ít, mảnh nhỏ nhiều",
+  "effect": {"tex": {"main": "real-shard"}, "frame": {"grid": [4, 2], "frames": 8, "pick": true}, "emit": {"at": [0, 0.8, 0], "r": [0.2, 0.6], "pitch": [-30, 70]}, "move": {"type": "burst", "dist": [0.8, 1.8], "speed": [[0, 1], [1, 0.6]], "gravity": 9.8}, "spin": [-540, 540], "spinCurve": "linear"},
+  "unity": "Burst mảnh từ bề mặt mesh, Gravity, Rotation ngẫu nhiên",
+  "niagara": "Spawn từ Static Mesh Location + Gravity"
+ },
+ "implode": {
+  "name": "Sập vào tâm",
+  "group": "ra",
+  "numbers": "chậm rồi nhanh, xong trong 0,1–0,25 s, theo sau là một lóe",
+  "effect": {"sizeCurve": [[0, 1], [0.5, 0.92], [0.8, 0.45], [1, 0]]},
+  "unity": "Size over Lifetime giảm nhanh dần về 0",
+  "niagara": "Scale theo curve ease-in"
+ }
+}

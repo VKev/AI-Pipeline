@@ -1,0 +1,16 @@
+{
+ "archetype": "slam-spikes",
+ "situation": "slam",
+ "style": "stylized",
+ "layers": 6,
+ "visible_s": 1.02,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "sprite", "mesh": "billboard", "delay": 0.017, "life": 0.323, "count": 8, "blend": "alpha", "shader": "custom", "tex": {"main": "smoke-01"}, "size_m": [[0, 0.268], [0.1, 0.446], [0.25, 1.06], [0.5, 1.54], [0.75, 1.54], [1, 1.54]], "speed_mps": [[0, 7.36], [0.1, 5.59], [0.25, 3.81], [0.5, 1.69], [0.75, 0.751], [1, 0.376]], "travel_m": 0.788, "hdr_rgb": [0.74, 0.664, 0.478], "hdr_scale": [[0, 1.0], [0.1, 0.952], [0.25, 0.802], [0.5, 0.552], [0.75, 0.302], [1, 0.0715]], "alpha": [[0, 1.0], [0.1, 0.981], [0.25, 0.887], [0.5, 0.575], [0.75, 0.223], [1, 0.028]], "motion": ["burst", "billow", "cool", "fade"]},
+  {"order": 1, "shape": "plane", "mesh": "plane", "delay": 0.017, "life": 0.25, "count": 1, "blend": "alpha", "shader": "flipbook", "tex": {"main": "flip-misc-02"}, "grid": "4x4", "size_m": [[0, 0.866], [0.1, 0.91], [0.25, 1.14], [0.5, 1.68], [0.75, 2.18], [1, 2.4]], "hdr_rgb": [0.0, 0.0, 0.0], "hdr_scale": 0.0, "alpha": [[0, 15.0], [0.1, 14.5], [0.25, 12.2], [0.5, 8.5], [0.75, 4.75], [1, 1.0]], "motion": ["expand", "billow", "fade"]},
+  {"order": 2, "shape": "plane", "mesh": "plane", "delay": 0.05, "life": 0.25, "count": 1, "blend": "alpha", "shader": "flipbook", "tex": {"main": "flip-smoke-01"}, "size_m": 2.0, "hdr_rgb": [0.0, 0.963, 1.0], "alpha": 1.0, "motion": ["pop"]},
+  {"order": 3, "shape": "plane", "mesh": "plane", "delay": 0.05, "life": 0.25, "count": 1, "blend": "alpha", "shader": "flipbook", "tex": {"main": "flip-smoke-01"}, "size_m": 2.0, "hdr_rgb": [0.0, 0.0, 0.0], "hdr_scale": 0.0, "alpha": 3.0, "motion": ["pop"]},
+  {"order": 4, "shape": "flat-ring", "mesh": "flat-ring-dense", "delay": 0.017, "life": 1.0, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "strip-03", "erode": "noise-16", "mask": "strip-03"}, "size_m": [[0, 2.36], [0.1, 4.48], [0.25, 4.13], [0.5, 2.16], [0.75, 0.767], [1, 0.751]], "hdr_rgb": [0.0, 0.0, 0.0], "hdr_scale": 0.0, "alpha": [[0, 5.0], [0.1, 4.58], [0.25, 3.83], [0.5, 2.58], [0.75, 1.33], [1, 0.167]], "dp_x": [[0, 1.38], [0.1, 1.27], [0.25, 1.06], [0.5, 0.715], [0.75, 0.37], [1, 0.0489]], "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [1.0, 1.0], "erosion_power_mix": [0.0, 1.0], "pan_erode_mask": [0.0, -0.2, 0.0, 0.0], "main_uv": [4.0, 1.0, 0.0, 0.0]}, "motion": ["expand", "scroll", "erode", "shrink", "fade"]},
+  {"order": 5, "shape": "wall-ring", "mesh": "cone", "delay": 0.017, "life": 1.0, "count": 1, "blend": "premul", "shader": "custom", "tex": {"main": "strip-04"}, "size_m": [[0, 1.46], [0.1, 3.0], [0.25, 6.0], [0.5, 6.0], [0.75, 6.0], [1, 6.0]], "hdr_rgb": [0.0, 0.0, 0.0], "hdr_scale": 0.0, "alpha": [[0, 3.0], [0.1, 2.75], [0.25, 2.3], [0.5, 1.55], [0.75, 0.8], [1, 0.1]], "motion": ["expand", "fade"]}
+ ]
+}

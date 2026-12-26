@@ -1,0 +1,19 @@
+{
+ "archetype": "telegraph-circle",
+ "situation": "telegraph",
+ "style": "stylized",
+ "loop": true,
+ "layers": 8,
+ "visible_s": 2.0,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "flat-ring", "mesh": "other", "delay": 0.0, "life": 10.0, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "mask-29", "mask": "white"}, "size_m": 2.0, "spin_deg": 888, "hdr_rgb": [5.16, 16.5, 55.0], "alpha": 0.25, "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [14.0, 5.0], "erosion_power_mix": [0.0, 1.0]}, "motion": ["spin"]},
+  {"order": 1, "shape": "flat-ring", "mesh": "other", "delay": 0.0, "life": 10.0, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "white", "mask": "white"}, "size_m": 2.0, "spin_deg": 888, "hdr_rgb": [0.0, 0.0, 0.0], "hdr_scale": 0.0, "alpha": 0.75, "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [1.0, 7.0], "erosion_power_mix": [0.0, 1.0]}, "motion": ["spin"]},
+  {"order": 2, "shape": "sprite", "mesh": "quad", "delay": 0.0, "life": 10.0, "count": 1, "blend": "add-alpha", "shader": "erosion", "tex": {"main": "glow-04", "erode": "flash-02", "mask": "white", "warp": "white"}, "size_m": [[0, 3.2], [0.1, 4.48], [0.25, 3.19], [0.5, 3.19], [0.75, 3.19], [1, 3.19]], "hdr_rgb": [0.0, 6.41, 25.0], "alpha": 1.0, "dp_x": 1.1, "params": {"glow_power_intensity": [1.2, 50.0], "erosion_power_mix": [0.5, 1.0], "pan_noise_main": [0.0, -1.0, 0.0, 0.0], "soft_fade_per_m": 2.0}, "motion": ["expand", "scroll"]},
+  {"order": 3, "shape": "dome", "mesh": "dome", "delay": 0.0, "life": 2.0, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "noise-30", "mask": "other", "warp": "noise-14"}, "size_m": 19.6, "hdr_rgb": [0.0, 14.1, 55.0], "alpha": 1.0, "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [0.0, 30.0], "erosion_power_mix": [0.0, 1.0], "pan_noise_main": [0.0, 0.0, 0.1, -0.5], "main_uv": [2.0, 0.5, 0.0, 0.35], "warp_uv": [1.0, 0.5, 0.0, -4.5]}, "motion": ["scroll"]},
+  {"order": 4, "shape": "sprite", "mesh": "quad", "delay": 0.0, "life": 10.0, "count": 1, "blend": "add-alpha", "shader": "simple", "tex": {"main": "glow-02"}, "size_m": 15.5, "hdr_rgb": [0.0792, 0.293, 0.745], "alpha": 0.067, "motion": []},
+  {"order": 5, "shape": "flat-ring", "mesh": "other", "delay": 0.0, "life": 10.0, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "mask-29", "mask": "white"}, "size_m": 0.3, "spin_deg": 888, "hdr_rgb": [5.16, 16.5, 55.0], "alpha": 0.25, "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [14.0, 5.0], "erosion_power_mix": [0.0, 1.0]}, "motion": ["spin"]},
+  {"order": 6, "shape": "wall-ring", "mesh": "wall-ring-tall", "delay": 0.0, "life": 10.0, "count": 1, "blend": "add-alpha", "shader": "erosion", "tex": {"main": "mask-15", "mask": "white"}, "size_m": 8.3, "hdr_rgb": [0.0367, 0.136, 0.345], "alpha": 1.0, "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [1.0, 1.0], "erosion_power_mix": [0.0, 1.0], "main_uv": [1.0, 1.0, 0.0, -1.0]}, "motion": []},
+  {"order": 7, "shape": "wall-ring", "mesh": "wall-ring-tall", "delay": 0.0, "life": 10.0, "count": 1, "blend": "add-alpha", "shader": "erosion", "tex": {"main": "mask-15", "mask": "white"}, "size_m": 15.0, "spin_deg": 22, "hdr_rgb": [0.0367, 0.136, 0.345], "alpha": 0.15, "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [1.0, 1.0], "erosion_power_mix": [0.0, 1.0], "main_uv": [1.0, 1.0, 0.0, -1.0]}, "motion": []}
+ ]
+}

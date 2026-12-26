@@ -1,0 +1,8 @@
+# Kết quả chạy của các skill, không đưa lên repo
+.output/
+output/
+
+# Cache và cấu hình riêng của máy
+__pycache__/
+*.pyc
+.claude/settings.local.json

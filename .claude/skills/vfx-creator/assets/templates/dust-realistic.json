@@ -1,0 +1,296 @@
+{
+ "title": "Bụi đáp đất",
+ "situation": "dust",
+ "style": "realistic",
+ "fps": 30,
+ "duration": [-0.05, 0.9],
+ "film": [0, 1, 2, 4, 7, 11, 16, 21],
+ "crop": [0.2, 0.08, 0.8, 0.92],
+ "bloom": 0.035,
+ "brief": {
+  "role": "dust",
+  "contact_s": 0,
+  "visible_s": 0.75,
+  "radius_m": 1.0,
+  "direction": "tỏa ngang hai bên chân",
+  "hue": "nâu vàng nhạt",
+  "sources": {
+   "contact_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "visible_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "radius_m": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "direction": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "hue": "mẫu trung tính của skill, thay bằng số của gameplay"
+  }
+ },
+ "groups": [
+  {
+   "id": "main",
+   "name": "Bụi đáp đất",
+   "at": 0
+  }
+ ],
+ "cameras": {
+  "game": {
+   "name": "Camera game",
+   "pos": [0, 1.698, 3.994],
+   "target": [0, 0.4, 0],
+   "vfov": 36
+  },
+  "side": {
+   "name": "Góc 3/4",
+   "pos": [3.024, 1.66, 2.604],
+   "target": [0, 0.4, 0],
+   "vfov": 36
+  },
+  "top": {
+   "name": "Từ trên",
+   "pos": [0.01, 4.684, 0.504],
+   "target": [0, 0.16000000000000003, 0],
+   "vfov": 36
+  }
+ },
+ "refs": [],
+ "notes": [],
+ "layers": [
+  {
+   "id": "V01",
+   "name": "Cụm bụi",
+   "job": "Bụi bị ép văng ngang, đọc ra lực đáp",
+   "phase": "tàn dư",
+   "tier": "tối",
+   "group": "main",
+   "order": 1,
+   "family": "gradient",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-dust",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.5, 0.8],
+   "hdr": [1, 1, 1],
+   "motion": [
+    "billow",
+    "burst",
+    "fade"
+   ],
+   "enter": "nở nhanh từ cụm nhỏ",
+   "leave": "loãng dần và mờ",
+   "rot": [-22, 22],
+   "frame": {
+    "grid": [6, 6],
+    "frames": 36,
+    "curve": [[0, 0.02], [0.18, 0.28], [1, 1]],
+    "blend": true
+   },
+   "sizeCurve": [[0, 0.4], [0.15, 0.82], [1, 1.35]],
+   "alpha": 0.8,
+   "alphaCurve": [[0, 0.2], [0.08, 1], [0.55, 0.8], [1, 0]],
+   "params": {
+    "ramp": {
+     "pos": [0, 0.5, 1],
+     "hot": [
+      [
+       0,
+       [[0.07, 0.055, 0.042], [0.2295, 0.18975, 0.14815], [0.36, 0.3, 0.235]]
+      ],
+      [
+       1,
+       [[0.06300000000000001, 0.0495, 0.0378], [0.2295, 0.18975, 0.14815], [0.36, 0.3, 0.235]]
+      ]
+     ]
+    },
+    "fade": 1,
+    "soft": 2
+   },
+   "count": 10,
+   "size": [0.42, 0.7],
+   "emit": {
+    "at": [0, 0.16, 0],
+    "pitch": [0, 14],
+    "r": [0.14, 0.25],
+    "arc": [0, 360],
+    "order": true
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.35, 0.8],
+    "speed": "burst-speed",
+    "rise": 0.08,
+    "stretch": [1, 0.6, 1]
+   },
+   "delay": 0,
+   "stagger": 0.03,
+   "sort": true,
+   "mirror": true
+  },
+  {
+   "id": "V02",
+   "name": "Màn bụi mỏng",
+   "job": "Lớp mỏng nối các cụm",
+   "phase": "tàn dư",
+   "tier": "tối",
+   "group": "main",
+   "order": 2,
+   "family": "gradient",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-smoke",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.55, 0.75],
+   "hdr": [1, 1, 1],
+   "motion": [
+    "billow",
+    "burst",
+    "fade"
+   ],
+   "enter": "nở nhanh từ cụm nhỏ",
+   "leave": "loãng dần và mờ",
+   "rot": [-22, 22],
+   "frame": {
+    "grid": [6, 6],
+    "frames": 36,
+    "curve": [[0, 0.02], [0.18, 0.28], [1, 1]],
+    "blend": true
+   },
+   "sizeCurve": [[0, 0.4], [0.15, 0.82], [1, 1.25]],
+   "alpha": 0.4,
+   "alphaCurve": [[0, 0.2], [0.08, 1], [0.55, 0.8], [1, 0]],
+   "params": {
+    "ramp": {
+     "pos": [0, 0.5, 1],
+     "hot": [
+      [
+       0,
+       [[0.07, 0.055, 0.042], [0.2295, 0.18975, 0.14815], [0.36, 0.3, 0.235]]
+      ],
+      [
+       1,
+       [[0.06300000000000001, 0.0495, 0.0378], [0.2295, 0.18975, 0.14815], [0.36, 0.3, 0.235]]
+      ]
+     ]
+    },
+    "fade": 1,
+    "soft": 2
+   },
+   "count": 3,
+   "size": [0.55, 0.8],
+   "emit": {
+    "at": [0, 0.12, -0.05],
+    "pitch": [40, 80],
+    "r": [0, 0.1]
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.15, 0.3],
+    "speed": "burst-speed",
+    "rise": 0.18
+   },
+   "delay": 0.04,
+   "stagger": 0.06,
+   "sort": true,
+   "mirror": true
+  },
+  {
+   "id": "V03",
+   "name": "Vòng sóng",
+   "job": "Áp lực không khí chạy trước bụi",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 3,
+   "family": "erosion",
+   "mesh": "flat-ring-narrow",
+   "orient": "ground",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-shock",
+    "erode": "real-fbm",
+    "mask": "white",
+    "warp": "real-fbm"
+   },
+   "life": 0.26,
+   "hdr": [0.5, 0.43, 0.34],
+   "motion": [
+    "expand",
+    "erode",
+    "fade"
+   ],
+   "enter": "bung nhanh từ tâm, chậm dần",
+   "leave": "vẫn nới ra trong khi rách và mờ",
+   "size": 2.3,
+   "emit": {
+    "at": [0, 0, 0]
+   },
+   "lift": 0.03,
+   "delay": 0,
+   "wrap": {
+    "main": "Repeat"
+   },
+   "sizeCurve": [[0, 0.34], [0.1, 0.66], [0.3, 0.9], [1, 1.08]],
+   "alpha": 0.35,
+   "alphaCurve": [[0, 0.6], [0.1, 1], [0.5, 0.75], [1, 0]],
+   "dpx": [[0, 1], [0.4, 0.9], [1, 0.25]],
+   "params": {
+    "erodeUV": [4, 1, 0, 0],
+    "erosion": [1, 1, 1, 0],
+    "warp": [0.05, 1, 1, 0],
+    "glow": [1, 1]
+   }
+  },
+  {
+   "id": "V04",
+   "name": "Sạn nhỏ",
+   "job": "Vài hạt rơi cung cho cảm giác mặt đất thật",
+   "phase": "thân",
+   "tier": "tối",
+   "group": "main",
+   "order": 4,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "velocity",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-spark",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.25, 0.45],
+   "hdr": [0.12, 0.1, 0.08],
+   "motion": [
+    "ballistic",
+    "shrink",
+    "cool"
+   ],
+   "enter": "phóng ra từ điểm chạm",
+   "leave": "thắt bề ngang và nguội",
+   "count": 9,
+   "size": [0.045, 0.1],
+   "aspect": [0.3, 1],
+   "emit": {
+    "at": [0, 0.05, 0],
+    "pitch": [25, 65],
+    "r": 0
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.3, 0.8],
+    "speed": [[0, 1], [1, 0.7]],
+    "gravity": 9.8
+   },
+   "delay": 0,
+   "stagger": 0.02,
+   "widCurve": [[0, 1], [0.6, 0.7], [1, 0.08]],
+   "lenCurve": [[0, 0.4], [0.15, 1], [1, 0.35]]
+  }
+ ]
+}

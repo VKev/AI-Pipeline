@@ -1,0 +1,144 @@
+<!doctype html><!-- vfx-parts:1 -->
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VFX Parts</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1015;--card:#141a21;--deep:#10161e;--edge:#2c3541;--fg:#ecf0f4;--faint:#aab6c5;--active:#a6f1c9;--warn:#ffce73}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",Arial,sans-serif;margin:0 auto;padding:0 2vw 32px;max-width:2200px}
+button{color:inherit;font:inherit;font-size:13px;background:#1a222c;border:1px solid var(--edge);border-radius:6px;min-height:30px;padding:3px 10px;cursor:pointer}button:hover{border-color:#76879a}button.on{color:var(--active);border-color:#66ae91;background:#18352d}
+:focus-visible{outline:2px solid var(--active);outline-offset:1px}
+h1{font-size:23px;margin:0}h1:before{content:"VFX PARTS";font:700 13px Consolas,monospace;color:var(--active);letter-spacing:1.5px;border-right:1px solid #53606f;padding-right:12px;margin-right:12px}
+h2{font-size:16px;margin:0}h3{font-size:13px;margin:12px 0 3px;color:var(--faint)}p{margin:5px 0}.muted{color:var(--faint)}.warn{color:var(--warn)}
+header,.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;padding:16px 0 12px}
+.panel{background:var(--card);border:1px solid var(--edge);border-radius:10px;overflow:hidden}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:9px 13px}
+.shell{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,27vw,460px);gap:14px}.left{min-width:0}
+#stage{position:relative;height:clamp(300px,calc(100vh - 190px),1000px);border-top:1px solid var(--edge);touch-action:none;cursor:grab}#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#tag{position:absolute;left:10px;top:9px;background:#0c1015d9;border-radius:5px;padding:3px 9px;pointer-events:none;font-size:13px;max-width:calc(100% - 20px)}
+#rail{display:flex;gap:5px}#rail button{font:700 13px Consolas,monospace;min-width:46px}
+aside{position:relative;min-height:0}.side{position:absolute;inset:0;display:flex;flex-direction:column}#list{overflow:auto;flex:1;min-height:0;scrollbar-color:#495765 #151a21}
+.group{display:flex;gap:8px;align-items:baseline;width:100%;background:var(--deep);padding:8px 12px 6px;border-top:1px solid var(--edge)}.group b{flex:1}.group span{font-size:12px}
+.group button,.eye{min-height:22px;padding:0 7px;font-size:12px}
+.item{display:grid;grid-template-columns:12px 38px minmax(0,1fr) auto 28px;gap:8px;align-items:center;padding:6px 8px 6px 12px;border-top:1px solid #222c36;cursor:pointer}.item:hover{background:#202a35}.item.on{background:#1b3a32}.item.off{opacity:.42}
+.item i{width:12px;height:12px;border-radius:3px}.item b{font:700 13px Consolas,monospace}.item .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dots{display:flex;gap:2px}.dots u{width:7px;height:13px;border-radius:2px;background:#2b3541}
+#detail{max-height:56%;overflow:auto;padding:10px 13px;border-bottom:1px solid var(--edge);background:var(--deep);font-size:13px}#detail:empty{display:none}
+.chip{display:inline-block;border:1px solid #53606f;border-radius:5px;padding:0 7px;margin:0 6px 2px 0;font-size:12px;white-space:nowrap;color:var(--active)}
+dl{display:grid;grid-template-columns:88px 1fr;gap:3px 10px;margin:7px 0}dt{color:var(--faint)}dd{margin:0;overflow-wrap:anywhere}
+.ids{font:12.5px/1.6 Consolas,monospace;overflow-wrap:anywhere}.like{display:flex;gap:8px;flex-wrap:wrap}.like figure{margin:0;width:152px}.like img,.like .none{display:block;width:152px;height:99px;border-radius:6px;background:#07090c;border:1px solid var(--edge)}.like .none{display:grid;place-items:center;color:var(--faint);font-size:12px}figcaption{font-size:11.5px;color:var(--faint);overflow-wrap:anywhere}
+section{margin-top:14px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 13px;border-top:1px solid var(--edge);vertical-align:top}th{color:var(--faint);font-weight:600;white-space:nowrap}
+#sheet td{padding:5px 6px}#sheet td:first-child{min-width:230px;max-width:300px;padding-left:13px}#sheet canvas{display:block;width:176px;height:112px;border-radius:6px;background:#05070a;cursor:pointer}#sheet .miss{width:176px;height:112px;display:grid;place-items:center;color:#5d6b7a;border:1px dashed var(--edge);border-radius:6px}#sheet tr.g td{background:var(--deep);padding:8px 13px}
+#clock{padding:4px 13px 13px}.row{display:grid;grid-template-columns:minmax(120px,240px) 1fr;gap:10px;align-items:center;margin:3px 0;cursor:pointer}.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.track{position:relative;height:17px;background:#0f151c;border-radius:4px}.track i{position:absolute;top:2px;bottom:2px;border-radius:3px}.track u{position:absolute;top:0;bottom:0;width:1px;background:#37434f}.track s{position:absolute;top:0;bottom:0;width:3px;background:#fff;border-radius:2px}
+.axis{position:relative;height:20px;font-size:12px;color:var(--faint)}.axis em{position:absolute;transform:translateX(-50%);font-style:normal;white-space:nowrap}
+@media(max-width:900px){.shell{display:block}aside{margin-top:14px}.side{position:static}#list{max-height:420px}#detail{max-height:none}#stage{height:62vw;min-height:230px}header h1{font-size:19px}}
+</style></head><body>
+<header><div class="line"><h1 id="title"></h1><span class="muted" id="total"></span></div><button id="save">Tải JSON các part</button></header>
+<main class="shell"><div class="left panel">
+<div class="bar"><div class="line" id="rail"></div><div class="line"><button id="union" class="on" title="Hộp bao cả part">Hộp part</button><button id="members" class="on" title="Hộp của từng thành phần được gộp">Thành phần</button><button id="labels" class="on">Nhãn</button><button id="solo" title="Chỉ giữ vùng ảnh nằm trong hộp của part">Tách riêng</button><button id="region">Vùng VFX</button><button id="fit">Toàn ảnh</button></div></div>
+<div id="stage"><canvas></canvas><div id="tag"></div></div></div>
+<aside class="panel"><div class="side"><div class="bar"><h2 id="count"></h2><div class="line"><button id="all">Hiện hết</button><button id="clear">Bỏ chọn</button></div></div><div id="detail"></div><div id="list"></div></div></aside></main>
+<section class="panel"><div class="bar"><div><h2>Từ toàn cảnh ra từng part</h2><p class="muted">Mỗi hàng là một part. Vùng sáng là pixel nằm trong hộp của thành phần, chưa bóc nền, nên có thể lẫn part nằm chồng lên. Cột cuối là part tương ứng trong kho.</p></div></div><div class="scroll"><table id="sheet"></table></div></section>
+<section class="panel"><div class="bar"><div><h2>Đồng hồ của từng part</h2><p class="muted">Trục ngang là số thứ tự ảnh, không phải giây. Vạch trắng là lúc mạnh nhất. Phần nằm ngoài hoặc giữa các ảnh là ước lượng.</p></div></div><div id="clock"></div></section>
+<section class="panel"><div class="bar"><h2>Luật tách và số đo từ kho VFX</h2></div><div class="scroll"><table id="rules"></table></div></section>
+<section class="panel"><div class="bar"><h2>Điểm cần xem lại</h2></div><div class="bar" style="display:block;padding-top:0"><p id="notes"></p><div id="issues"></div></div></section>
+<section class="panel"><div class="bar"><h2>Không đưa vào part</h2></div><div class="scroll"><table id="out"></table></div></section>
+<script type="application/json" id="source">@@DATA@@</script>
+<script>
+'use strict'
+const $=i=>document.getElementById(i),D=JSON.parse($('source').textContent),{parts,groups,tracks,files,images,rules}=D,K=files.length
+$('source').remove()
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const track=Object.fromEntries(tracks.map(t=>[t.id,t])),by=Object.fromEntries(parts.map(p=>[p.id,p])),SURE={high:'Chắc',medium:'Vừa',low:'Thấp'}
+// neighbouring parts get distant hues
+parts.forEach((p,i)=>p.c=`hsl(${(i*137.5+15)%360} ${i%2?78:90}% ${i%3===1?74:64}%)`)
+const S={union:true,members:true,labels:true,solo:false},hidden=new Set()
+let img=0,pick=null,z=1,px=0,py=0,view='region',hits=[]
+const pics=images.map(i=>{const p=new Image();p.src=i.src;return p})
+const boxesAt=(p,i)=>p.members.filter(m=>m[1].includes(i)).map(m=>[m[0],track[m[0]].boxes[i]])
+const zones=(p,i)=>{const b=boxesAt(p,i).map(x=>x[1]);return b.length?b:p.union[i]?[p.union[i]]:[]}
+const doubt=b=>b[4]?.startsWith('?')
+const span=f=>f.length>2&&f.at(-1)-f[0]===f.length-1?(f[0]+1)+'-'+(f.at(-1)+1):f.map(x=>x+1).join(',')
+const memberText=m=>m[0]+(m[1].length<track[m[0]].boxes.filter(Boolean).length?'@'+span(m[1]):'')
+const shown=p=>pick?p===pick:!hidden.has(p.id)
+const why=p=>p.split.map(w=>'<span class="chip" title="'+esc(rules[w[0]][1])+'">'+esc(rules[w[0]][0])+'</span>').join('')
+function prep(cv){const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.fillStyle='#05070a';g.fillRect(0,0,w,h);return [g,w,h]}
+const place=(q,w,h)=>{const s=Math.min(w/q[2],h/q[3]);return [s,w/2-(q[0]+q[2]/2)*s,h/2-(q[1]+q[3]/2)*s]}
+const around=(bs,m)=>{const a=Math.min(...bs.map(b=>b[0])),b=Math.min(...bs.map(b=>b[1]));return [a-m,b-m,Math.max(...bs.map(q=>q[0]+q[2]))-a+2*m,Math.max(...bs.map(q=>q[1]+q[3]))-b+2*m]}
+const every=parts.flatMap(p=>p.union.filter(Boolean)),area=around(every,14)
+function light(g,i,rects,[s,ox,oy],dim){ // whole image darkened, then the given boxes at full brightness
+ const {w,h}=images[i];if(dim<1){g.globalAlpha=1-dim;g.drawImage(pics[i],ox,oy,w*s,h*s);g.globalAlpha=1}
+ if(!rects.length)return
+ g.save();g.beginPath();for(const b of rects)g.rect(ox+b[0]*s,oy+b[1]*s,b[2]*s,b[3]*s);g.clip();g.drawImage(pics[i],ox,oy,w*s,h*s);g.restore()
+}
+function draw(){
+ const [g,w,h]=prep($('stage').firstElementChild),T=[z,px,py],vis=parts.filter(p=>shown(p)&&p.union[img]),lab=[];hits=[]
+ light(g,img,S.solo||pick?vis.flatMap(p=>zones(p,img)):[[0,0,images[img].w,images[img].h]],T,S.solo?1:.62)
+ for(const p of vis){
+  const m=boxesAt(p,img)
+  if(S.members)for(const [id,b] of m){const X=px+b[0]*z,Y=py+b[1]*z,W=b[2]*z,H=b[3]*z
+   g.fillStyle=g.strokeStyle=p.c;if(!S.solo&&m.length>1){g.globalAlpha=.16;g.fillRect(X,Y,W,H)}g.globalAlpha=.95;g.lineWidth=1.2;g.setLineDash(doubt(b)?[3,2]:[]);g.strokeRect(X,Y,W,H);g.setLineDash([]);g.globalAlpha=1
+   hits.push([p,X,Y,W,H])
+   if(pick&&S.labels)lab.push([id,X,Y,p.c,0])}
+  const b=p.union[img],X=px+b[0]*z,Y=py+b[1]*z,W=b[2]*z,H=b[3]*z
+  if(S.union){g.strokeStyle='#05080cb0';g.lineWidth=4;g.strokeRect(X,Y,W,H);g.strokeStyle=p.c;g.lineWidth=2;g.setLineDash(m.length?[]:[9,5]);g.strokeRect(X,Y,W,H);g.setLineDash([])}
+  hits.push([p,X,Y,W,H]);if(S.labels)lab.push([p.id+(pick?' '+p.name:''),X,Y,p.c,1])
+ }
+ lab.sort((a,b)=>b[4]-a[4]);const used=[]
+ for(const [t,X,Y,c,main] of lab){g.font=(main?'700 13px':'600 11px')+' Consolas,monospace';const W=g.measureText(t).width+8,H=main?18:14
+  let x=Math.max(0,Math.min(w-W,X)),y=Math.max(0,Y-H),k=0
+  const clash=()=>used.some(o=>x<o[0]+o[2]&&x+W>o[0]&&y<o[1]+o[3]&&y+H>o[1])
+  while(main&&clash()&&k++<14)y+=H+1
+  if(X>w||Y>h||X<-W||clash())continue
+  used.push([x,y,W,H]);g.fillStyle=main?c:'#05080cd9';g.fillRect(x,y,W,H);g.fillStyle=main?'#071015':c;g.fillText(t,x+4,y+H-4)}
+ $('tag').textContent='Ảnh '+(img+1)+' / '+K+' · '+files[img]+' · '+(pick?pick.id+' '+pick.name+(pick.union[img]?' · '+(boxesAt(pick,img).length||'suy ra, không có bbox gốc'):' · không thấy ở ảnh này'):vis.length+' part')
+ ;[...$('rail').children].forEach((b,i)=>{b.classList.toggle('on',i===img);b.style.boxShadow=pick?.union[i]?'inset 0 -3px '+pick.c:''})
+}
+function center(v){view=v;const e=$('stage');[z,px,py]=place(v==='fit'?[0,0,images[img].w,images[img].h]:v==='part'?around(pick.union.filter(Boolean),26):area,e.clientWidth,e.clientHeight);$('fit').classList.toggle('on',v==='fit');$('region').classList.toggle('on',v==='region');draw()}
+function list(){
+ $('count').textContent=parts.length+' part · '+groups.length+' nhóm'
+ $('list').innerHTML=groups.map(g=>{const q=parts.filter(p=>p.group===g.id);return '<div class="group"><b>'+esc(g.name)+' <span class="muted">'+q.length+' part</span></b><button data-group="'+g.id+'">'+(q.every(p=>hidden.has(p.id))?'Hiện':'Ẩn')+'</button></div>'+q.map(p=>'<div class="item'+(p===pick?' on':'')+(hidden.has(p.id)?' off':'')+'" data-id="'+p.id+'" tabindex="0" role="button"><i style="background:'+p.c+'"></i><b>'+p.id+'</b><span class="n" title="'+esc(p.name)+'">'+esc(p.name)+' <span class="muted">'+(p.members.length?'×'+p.members.length:'suy ra')+'</span></span><span class="dots" title="Ảnh có part này">'+p.union.map(b=>'<u'+(b?' style="background:'+p.c+'"':'')+'></u>').join('')+'</span><button class="eye" data-eye="'+p.id+'" aria-label="Ẩn hoặc hiện '+p.id+'">'+(hidden.has(p.id)?'○':'●')+'</button></div>').join('')}).join('')
+ const p=pick;if(!p){$('detail').innerHTML='';return}
+ const f=p.facts,iss=D.issues.filter(i=>i[0]===p.id)
+ $('detail').innerHTML='<div class="line" style="justify-content:space-between"><b style="font-size:15px;color:'+p.c+'">'+p.id+' · '+esc(p.name)+'</b><span class="'+(p.confidence==='high'?'muted':'warn')+'">Độ chắc: '+SURE[p.confidence]+'</span></div>'
+  +'<h3>Vì sao tách khỏi part khác</h3>'+p.split.map(w=>'<p><span class="chip">'+esc(rules[w[0]][0])+'</span>'+esc(w[1])+'</p>').join('')
+  +(p.merge?'<h3>Vì sao các thành phần này gộp chung</h3><p>'+esc(p.merge)+'</p>':'')
+  +'<h3>Dựng dự kiến</h3><dl><dt>Kiểu dựng</dt><dd>'+esc(p.shape)+'</dd>'+(p.form?'<dt>Khối 3D</dt><dd>'+esc(p.form)+'</dd>':'')+'<dt>Texture</dt><dd>'+esc(p.texture)+'</dd>'+(p.family&&p.family.length?'<dt>Họ nét</dt><dd>'+p.family.map(k=>esc((D.families.find(f=>f.id===k)||{}).name||k)).join(', ')+'</dd>':'')+(p.pieces?'<dt>Từng mảnh của nét</dt><dd>'+Object.entries({root:'Gốc',body:'Thân',kink:'Chỗ gập',branch:'Nhánh',tip:'Đầu mút',halo:'Quầng'}).filter(([k])=>p.pieces[k]).map(([k,n])=>'<b>'+n+'</b>: '+esc(p.pieces[k])).join('<br>')+'</dd>':'')+(p.surface?'<dt>Chi tiết từ</dt><dd>'+esc((D.surfaces||{})[p.surface[0]]||p.surface[0])+'. '+esc(p.surface[1])+'</dd>':'')+(p.style?'<dt>Nét vẽ</dt><dd>'+esc(p.style)+'</dd>':'')+(p.painted?'<dt>Vẽ sẵn trong texture</dt><dd>'+p.painted.map(q=>'<b>'+q.ids.map(esc).join(', ')+'</b>: '+esc(q.how)).join('<br>')+'</dd>':'')+'<dt>Blend</dt><dd>'+({additive:'Cộng sáng',alpha:'Alpha','alpha-hdr':'Alpha, màu phát sáng HDR'}[p.blend])+'</dd><dt>Chuyển động</dt><dd>'+esc(p.motion)+'</dd><dt>Đồng hồ</dt><dd>Ảnh '+p.clock.join(' → ')+' (bắt đầu, mạnh nhất, tắt)</dd><dt>Thứ tự vẽ</dt><dd>'+p.order+' (0 nằm dưới cùng)</dd></dl>'
+  +(f?'<h3>Đo trên ảnh</h3><p>'+f.ids+' ID'+(f.doubt?', '+f.doubt+' có dấu ?':'')+' · cạnh dài '+f.size+' px (trung vị)'+(f.ids>1?', chênh '+f.spread+' lần':'')+' · dài gấp '+f.long+' lần rộng'+(f.step==null?'':' · tâm dời '+f.step+' px mỗi ảnh')+' · màu trong hộp <span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:'+f.colour+'"></span> '+f.colour+'</p>':'')
+  +(p.note?'<p class="muted">'+esc(p.note)+'</p>':'')+iss.map(i=>'<p class="warn">Xem lại: '+esc(i[2])+'</p>').join('')
+  +(p.members.length?'<h3>Thành phần từ báo cáo bbox</h3><p class="ids">'+p.members.map(memberText).join(' ')+'</p>':'')
+  +(p.like.length?'<h3>Part tương ứng trong kho</h3><div class="like">'+p.like.map(like).join('')+'</div>':'')
+}
+const like=l=>'<figure>'+(l.src?'<img src="'+l.src+'" alt="'+esc(l.id)+'">':'<span class="none">Không có hình</span>')+'<figcaption>'+esc(l.id.replace('#',' · part '))+(l.mode?'<br>'+esc(l.tex)+'<br>'+l.mode+' ×'+l.count+(l.add?', cộng sáng':', alpha')+(l.start==null?'':', '+l.start.toFixed(2)+'–'+l.end.toFixed(2)+' s'):'')+'</figcaption></figure>'
+function select(p,move=true){pick=p&&pick!==p?p:null;if(pick){hidden.delete(pick.id);if(!pick.union[img])img=pick.union.findIndex(Boolean);if(move)center('part');else draw()}else if(view==='part')center('region');else draw();list();$('list').querySelector('.on')?.scrollIntoView({block:'nearest'});document.querySelectorAll('#sheet tr[data-id]').forEach(r=>r.style.background=r.dataset.id===pick?.id?'#1b3a32':'')}
+function sheet(){
+ $('sheet').innerHTML='<tr><th>Part</th>'+files.map((f,i)=>'<th>Ảnh '+(i+1)+'</th>').join('')+'<th>Trong kho</th></tr>'+groups.map(g=>'<tr class="g"><td colspan="'+(K+2)+'"><b>'+esc(g.name)+'</b> <span class="muted">'+esc(g.why||'')+'</span></td></tr>'+parts.filter(p=>p.group===g.id).map(p=>'<tr data-id="'+p.id+'"><td><b style="color:'+p.c+'">'+p.id+'</b> '+esc(p.name)+' <span class="muted">'+(p.members.length?'×'+p.members.length:'suy ra')+'</span><br>'+why(p)+'</td>'+p.union.map((b,i)=>'<td>'+(b?'<canvas data-p="'+p.id+'" data-i="'+i+'"></canvas>':'<div class="miss">–</div>')+'</td>').join('')+'<td><div class="like" style="flex-wrap:nowrap">'+p.like.map(like).join('')+'</div></td></tr>').join('')).join('')
+ thumbs()
+}
+function thumbs(){document.querySelectorAll('#sheet canvas').forEach(e=>{const p=by[e.dataset.p],i=+e.dataset.i,[g,w,h]=prep(e),q=around(p.union.filter(Boolean),10);const T=place(q,w,h);light(g,i,zones(p,i),T,.86);g.strokeStyle=p.c;for(const b of zones(p,i))if(b[2]*T[0]<14&&b[3]*T[0]<14)g.strokeRect(T[1]+b[0]*T[0]-1.5,T[2]+b[1]*T[0]-1.5,b[2]*T[0]+3,b[3]*T[0]+3)})}
+$('title').textContent=D.title;document.title=D.title+' · VFX Parts'
+const used=new Set(parts.flatMap(p=>p.members.map(m=>m[0])));$('total').textContent=K+' ảnh · '+used.size+' / '+tracks.length+' ID gộp thành '+parts.length+' part'
+$('rail').innerHTML=files.map((f,i)=>'<button title="'+esc(f)+'">F'+(i+1)+'</button>').join('')
+$('rail').onclick=e=>{const i=[...$('rail').children].indexOf(e.target.closest('button'));if(i>=0){img=i;draw()}}
+const T0=Math.min(1,...parts.map(p=>p.clock[0])),T1=Math.max(K,...parts.map(p=>p.clock[2])),at=t=>100*(t-T0)/(T1-T0)+'%'
+const ticks=files.map((_,i)=>'<u style="left:'+at(i+1)+'"></u>').join('')
+$('clock').innerHTML='<div class="row"><span></span><div class="axis">'+files.map((_,i)=>'<em style="left:'+at(i+1)+'">ảnh '+(i+1)+'</em>').join('')+'</div></div>'+parts.map(p=>'<div class="row" data-id="'+p.id+'"><span><b style="color:'+p.c+'">'+p.id+'</b> '+esc(p.name)+'</span><div class="track">'+ticks+'<i style="left:'+at(p.clock[0])+';right:'+(100-parseFloat(at(p.clock[2])))+'%;background:'+p.c+';opacity:.75"></i><s style="left:'+at(p.clock[1])+'"></s></div></div>').join('')
+$('rules').innerHTML='<tr><th>Lý do tách</th><th>Khi nào</th><th>Trong kho</th><th>Dùng ở đây</th></tr>'+Object.entries(rules).map(([k,r])=>'<tr><td><span class="chip">'+esc(r[0])+'</span></td><td>'+esc(r[1])+'</td><td class="muted">'+esc(r[2])+'</td><td>'+(parts.filter(p=>p.split.some(w=>w[0]===k)).map(p=>p.id).join(', ')||'–')+'</td></tr>').join('')
+$('notes').textContent=D.notes;$('issues').innerHTML=D.issues.map(i=>'<p><b data-id="'+i[0]+'" style="cursor:pointer;color:'+by[i[0]].c+'">'+i[0]+'</b> <span class="chip">'+esc(rules[i[1]][0])+'</span>'+esc(i[2])+'</p>').join('')||'<p class="muted">Không có cảnh báo tự động.</p>'
+$('out').innerHTML=D.exclude.map(e=>'<tr><td class="ids">'+e.members.map(memberText).join(' ')+'</td><td>'+esc(e.why)+'</td></tr>').join('')
+for(const k of Object.keys(S))$(k).onclick=()=>{S[k]=!S[k];$(k).classList.toggle('on',S[k]);draw()}
+$('fit').onclick=()=>center('fit');$('region').onclick=()=>center('region');$('clear').onclick=()=>pick&&select(pick);$('all').onclick=()=>{hidden.clear();list();draw()}
+$('list').onclick=e=>{const y=e.target.closest('[data-eye]'),g=e.target.closest('[data-group]'),r=e.target.closest('[data-id]')
+ if(y){const k=y.dataset.eye;hidden.has(k)?hidden.delete(k):hidden.add(k)}else if(g){const q=parts.filter(p=>p.group===g.dataset.group),off=q.every(p=>hidden.has(p.id));for(const p of q)off?hidden.delete(p.id):hidden.add(p.id)}else return r&&select(by[r.dataset.id])
+ list();draw()}
+$('list').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('.item'))select(by[e.target.dataset.id])}
+const jump=e=>{const r=e.target.closest('[data-id]');if(!r)return;const c=e.target.closest('canvas');if(c)img=+c.dataset.i;if(pick!==by[r.dataset.id])select(by[r.dataset.id]);else draw();scrollTo({top:0,behavior:'smooth'})}
+$('sheet').onclick=$('clock').onclick=$('issues').onclick=jump
+const st=$('stage');let d=null
+st.onwheel=v=>{v.preventDefault();const r=st.getBoundingClientRect(),x=v.clientX-r.left,y=v.clientY-r.top,q=Math.max(.2,Math.min(16,z*(v.deltaY<0?1.16:1/1.16)));px=x-(x-px)*q/z;py=y-(y-py)*q/z;z=q;free()}
+const free=()=>{view='custom';$('fit').classList.remove('on');$('region').classList.remove('on');draw()}
+st.onpointerdown=v=>{d=[v.clientX,v.clientY,px,py,false];st.setPointerCapture(v.pointerId)}
+st.onpointermove=v=>{if(!d)return;const a=v.clientX-d[0],b=v.clientY-d[1];if(d[4]||Math.hypot(a,b)>4){d[4]=true;px=d[2]+a;py=d[3]+b;free()}}
+st.onpointerup=v=>{if(d&&!d[4]){const r=st.getBoundingClientRect(),x=v.clientX-r.left,y=v.clientY-r.top,f=hits.filter(h=>x>h[1]-4&&x<h[1]+h[3]+4&&y>h[2]-4&&y<h[2]+h[4]+4).sort((a,b)=>a[3]*a[4]-b[3]*b[4])[0];if(f&&f[0]!==pick)select(f[0],false);else if(pick)select(pick)}d=null};st.onpointercancel=()=>d=null
+onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();img=(img+(e.key==='ArrowRight'?1:K-1))%K;draw()}if(e.key==='Escape'&&pick)select(pick)}
+$('save').onclick=()=>{const o={title:D.title,files,groups,parts:parts.map(p=>({id:p.id,group:p.group,name:p.name,shape:p.shape,texture:p.texture,blend:p.blend,motion:p.motion,clock:p.clock,order:p.order,split:p.split,merge:p.merge,form:p.form,surface:p.surface,style:p.style,painted:p.painted,pieces:p.pieces,confidence:p.confidence,note:p.note,like:p.like.map(l=>l.id),boxes:p.union,members:p.members.map(([id,f])=>({id,images:f.map(i=>i+1)}))})),plan:D.plan}
+ const a=document.createElement('a');a.download='vfx-parts.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+onresize=()=>{view==='custom'?draw():center(view);thumbs()}
+Promise.all(pics.map(p=>p.decode())).then(()=>{list();center('region');sheet()})
+</script></body></html>

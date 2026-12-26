@@ -1,0 +1,219 @@
+﻿id,file,slots,effects,on,grid,frames,wrap,tile_u,tile_v,border,px
+noise-01,textures/noise/noise-01-cell-vein.png,erode:96 warp:2 mask:2,190,,,,Repeat,yes,yes,lit,512x512
+noise-02,textures/noise/noise-02-cloud-soft.png,warp:72 erode:23 mask:5,97,,,,Repeat,yes,yes,lit,512x512
+noise-03,textures/noise/noise-03-cell-bump.png,warp:83 mask:14 erode:3,91,ribbon streak dome,,,Repeat,yes,yes,lit,512x512
+noise-04,textures/noise/noise-04-holes-hard.png,erode:64 warp:23 main:11,85,flat-ring dome streak,,,Repeat,yes,yes,lit,512x512
+noise-05,textures/noise/noise-05-swirl.png,warp:65 erode:29 mask:3,77,flat-ring ground sprite,,,Repeat,yes,yes,lit,512x512
+noise-06,textures/noise/noise-06-streak-vertical.png,warp:50 erode:50,63,,,,Repeat,yes,yes,lit,512x512
+noise-07,textures/noise/noise-07-cell-blob.png,warp:90 main:8 erode:2,46,sprite dome,,,Repeat,yes,yes,lit,512x512
+noise-08,textures/noise/noise-08-perlin-blob.png,warp:75 erode:25,38,mesh,,,Repeat,yes,yes,lit,512x512
+noise-09,textures/noise/noise-09-vein-large.png,erode:69 main:28 mask:3,34,sprite wall-ring flat-ring,,,Repeat,yes,yes,lit,512x512
+noise-10,textures/noise/noise-10-holes-torn.png,erode:67 warp:22 main:11,30,arc,,,Repeat,yes,yes,lit,512x512
+noise-11,textures/noise/noise-11-bubble-column.png,erode:97 main:3,24,sprite,,,Repeat,yes,yes,lit,512x512
+noise-12,textures/noise/noise-12-streak-diagonal.png,warp:53 erode:47,21,,,,Repeat,yes,yes,lit,512x512
+noise-13,textures/noise/noise-13-lava-diagonal.png,erode:94 warp:6,19,,,,Repeat,yes,yes,lit,512x512
+noise-14,textures/noise/noise-14-vein-cloud.png,mask:43 erode:36 warp:21,17,,,,Repeat,yes,yes,lit,512x512
+noise-15,textures/noise/noise-15-streak-diagonal-soft.png,erode:74 warp:17 main:10,16,beam,,,Repeat,yes,yes,lit,512x512
+noise-16,textures/noise/noise-16-contour-line.png,erode:56 warp:31 mask:12,16,,,,Repeat,yes,yes,lit,512x512
+noise-17,textures/noise/noise-17-fold-large.png,erode:58 mask:25 warp:17,14,,,,Repeat,yes,yes,lit,512x512
+noise-18,textures/noise/noise-18-streak-vertical-fur.png,warp:83 main:17,13,flat-ring,,,Repeat,yes,yes,lit,512x512
+noise-19,textures/noise/noise-19-cell-hole.png,erode:47 main:33 warp:20,8,dome cross-planes,,,Repeat,yes,yes,lit,512x512
+noise-20,textures/noise/noise-20-streak-diagonal-hard.png,warp:43 main:29 erode:29,5,wall-ring,,,Repeat,yes,yes,lit,512x512
+noise-21,textures/noise/noise-21-spark-vein.png,main:88 erode:12,11,sprite,,,Repeat,yes,yes,lit,512x512
+noise-22,textures/noise/noise-22-caustic-thin.png,mask:50 main:50,5,arc,,,Repeat,yes,yes,lit,512x512
+noise-23,textures/noise/noise-23-flame-vein.png,main:100,17,dome flat-ring,,,Repeat,yes,yes,lit,512x512
+noise-24,textures/noise/noise-24-crack-net.png,warp:50 erode:50,1,,,,Repeat,no,yes,lit,512x512
+noise-25,textures/noise/noise-25-pixel-block.png,erode:67 main:33,15,debris,,,Repeat,no,no,lit,512x512
+noise-26,textures/noise/noise-26-pixel-block-dense.png,erode:82 mask:18,6,,,,Repeat,no,no,lit,512x512
+noise-27,textures/noise/noise-27-grid.png,warp:100,26,mesh,,,Repeat,yes,yes,lit,512x512
+noise-28,textures/noise/noise-28-diamond-tile.png,warp:50 mask:43 main:7,13,dome debris,,,Repeat,yes,yes,lit,512x512
+noise-29,textures/noise/noise-29-diamond-scatter.png,main:88 warp:12,9,flat-ring dome plane,,,Repeat,yes,yes,lit,512x512
+noise-30,textures/noise/noise-30-star-dust.png,main:50 mask:50,6,dome,,,Repeat,-,-,black,512x512
+noise-31,textures/noise/noise-31-smoke-gradient.png,erode:89 main:11,9,mesh,,,Repeat,yes,yes,lit,512x512
+noise-32,textures/noise/noise-32-radial-rays.png,erode:88 warp:12,8,,,,Repeat,no,no,lit,512x512
+mask-01,textures/mask/mask-01-u-both-ends.png,mask:100,57,,,,Repeat,yes,yes,lit,512x512
+mask-02,textures/mask/mask-02-u-center-soft.png,main:47 mask:40 erode:7,12,arc sprite flat-ring,,,Repeat,yes,yes,lit,512x512
+mask-03,textures/mask/mask-03-u-both-ends-torn.png,mask:100,8,,,,Repeat,yes,yes,lit,512x512
+mask-04,textures/mask/mask-04-u-fade-tail.png,mask:71 main:24 erode:5,39,flat-ring sprite ribbon,,,Repeat,no,yes,lit,512x512
+mask-05,textures/mask/mask-05-u-fade-long.png,mask:83 main:17,9,arc,,,Repeat,no,yes,lit,512x512
+mask-06,textures/mask/mask-06-u-ramp.png,mask:94 main:6,10,ribbon,,,Repeat,no,yes,lit,512x512
+mask-07,textures/mask/mask-07-u-flame-taper.png,main:100,13,ribbon sprite wall-ring,,,Repeat,no,yes,lit,512x512
+mask-08,textures/mask/mask-08-v-both-edges.png,mask:100,25,,,,Repeat,yes,yes,lit,512x512
+mask-09,textures/mask/mask-09-v-center-soft.png,mask:72 main:18 erode:11,45,flat-ring dome wall-ring,,,Repeat,yes,yes,lit,512x512
+mask-10,textures/mask/mask-10-v-center-narrow.png,mask:75 main:25,11,dome flat-ring,,,Repeat,yes,yes,lit,256x256
+mask-11,textures/mask/mask-11-v-band-hard.png,main:96 mask:4,24,dome wall-ring flat-ring,,,Repeat,yes,yes,lit,512x512
+mask-12,textures/mask/mask-12-v-band-glow.png,main:100,30,dome wall-ring flat-ring,,,Repeat,yes,yes,lit,512x512
+mask-13,textures/mask/mask-13-v-band-wide.png,main:84 mask:16,20,sprite dome,,,Repeat,yes,yes,lit,512x512
+mask-14,textures/mask/mask-14-v-band-taper.png,main:100,7,dome,,,Repeat,no,yes,lit,512x512
+mask-15,textures/mask/mask-15-v-ramp-up.png,mask:63 main:29 erode:8,55,wall-ring dome plane,,,Repeat,yes,no,lit,512x512
+mask-16,textures/mask/mask-16-teardrop.png,mask:94 main:6,20,sprite,,,Repeat,-,-,black,512x512
+mask-17,textures/mask/mask-17-v-bottom-fade.png,mask:100,12,,,,Repeat,yes,no,lit,512x512
+mask-18,textures/mask/mask-18-cone-up.png,main:100,4,sprite,,,Repeat,yes,no,lit,512x512
+mask-19,textures/mask/mask-19-v-ramp-up-soft.png,main:55 mask:45,10,dome flat-ring line,,,Repeat,yes,no,lit,512x512
+mask-20,textures/mask/mask-20-v-top-glow.png,mask:56 erode:26 main:19,20,flat-ring dome,,,Repeat,yes,yes,lit,512x512
+mask-21,textures/mask/mask-21-v-ramp-down.png,erode:67 warp:20 mask:9,48,streak,,,Repeat,yes,no,lit,512x512
+mask-22,textures/mask/mask-22-v-top-line.png,main:56 mask:44,8,dome flat-ring,,,Repeat,yes,yes,lit,512x512
+mask-23,textures/mask/mask-23-v-block-top.png,erode:75 main:25,6,flat-ring,,,Clamp,yes,yes,lit,512x512
+mask-24,textures/mask/mask-24-v-cut-edges.png,mask:70 main:30,15,dome sprite,,,Clamp,yes,yes,lit,512x512
+mask-25,textures/mask/mask-25-bar.png,main:100,8,line,,,Repeat,-,-,black,512x512
+mask-26,textures/mask/mask-26-triangle.png,mask:100,9,,,,Clamp,-,-,black,512x512
+mask-27,textures/mask/mask-27-triangle-soft.png,main:42 mask:42 warp:8,9,flat-ring ribbon,,,Clamp,-,-,black,512x512
+mask-28,textures/mask/mask-28-frame-thin.png,main:100,14,ribbon debris,,,Repeat,yes,yes,lit,512x512
+mask-29,textures/mask/mask-29-frame-thick.png,main:100,5,flat-ring sprite,,,Repeat,yes,yes,lit,512x512
+mask-30,textures/mask/mask-30-u-half.png,main:100,11,dome plane wall-ring,,,Repeat,no,yes,lit,256x256
+mask-31,textures/mask/mask-31-corner-soft.png,mask:100,11,,,,Clamp,-,-,black,512x512
+slash-01,textures/slash/slash-01-wedge-clean.png,main:92 mask:8,29,arc flat-ring,,,Clamp,-,-,black,512x512
+slash-02,textures/slash/slash-02-wedge-ink.png,main:100,6,arc,,,Clamp,-,-,black,512x512
+slash-03,textures/slash/slash-03-wedge-block.png,main:100,8,arc,,,Clamp,-,-,black,512x512
+slash-04,textures/slash/slash-04-wedge-torn.png,main:100,5,arc,,,Clamp,-,-,black,512x512
+slash-05,textures/slash/slash-05-crescent-thin.png,main:57 mask:43,7,flat-ring arc wall-ring,,,Clamp,-,-,black,512x512
+slash-06,textures/slash/slash-06-wedge-wide.png,mask:80 main:20,7,arc,,,Clamp,yes,no,lit,512x512
+slash-07,textures/slash/slash-07-flame-tip.png,main:81 mask:19,12,arc flat-ring wall-ring,,,Clamp,yes,no,lit,512x512
+slash-08,textures/slash/slash-08-line-tip.png,mask:100,6,,,,Clamp,yes,no,lit,512x512
+slash-09,textures/slash/slash-09-wedge-jagged-mask.png,mask:100,3,,,,Clamp,-,-,black,512x512
+slash-10,textures/slash/slash-10-claw-mask.png,mask:85 main:15,8,arc,,,Clamp,yes,no,lit,512x512
+slash-11,textures/slash/slash-11-claw-torn.png,main:100,7,flat-ring arc,,,Clamp,yes,no,lit,512x512
+slash-12,textures/slash/slash-12-shard.png,main:100,2,flat-ring,,,Clamp,yes,no,lit,512x512
+slash-13,textures/slash/slash-13-flame-crescent.png,main:96 mask:4,16,flat-ring arc,,,Clamp,-,-,black,512x512
+slash-14,textures/slash/slash-14-flame-wedge.png,main:100,10,arc sprite wall-ring,,,Clamp,-,-,black,512x512
+slash-15,textures/slash/slash-15-flame-tail.png,main:100,4,arc,,,Clamp,-,-,black,512x512
+slash-16,textures/slash/slash-16-smoke-tail.png,erode:80 mask:20,4,,,,Repeat,-,-,black,512x512
+slash-17,textures/slash/slash-17-brush-dry.png,mask:71 main:29,11,arc,,,Repeat,-,-,black,512x512
+flash-01,textures/flash/flash-01-star4.png,main:100,27,sprite plane mesh,,,Repeat,-,-,black,512x512
+flash-02,textures/flash/flash-02-star4-soft.png,erode:88 main:10 mask:2,56,sprite ground mesh,,,Repeat,-,-,black,512x512
+flash-03,textures/flash/flash-03-star4-two-tone.png,main:58 mask:42,9,sprite,,,Repeat,-,-,black,512x512
+flash-04,textures/flash/flash-04-star4-thin.png,main:100,9,sprite,,,Repeat,-,-,black,512x512
+flash-05,textures/flash/flash-05-star5-soft.png,erode:100,3,,,,Repeat,-,-,black,128x128
+flash-06,textures/flash/flash-06-diamond-two-tone.png,main:100,23,sprite plane flat-ring,,,Repeat,-,-,black,512x512
+flash-07,textures/flash/flash-07-diamond-outline.png,main:100,4,plane cross-planes,,,Repeat,-,-,black,512x512
+flash-08,textures/flash/flash-08-burst-two-tone.png,main:100,11,sprite ground streak,,,Repeat,-,-,black,512x512
+flash-09,textures/flash/flash-09-burst-glow.png,mask:89 main:11,10,sprite plane,,,Repeat,-,-,black,512x512
+flash-10,textures/flash/flash-10-burst-core.png,main:67 mask:33,6,sprite,,,Repeat,-,-,black,512x512
+flash-11,textures/flash/flash-11-lens-flare.png,main:100,14,sprite mesh,,,Repeat,-,-,black,512x512
+flash-12,textures/flash/flash-12-rays-disc.png,main:60 mask:40,5,sprite,,,Repeat,-,-,black,512x512
+flash-13,textures/flash/flash-13-ring-flare.png,main:100,11,sprite plane,,,Repeat,-,-,black,512x512
+flash-14,textures/flash/flash-14-ring-rays.png,main:100,4,sprite,,,Repeat,-,-,black,512x512
+flash-15,textures/flash/flash-15-rays-soft.png,mask:57 main:43,7,sprite,,,Repeat,-,-,black,512x512
+glow-01,textures/glow/glow-01-soft.png,main:74 warp:19 mask:6,173,sprite plane streak,,,Repeat,-,-,black,512x512
+glow-02,textures/glow/glow-02-disc.png,main:100,31,sprite streak plane,,,Repeat,-,-,black,512x512
+glow-03,textures/glow/glow-03-dim.png,main:63 erode:27 mask:10,31,sprite streak plane,,,Repeat,-,-,black,512x512
+glow-04,textures/glow/glow-04-point.png,main:85 erode:15,21,sprite flat-ring,,,Repeat,-,-,black,512x512
+glow-05,textures/glow/glow-05-core-halo.png,main:90 mask:10,23,streak sprite plane,,,Repeat,-,-,black,512x512
+glow-06,textures/glow/glow-06-ball.png,erode:36 main:36 mask:29,11,sprite plane,,,Repeat,-,-,black,512x512
+glow-07,textures/glow/glow-07-disc-outline.png,mask:100,5,sprite,,,Repeat,-,-,black,512x512
+glow-08,textures/glow/glow-08-inverse.png,erode:77 warp:22 mask:1,82,,,,Repeat,yes,yes,lit,512x512
+glow-09,textures/glow/glow-09-inverse-star.png,erode:80 main:20,5,sprite,,,Repeat,yes,yes,lit,512x512
+glow-10,textures/glow/glow-10-rim-shaded.png,erode:100,4,,,,Repeat,-,-,black,512x512
+glow-11,textures/glow/glow-11-radial-fur.png,erode:50 main:25 mask:25,6,sprite,,,Repeat,no,no,lit,512x512
+glow-12,textures/glow/glow-12-disc-hard.png,main:62 mask:38,59,sprite plane streak,,,Repeat,-,-,black,512x512
+glow-13,textures/glow/glow-13-disc-two-tone.png,main:67 mask:33,11,sprite ribbon wall-ring,,,Repeat,-,-,black,512x512
+glow-14,textures/glow/glow-14-ring-thin.png,main:100,9,sprite mesh,,,Repeat,-,-,black,512x512
+glow-15,textures/glow/glow-15-ring-soft.png,main:100,5,sprite ground,,,Repeat,-,-,black,256x256
+spark-01,textures/spark/spark-01-leaf-v.png,main:100,17,streak sprite cross-planes,,,Repeat,-,-,black,512x512
+spark-02,textures/spark/spark-02-leaf-u.png,main:100,9,wall-ring sprite dome,,,Clamp,-,-,black,512x512
+spark-03,textures/spark/spark-03-leaf-v-soft.png,main:100,32,sprite plane,,,Repeat,-,-,black,512x512
+spark-04,textures/spark/spark-04-leaf-two-tone.png,erode:92 mask:6 main:2,38,flat-ring,,,Repeat,-,-,black,512x512
+spark-05,textures/spark/spark-05-leaf-torn.png,main:100,9,flat-ring sprite wall-ring,,,Clamp,-,-,black,512x512
+spark-06,textures/spark/spark-06-comet.png,custom,5,streak wall-ring,,,Repeat,-,-,black,128x512
+smoke-01,textures/smoke/smoke-01-puff-shaded.png,main:78 warp:22,37,sprite wall-ring ground,,,Repeat,-,-,black,512x512
+smoke-02,textures/smoke/smoke-02-puff-toon.png,main:50 erode:50,12,sprite wall-ring,,,Repeat,-,-,black,512x512
+smoke-03,textures/smoke/smoke-03-ball.png,erode:36 mask:36 main:21,17,sprite,,,Repeat,-,-,black,512x512
+smoke-04,textures/smoke/smoke-04-haze.png,main:86 mask:14,16,sprite ground mesh,,,Repeat,-,-,black,512x512
+smoke-05,textures/smoke/smoke-05-cauliflower.png,main:100,13,sprite,,,Repeat,-,-,black,512x512
+smoke-06,textures/smoke/smoke-06-cauliflower-two-tone.png,main:100,8,sprite,,,Repeat,-,-,black,512x512
+smoke-07,textures/smoke/smoke-07-cluster-soft.png,mask:70 main:30,12,sprite,,,Repeat,-,-,black,512x512
+smoke-08,textures/smoke/smoke-08-puff-grain.png,main:100,8,sprite,,,Repeat,-,-,black,512x512
+smoke-09,textures/smoke/smoke-09-watercolor.png,main:100,7,ground flat-ring,,,Repeat,-,-,black,512x512
+strip-01,textures/strip/strip-01-spikes.png,main:94 mask:6,32,flat-ring dome wall-ring,,,Repeat,-,-,black,512x512
+strip-02,textures/strip/strip-02-shard-row.png,main:89 mask:11,14,wall-ring sprite arc,,,Clamp,-,-,black,512x512
+strip-03,textures/strip/strip-03-smoke-wall.png,main:65 mask:35,14,flat-ring dome,,,Repeat,yes,yes,lit,512x512
+strip-04,textures/strip/strip-04-drip.png,mask:50 main:50,11,wall-ring,,,Repeat,no,no,lit,512x512
+strip-05,textures/strip/strip-05-flame-stream.png,main:100,11,wall-ring flat-ring dome,,,Repeat,yes,yes,lit,512x512
+strip-06,textures/strip/strip-06-flame-net.png,erode:100,8,streak,,,Repeat,yes,yes,lit,512x512
+strip-07,textures/strip/strip-07-lightning-stream.png,main:100,7,arc dome,,,Repeat,yes,yes,lit,512x512
+strip-08,textures/strip/strip-08-wave-band.png,main:100,9,ribbon arc wall-ring,,,Repeat,yes,yes,lit,512x512
+strip-09,textures/strip/strip-09-brush-band.png,main:100,4,ribbon arc,,,Repeat,yes,yes,lit,512x512
+strip-10,textures/strip/strip-10-wave-soft.png,mask:94 main:6,15,ribbon plane,,,Repeat,yes,yes,lit,512x512
+strip-11,textures/strip/strip-11-zigzag-edge.png,main:100,1,dome,,,Repeat,yes,yes,lit,512x512
+strip-12,textures/strip/strip-12-diamond-ticks.png,mask:100,8,line,,,Repeat,yes,yes,lit,512x512
+shape-01,textures/shape/shape-01-cone-two-tone.png,main:100,19,sprite,,,Repeat,yes,no,lit,512x512
+shape-02,textures/shape/shape-02-column-ramp.png,mask:67 main:33,3,sprite,,,Repeat,-,-,black,512x512
+shape-03,textures/shape/shape-03-triangle-outline.png,main:80 mask:20,7,debris,,,Repeat,yes,no,lit,512x512
+shape-04,textures/shape/shape-04-crystal.png,main:100,1,line,,,Repeat,-,-,black,512x512
+shape-05,textures/shape/shape-05-smudge.png,mask:100,18,sprite,,,Repeat,-,-,black,512x512
+shape-06,textures/shape/shape-06-flame-shard.png,main:100,1,sprite,,,Repeat,-,-,black,512x512
+shape-07,textures/shape/shape-07-crack-shaded.png,main:75 mask:25,1,plane,,,Repeat,-,-,black,512x512
+shape-08,textures/shape/shape-08-crack-glow.png,erode:100,1,,,,Repeat,-,-,black,512x512
+shape-09,textures/shape/shape-09-crack-line.png,main:100,2,sprite ground,,,Repeat,-,-,black,512x512
+flip-hit-01,textures/flip-hit/flip-hit-01-burst.png,main:100,37,sprite ground mesh,2x2,4,Repeat,-,-,black,1024x1024
+flip-hit-02,textures/flip-hit/flip-hit-02-burst-soft.png,main:100,19,sprite,2x2,4,Repeat,-,-,black,1024x1024
+flip-hit-03,textures/flip-hit/flip-hit-03-burst-wide.png,main:100,8,plane sprite,2x2,4,Repeat,-,-,black,1024x1024
+flip-hit-04,textures/flip-hit/flip-hit-04-burst-dense.png,main:100,6,sprite,2x2,4,Repeat,-,-,black,1024x1024
+flip-hit-05,textures/flip-hit/flip-hit-05-spike-up.png,main:100,27,sprite plane streak,4x2,7,Repeat,-,-,black,1024x1024
+flip-hit-06,textures/flip-hit/flip-hit-06-spike-shaded.png,main:100,8,streak sprite,2x2,4,Repeat,-,-,black,1024x1024
+flip-hit-07,textures/flip-hit/flip-hit-07-spike-spray.png,main:100,12,streak sprite,4x2,8,Repeat,-,-,black,1024x1024
+flip-hit-08,textures/flip-hit/flip-hit-08-spike-spray-long.png,custom,4,sprite,8x2,12,Repeat,-,-,black,1024x512
+flip-hit-09,textures/flip-hit/flip-hit-09-needle.png,main:90 mask:10,13,sprite cross-planes,4x1,4,Repeat,-,-,black,512x512
+flip-hit-10,textures/flip-hit/flip-hit-10-needle-torn.png,custom,10,streak sprite,4x1,4,Repeat,-,-,black,512x512
+flip-hit-11,textures/flip-hit/flip-hit-11-needle-short.png,custom,4,sprite,4x1,4,Repeat,-,-,black,512x512
+flip-hit-12,textures/flip-hit/flip-hit-12-dagger.png,main:100,36,streak sprite,4x2,8,Repeat,-,-,black,1024x1024
+flip-hit-13,textures/flip-hit/flip-hit-13-cross-star.png,main:100,3,sprite,3x3,9,Repeat,-,-,black,1024x1024
+flip-hit-14,textures/flip-hit/flip-hit-14-barcode.png,main:100,7,cross-planes plane sprite,4x3,12,Repeat,-,-,lit,1024x1024
+flip-smoke-01,textures/flip-smoke/flip-smoke-01-flame-lick.png,main:100,38,plane sprite wall-ring,3x2,5,Repeat,-,-,black,1024x1024
+flip-smoke-02,textures/flip-smoke/flip-smoke-02-wall-spikes.png,main:100,11,wall-ring plane dome,2x3,5,Repeat,-,-,black,1024x1024
+flip-smoke-03,textures/flip-smoke/flip-smoke-03-wall-arc.png,custom,4,wall-ring sprite,1x6,6,Repeat,-,-,black,512x1024
+flip-smoke-04,textures/flip-smoke/flip-smoke-04-puff-soft.png,main:100,11,sprite,4x4,15,Repeat,-,-,black,1024x1024
+flip-smoke-05,textures/flip-smoke/flip-smoke-05-puff-crescent.png,main:100,7,arc flat-ring plane,4x4,13,Repeat,-,-,black,1024x1024
+flip-smoke-06,textures/flip-smoke/flip-smoke-06-arch.png,main:75 mask:25,5,sprite wall-ring helix,4x3,12,Repeat,-,-,black,1024x1024
+flip-smoke-07,textures/flip-smoke/flip-smoke-07-side-streak.png,main:100,26,wall-ring flat-ring arc,2x4,8,Repeat,-,-,black,1024x1024
+flip-smoke-08,textures/flip-smoke/flip-smoke-08-crown.png,main:100,21,sprite cross-planes plane,4x2,7,Repeat,-,-,black,1024x1024
+flip-smoke-09,textures/flip-smoke/flip-smoke-09-mushroom.png,main:100,5,sprite ground,4x4,16,Repeat,-,-,black,1024x1024
+flip-smoke-10,textures/flip-smoke/flip-smoke-10-eruption.png,main:100,7,wall-ring sprite,4x4,15,Repeat,-,-,black,1024x1024
+flip-smoke-11,textures/flip-smoke/flip-smoke-11-mushroom-large.png,main:100,4,sprite,3x3,9,Repeat,-,-,black,1024x1024
+flip-smoke-12,textures/flip-smoke/flip-smoke-12-side-spikes.png,main:100,7,sprite wall-ring flat-ring,2x4,8,Repeat,-,-,black,1024x1024
+flip-smoke-13,textures/flip-smoke/flip-smoke-13-side-splash.png,main:100,4,plane flat-ring,3x2,6,Repeat,-,-,black,1024x1024
+flip-misc-01,textures/flip-misc/flip-misc-01-slash-flame.png,main:100,22,arc plane sprite,2x4,8,Repeat,-,-,black,1024x1024
+flip-misc-02,textures/flip-misc/flip-misc-02-ring-expand.png,main:100,19,sprite plane cross-planes,4x4,16,Clamp,-,-,black,1024x1024
+flip-misc-03,textures/flip-misc/flip-misc-03-ring-break.png,main:100,10,plane sprite,3x3,9,Repeat,-,-,lit,1024x1024
+flip-misc-04,textures/flip-misc/flip-misc-04-bolt.png,main:100,15,sprite,3x3,9,Repeat,-,-,black,1024x1024
+flip-misc-05,textures/flip-misc/flip-misc-05-bolt-branch.png,main:100,9,sprite,3x3,9,Repeat,-,-,black,1024x1024
+flip-misc-06,textures/flip-misc/flip-misc-06-fireball.png,main:100,8,sprite,2x2,4,Repeat,-,-,black,1024x1024
+flip-misc-07,textures/flip-misc/flip-misc-07-flame-scrap.png,main:100,5,streak sprite,2x2,4,Repeat,-,-,black,1024x1024
+flip-misc-08,textures/flip-misc/flip-misc-08-flame-curl.png,mask:75 main:25,4,sprite dome,4x4,16,Repeat,-,-,black,1024x1024
+flip-misc-09,textures/flip-misc/flip-misc-09-flame-two-tone.png,custom,4,sprite,2x2,4,Repeat,-,-,black,1024x1024
+flip-misc-10,textures/flip-misc/flip-misc-10-rock.png,main:100,11,sprite,2x2,4,Repeat,-,-,black,1024x1024
+flip-misc-11,textures/flip-misc/flip-misc-11-splash-up.png,main:100,11,sprite streak,3x3,9,Repeat,-,-,black,1024x1024
+flip-misc-12,textures/flip-misc/flip-misc-12-splash-burst.png,main:100,11,streak sprite dome,3x3,9,Repeat,-,-,black,1024x1024
+normal-01,textures/normal/normal-01-bumps.png,warp:100,47,dome flat-ring,,,Repeat,yes,yes,lit,512x512
+normal-02,textures/normal/normal-02-cells.png,custom,8,dome,,,Repeat,yes,yes,lit,512x512
+normal-03,textures/normal/normal-03-ripple.png,custom,6,,,,Repeat,yes,yes,lit,512x512
+normal-04,textures/normal/normal-04-vortex.png,custom,38,,,,Repeat,no,yes,lit,128x128
+puff-fire,textures/puff/puff-fire.png,main:1,1,sprite,4x4,15,Clamp,-,-,alpha,2048x2048
+puff-fire2,textures/puff/puff-fire2.png,main:1,1,sprite,4x4,14,Clamp,-,-,alpha,2048x2048
+puff-smoke,textures/puff/puff-smoke.png,main:1,1,sprite,4x3,10,Clamp,-,-,alpha,2048x1536
+puff-spike,textures/puff/puff-spike.png,main:1,1,sprite,4x3,11,Clamp,-,-,alpha,1280x960
+puff-needle,textures/puff/puff-needle.png,main:1,1,sprite,5x2,10,Clamp,-,-,alpha,1280x512
+puff-wisp,textures/puff/puff-wisp.png,main:1,1,sprite,3x2,6,Clamp,-,-,alpha,1536x1024
+puff-curl,textures/puff/puff-curl.png,main:1,1,sprite,3x2,5,Clamp,-,-,alpha,1536x1024
+real-fireball,textures/real/real-fireball.png,main,,sprite,6x6,36,Clamp,-,-,alpha,1024x1024
+real-fire,textures/real/real-fire.png,main,,sprite,6x6,36,Clamp,-,-,alpha,1024x1024
+real-smoke,textures/real/real-smoke.png,main,,sprite,6x6,36,Clamp,-,-,alpha,1024x1024
+real-dust,textures/real/real-dust.png,main,,sprite,6x6,36,Clamp,-,-,alpha,1024x1024
+real-wisp,textures/real/real-wisp.png,main,,sprite,6x6,36,Clamp,-,-,alpha,1024x1024
+real-glow,textures/real/real-glow.png,main,,sprite plane,,,Clamp,-,-,black,256x256
+real-flare,textures/real/real-flare.png,main,,sprite,,,Clamp,-,-,black,512x512
+real-spark,textures/real/real-spark.png,main,,streak ribbon,,,Clamp,-,-,black,128x512
+real-ember,textures/real/real-ember.png,main,,sprite,,,Clamp,-,-,black,128x128
+real-muzzle,textures/real/real-muzzle.png,main,,sprite,2x2,4,Clamp,-,-,black,512x512
+real-shock,textures/real/real-shock.png,main,,flat-ring wall-ring,,,Repeat,yes,-,lit,1024x128
+real-smear,textures/real/real-smear.png,main,,arc flat-ring,,,Clamp,-,-,black,1024x256
+real-beam,textures/real/real-beam.png,main,,beam,,,Repeat,-,yes,black,128x1024
+real-crack,textures/real/real-crack.png,main,,plane,,,Clamp,-,-,black,1024x1024
+real-scorch,textures/real/real-scorch.png,main,,plane,,,Clamp,-,-,black,512x512
+real-bolt,textures/real/real-bolt.png,main,,sprite,4x1,4,Clamp,-,-,black,768x768
+real-drop,textures/real/real-drop.png,main,,sprite,2x2,4,Clamp,-,-,alpha,512x512
+real-shard,textures/real/real-shard.png,main,,sprite,4x2,8,Clamp,-,-,alpha,512x256
+real-fbm,textures/real/real-fbm.png,erode warp,,,,,Repeat,yes,yes,lit,512x512
+real-worley,textures/real/real-worley.png,erode warp,,,,,Repeat,yes,yes,lit,512x512
+real-flow,textures/real/real-flow.png,erode warp main,,,,,Repeat,yes,yes,lit,512x512
+real-caustic,textures/real/real-caustic.png,main erode,,,,,Repeat,yes,yes,lit,512x512

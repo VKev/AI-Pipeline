@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX Parts"
+  short_description: "Chia VFX thành component lớn rồi thành part dự kiến"
+  default_prompt: "Dùng $vfx-parts để chia effect thành component lớn, gộp các thành phần đã đánh bbox thành part và giải thích vì sao tách, rồi ghi vào bước Part của trang vfx-pipeline-visualization.html."

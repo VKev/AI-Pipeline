@@ -1,0 +1,33 @@
+﻿id,situation,style,title,layers,visible_s,radius_m,loop,motions
+slash-realistic,slash,realistic,Chém một nhát,5,0.5,1.8,,sweep erode burst shrink cool billow fade
+slash-stylized,slash,stylized,Chém một nhát,6,0.5,1.8,,sweep erode burst shrink cool pop billow
+hit-realistic,hit,realistic,Trúng đòn,5,0.6,1.15,,pop fade shrink burst cool ballistic billow
+hit-stylized,hit,stylized,Trúng đòn,7,0.6,1.15,,pop erode fade shrink shatter burst cool ballistic billow
+explosion-realistic,explosion,realistic,Nổ mặt đất,10,2.6,2.1,,expand fade pop erode billow rise cool shrink ballistic drift
+../web/example,explosion,stylized,Nổ mặt đất (ví dụ),23,4.1,1.45,,expand fade pop cool erode shrink stab billow rise burst ballistic drift breathe
+muzzle-realistic,muzzle,realistic,Lửa đầu nòng,5,0.45,0.8,,pop fade stab shrink burst cool billow
+muzzle-stylized,muzzle,stylized,Lửa đầu nòng,5,0.45,0.8,,pop fade stab shatter shrink erode burst cool billow
+projectile-realistic,projectile,realistic,Đạn bay,5,0.62,1.9,,trail drift shrink
+projectile-stylized,projectile,stylized,Đạn bay,5,0.62,1.9,,trail drift shrink
+beam-realistic,beam,realistic,Beam giữ 1 giây,7,1.35,2.1,,breathe fade stab scroll jitter burst shrink cool billow rise
+beam-stylized,beam,stylized,Beam giữ 1 giây,7,1.35,2.1,,breathe fade stab scroll jitter burst shrink cool billow rise erode
+slam-realistic,slam,realistic,Dậm đất,7,2.0,2.3,,expand fade erode pop billow burst rise ballistic shrink cool
+slam-stylized,slam,stylized,Dậm đất,9,2.0,2.3,,expand fade erode pop billow burst rise ballistic shrink cool
+dust-realistic,dust,realistic,Bụi đáp đất,4,0.75,1.0,,billow burst fade expand erode ballistic shrink cool
+dust-stylized,dust,stylized,Bụi đáp đất,4,0.75,1.0,,billow burst erode expand fade ballistic shrink cool
+dash-realistic,dash,realistic,Lướt,4,0.65,1.8,,trail fade billow burst shrink cool
+dash-stylized,dash,stylized,Lướt,5,0.65,1.8,,trail fade billow burst erode pop shatter shrink cool
+telegraph-realistic,telegraph,realistic,Vùng cảnh báo 1 giây,5,1.25,2.2,,breathe fade fill pop expand
+telegraph-stylized,telegraph,stylized,Vùng cảnh báo 1 giây,5,1.25,2.2,,breathe fade fill spin pop expand
+charge-realistic,charge,realistic,Gồng 1 giây rồi bung,9,1.35,1.6,,fill converge shrink implode jitter pop expand erode fade burst cool
+charge-stylized,charge,stylized,Gồng 1 giây rồi bung,9,1.35,1.6,,fill converge shrink implode jitter pop erode expand fade burst cool
+zone-realistic,zone,realistic,"Vùng chiêu mở, giữ, đóng",7,3.0,2.4,,expand scroll implode breathe fade rise drift erode pop
+zone-stylized,zone,stylized,"Vùng chiêu mở, giữ, đóng",7,3.0,2.4,,expand scroll implode breathe fade rise drift erode pop
+aura-realistic,aura,realistic,Aura quanh người,4,2.0,1.25,yes,breathe scroll rise billow fade swirl shrink
+aura-stylized,aura,stylized,Aura quanh người,4,2.0,1.25,yes,breathe scroll rise shatter swirl shrink
+shield-realistic,shield,realistic,"Khiên: bật, đỡ đòn, vỡ",8,1.75,1.5,,expand scroll breathe pop fade burst shrink cool shatter ballistic
+shield-stylized,shield,stylized,"Khiên: bật, đỡ đòn, vỡ",8,1.75,1.5,,expand scroll breathe pop fade burst shrink cool shatter ballistic erode
+appear-realistic,appear,realistic,Xuất hiện,6,1.5,1.5,,expand erode fade pop stab scroll shrink swirl rise drift
+appear-stylized,appear,stylized,Xuất hiện,6,1.5,1.5,,expand erode fade pop stab scroll shrink swirl rise drift
+ambient-realistic,ambient,realistic,Lửa trại lặp,4,2.4,1.1,yes,breathe billow rise fade drift cool
+ambient-stylized,ambient,stylized,Lửa trại lặp,4,2.4,1.1,yes,breathe billow rise erode shrink drift cool

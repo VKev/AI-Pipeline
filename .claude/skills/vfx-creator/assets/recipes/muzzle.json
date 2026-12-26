@@ -1,0 +1,15 @@
+{
+ "archetype": "muzzle",
+ "situation": "muzzle",
+ "style": "stylized",
+ "layers": 5,
+ "visible_s": 0.462,
+ "draw": "order nhỏ vẽ trước; delay/life giây; curve = [tuổi 0..1, giá trị]",
+ "stack": [
+  {"order": 0, "shape": "sprite", "mesh": "billboard", "delay": 0.0, "life": 0.1, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "flip-hit-02", "erode": "noise-01", "mask": "white"}, "grid": "2x2", "size_m": [[0, 1.49], [0.1, 1.49], [0.25, 1.49], [0.5, 1.71], [0.75, 1.94], [1, 1.94]], "hdr_rgb": [133.0, 115.0, 115.0], "hdr_scale": [[0, 1.0], [0.1, 1.0], [0.25, 1.0], [0.5, 0.504], [0.75, 0.00749], [1, 0.00749]], "alpha": [[0, 7.89], [0.1, 7.89], [0.25, 7.89], [0.5, 4.97], [0.75, 2.04], [1, 2.04]], "dp_y": 1.0, "dp_z": 1.0, "dp_w": 1.0, "params": {"glow_power_intensity": [0.0, 1.0], "erosion_power_mix": [0.0, 1.0], "edge_offset_sharp": [0.3, 1.0], "soft_fade_per_m": 1.0, "erode_uv": [1.0, 1.0, 0.2, -0.1]}, "motion": ["pop", "cool", "fade", "shatter"]},
+  {"order": 1, "shape": "arc", "mesh": "arc-twist", "delay": 0.017, "life": 0.35, "count": 1, "blend": "alpha", "shader": "erosion", "tex": {"main": "slash-01", "erode": "noise-04", "mask": "mask-01", "warp": "noise-03"}, "size_m": 2.0, "hdr_rgb": [308.0, 213.0, 375.0], "hdr_scale": [[0, 0.4], [0.1, 0.444], [0.25, 0.573], [0.5, 0.924], [0.75, 1.0], [1, 1.0]], "alpha": 1.0, "dp_x": 1.1, "dp_z": [[0, 0.15], [0.1, 0.309], [0.25, 0.557], [0.5, 0.696], [0.75, 0.835], [1, 0.974]], "params": {"glow_power_intensity": [1.5, 1.0], "erosion_power_mix": [1.0, 1.0], "pan_noise_main": [1.0, 0.0, 0.0, 0.0], "soft_fade_per_m": 2.0, "main_uv": [1.0, 1.0, 0.0, -0.056], "warp_uv": [1.0, 5.0, 0.0, -4.0]}, "motion": ["sweep"]},
+  {"order": 2, "shape": "streak", "mesh": "stretched-billboard", "delay": 0.1, "life": 0.15, "count": 1, "blend": "alpha", "shader": "custom", "tex": {"main": "flip-hit-12"}, "grid": "4x2", "size_m": 0.993, "hdr_rgb": [150.0, 2.73, 0.0], "alpha": 1.0, "motion": ["pop", "shatter"]},
+  {"order": 3, "shape": "streak", "mesh": "stretched-billboard", "delay": 0.017, "life": 0.159, "count": 3, "blend": "alpha", "shader": "custom", "tex": {"main": "spark-01"}, "size_m": [[0, 0.524], [0.1, 0.524], [0.25, 0.292], [0.5, 0.135], [0.75, 0.0479], [1, 0.00287]], "speed_mps": [[0, 27.4], [0.1, 28.8], [0.25, 9.63], [0.5, 0.921], [0.75, 0.0586], [1, 0.055]], "travel_m": 1.06, "hdr_rgb": [150.0, 2.73, 0.0], "hdr_scale": [[0, 1.0], [0.1, 1.0], [0.25, 0.331], [0.5, 0.0333], [0.75, 0.0333], [1, 0.0333]], "alpha": 15.0, "motion": ["burst", "shrink", "cool"]},
+  {"order": 4, "shape": "streak", "mesh": "stretched-billboard", "delay": 0.017, "life": 0.445, "count": 3, "blend": "alpha", "shader": "custom", "tex": {"main": "glow-12"}, "size_m": [[0, 0.281], [0.1, 0.25], [0.25, 0.0847], [0.5, 0.024], [0.75, 0.00884], [1, 0.0007]], "speed_mps": [[0, 31.9], [0.1, 30.8], [0.25, 0.514], [0.5, 1.63], [0.75, 0.688], [1, 0.0537]], "travel_m": 2.01, "hdr_rgb": [50.0, 0.909, 0.0], "alpha": 1.0, "motion": ["burst", "shrink"]}
+ ]
+}

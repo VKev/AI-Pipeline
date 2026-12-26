@@ -1,0 +1,283 @@
+<!-- vfx-creator:1 -->
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@@TITLE@@</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1015;--card:#141a21;--deep:#10161e;--edge:#2c3541;--fg:#ecf0f4;--faint:#aab6c5;--active:#a6f1c9;--warn:#ffce73;--flash:#ffe9a8;--body:#ff9a4a;--rest:#8f9bb0}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",Arial,sans-serif;margin:0 auto;padding:0 2vw 32px;max-width:2200px}
+button,select{color:inherit;font:inherit;font-size:13px;background:#1a222c;border:1px solid var(--edge);border-radius:6px;min-height:30px;padding:3px 10px;cursor:pointer}button:hover{border-color:#76879a}button.on{color:var(--active);border-color:#4c9b77;background:#17302a}
+:focus-visible{outline:2px solid var(--active);outline-offset:1px}
+h1{font-size:23px;margin:0}h2{font-size:16px;margin:0}p{margin:5px 0;max-width:110ch}.muted{color:var(--faint)}.warn{color:var(--warn)}.good{color:var(--active)}
+header,.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;padding:16px 0 12px}
+.panel{background:var(--card);border:1px solid var(--edge);border-radius:10px;overflow:hidden}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:9px 13px}
+.shell{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,27vw,450px);gap:14px}.left{min-width:0}
+#well{background:#05070a;border-block:1px solid var(--edge);display:flex;justify-content:center}
+#stage{position:relative;width:min(100%,calc((100vh - 215px)*1.7778));min-width:min(100%,480px);aspect-ratio:16/9;touch-action:none;cursor:grab;overflow:hidden}#stage.drag{cursor:grabbing}#stage canvas,#stage img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage img{pointer-events:none}#wipe{position:absolute;top:0;bottom:0;width:26px;margin-left:-13px;cursor:ew-resize;touch-action:none}#wipe:before{content:"";position:absolute;left:12px;top:0;bottom:0;width:2px;background:#fff}#wipe:after{content:"↔";position:absolute;left:0;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:#fff;color:#111;text-align:center;line-height:25px;font-size:14px}
+.tag{position:absolute;top:9px;background:#0c1015d9;border-radius:5px;padding:3px 9px;pointer-events:none;font-size:13px}#tag{left:10px}#tagR{right:10px}[hidden]{display:none!important}
+#time{font:700 14px Consolas,monospace;min-width:158px}#scrub{position:relative;height:30px;margin:0 13px 10px;cursor:pointer;touch-action:none}#scrub .rail{position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:#26303b}#scrub .fill{position:absolute;left:0;top:12px;height:6px;border-radius:3px;background:#4c9b77}
+#scrub em{position:absolute;top:-1px;font:700 11px Consolas,monospace;font-style:normal;transform:translateX(-50%);color:var(--faint)}#scrub em:after{content:"";position:absolute;left:50%;top:14px;width:1px;height:12px;background:#76879a}#knob{position:absolute;top:7px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--active)}
+aside{position:relative;min-height:0}.side{position:absolute;inset:0;display:flex;flex-direction:column}#list{overflow:auto;flex:1;min-height:0;scrollbar-color:#495765 #151a21}
+.group{display:flex;gap:8px;align-items:baseline;background:var(--deep);padding:8px 12px 6px;border-top:1px solid var(--edge)}.group b{flex:1}.group span{font-size:12px}
+.item{display:grid;grid-template-columns:10px 44px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 8px 4px 12px;border-top:1px solid #222c36;cursor:pointer}.item:hover{background:#202a35}.item.on{background:#1b3a32}.item.off .n,.item.off b{opacity:.4}
+.item i{width:10px;height:10px;border-radius:3px}.item b{font:700 13px Consolas,monospace}.item .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item button{min-height:22px;padding:0 7px;font-size:12px}
+#detail{max-height:58%;overflow:auto;padding:10px 13px;border-bottom:1px solid var(--edge);background:var(--deep);font-size:13px;scrollbar-color:#495765 #151a21}
+.chip{display:inline-block;border:1px solid #53606f;border-radius:5px;padding:0 7px;margin:0 5px 3px 0;font-size:12px;white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0}.slots figure{margin:0;min-width:0}.slots img,.slots .none{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#000;border:1px solid var(--edge);border-radius:6px}.slots .none{display:grid;place-items:center;background:#fff;color:#444;font-size:12px}figcaption{font-size:11.5px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
+.plots{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.plots figure{margin:0}.plots canvas{display:block;width:100%;height:52px;background:#0a0e13;border:1px solid var(--edge);border-radius:6px}
+dl{display:grid;grid-template-columns:88px 1fr;gap:3px 10px;margin:7px 0}dt{color:var(--faint)}dd{margin:0;overflow-wrap:anywhere}
+section{margin-top:14px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 13px;border-top:1px solid var(--edge);vertical-align:top}th{color:var(--faint);font-weight:600;white-space:nowrap}
+#lanes{padding:2px 13px 13px;position:relative}.row{display:grid;grid-template-columns:minmax(120px,230px) 1fr;gap:10px;align-items:center;height:21px;cursor:pointer}.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row.on span{color:var(--active)}.row.off{opacity:.4}
+.track{position:relative;height:13px;background:#10161e;border-radius:3px}.track u{position:absolute;top:0;bottom:0;border-radius:3px}.track s{position:absolute;top:-4px;bottom:-4px;width:1px;background:#fff}.axis{height:18px;cursor:default}.axis .track{background:none}.axis em{position:absolute;transform:translateX(-50%);font-style:normal;font-size:12px;color:var(--faint);white-space:nowrap}
+.pairs{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:8px;padding:0 13px 13px}.pairs button{padding:0;overflow:hidden;text-align:left}.pairs canvas,.pairs .crop{display:block;width:100%;aspect-ratio:1.25}.pairs .crop{background-repeat:no-repeat}.pairs span{display:block;padding:4px 8px;font-size:12px}
+#film{border-spacing:0}#film td,#film th{padding:3px;border:0}#film canvas{display:block;width:176px;height:141px;border-radius:5px;background:#05070a;cursor:pointer}#film th{vertical-align:middle;padding-left:13px}.recipe{display:block;width:100%;max-width:1600px}
+details summary{cursor:pointer;padding:9px 13px}#turns td{padding:4px}#turns td:first-child{padding-left:13px;min-width:120px}#turns td:last-child{min-width:220px;padding:7px 13px}#turns canvas{display:block;width:136px;height:136px;border-radius:5px;cursor:pointer}
+@media(max-width:1000px){.shell{display:block}aside{margin-top:14px}.side{position:static}#list{max-height:420px}#detail{max-height:none}#stage{width:100%}}
+</style></head><body>
+<header><div><h1 id="title"></h1><div class="muted" id="total"></div></div><button id="save">Tải effect.json</button></header>
+<main class="shell"><div class="left panel">
+<div class="bar"><div class="line" id="cams"></div><div class="line" id="bgs"></div></div>
+<div class="bar" id="compBar" style="padding-top:0" hidden><div class="line" id="comps"></div></div>
+<div id="well"><div id="stage"><canvas id="view"></canvas><img id="ref" alt="Ảnh ref" hidden><div id="wipe" hidden></div><div class="tag" id="tag"></div><div class="tag" id="tagR" hidden>Dựng lại</div></div></div>
+<div class="bar"><div class="line"><button id="play" title="Phím cách">Tạm dừng</button><button id="back" title="Mũi tên trái">−1 khung</button><button id="next" title="Mũi tên phải">+1 khung</button><span id="time"></span></div><div class="line" id="speeds"></div><div class="line" id="refs"></div></div>
+<div id="scrub"><div class="rail"></div><div class="fill"></div><div id="knob"></div></div></div>
+<aside class="panel"><div class="side"><div class="bar"><h2 id="count"></h2><button id="all">Hiện hết</button></div><div id="detail"></div><div id="list"></div></div></aside></main>
+<section class="panel"><div class="bar"><div><h2>Trục thời gian từng lớp</h2><p class="muted">Giây tính từ lúc chạm. Kéo trên trục để tua, bấm một hàng để chọn lớp.</p></div></div><div id="lanes"></div></section>
+<section class="panel" id="turnBox" hidden><div class="bar"><div><h2>Từng component lớn khi xoay</h2><p class="muted">Mỗi hàng là một component đứng riêng, camera quay quanh tâm của nó ở lúc nó mạnh nhất. Bấm một ô để mở góc đó.</p></div></div><div class="scroll"><table id="turns"></table></div></section>
+<section class="panel" id="detailBox" hidden><div class="bar"><div><h2>Kiểm kê chi tiết của ref</h2><p class="muted" id="detailNote"></p></div></div><div class="scroll"><table id="details"></table></div></section>
+<section class="panel" id="changeBox" hidden><div class="bar"><div><h2>Đổi so với ref</h2><p class="muted">Hình và màu theo ref. Hướng, chiều sâu, đường bay được đổi ở những chỗ ref phẳng, sai hoặc chưa đẹp.</p></div></div><div class="scroll"><table id="changes"></table></div></section>
+<section class="panel" id="pairBox"><div class="bar"><div><h2>So với ảnh ref</h2><p class="muted" id="pairNote"></p></div></div><div class="scroll"><div class="pairs" id="pairs"></div></div></section>
+<section class="panel"><div class="bar"><div><h2>Phim từng khung, 30 khung mỗi giây</h2><p class="muted">Khung 0 là lúc chạm. Bấm một ô để xem lớn ở khung đó.</p></div></div><div class="scroll"><table id="film"></table></div><details id="recBox"><summary>Phim recipe đối chiếu trong skill</summary><img class="recipe" id="recipe" alt="Phim recipe"></details></section>
+<section class="panel"><div class="bar"><h2 id="ruleHead">Luật, đo trên số của từng lớp</h2></div><div class="scroll"><table id="rules"></table></div></section>
+<section class="panel"><div class="bar"><h2>Duyệt từng khung</h2></div><div class="scroll"><table id="review"></table></div></section>
+<section class="panel"><div class="bar"><div><h2>Tắt từng lớp</h2><p class="muted">Phần trăm khung hình đổi màu rõ khi tắt lớp đó, lấy lúc đổi nhiều nhất, từ camera ref.</p></div></div><div class="scroll"><table id="ablate"></table></div></section>
+<section class="panel"><div class="bar"><h2>Đề bài</h2></div><div class="scroll"><table id="brief"></table></div></section>
+<section class="panel" id="noteBox"><div class="bar"><h2>Giả định và điểm còn lệch</h2></div><div class="scroll"><table id="notes"></table></div></section>
+<script type="application/json" id="source">@@DATA@@</script>
+<script>@@RUNTIME@@</script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), P = JSON.parse($('source').textContent), S = P.spec, M = VFX.math;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), vi = (x, n = 2) => (+x).toFixed(n).replace('.', ',').replace('-', '−');
+const FPS = S.fps || 30, [T0, T1] = S.duration, HUE = { 'lóe': '#ffe9a8', 'thân': '#ff9a4a', 'tàn dư': '#8f9bb0' };
+const FAM = { erosion: 'Tan theo nhiễu (erosion)', simple: 'Đơn giản (simple)', flipbook: 'Flipbook', gradient: 'Dải màu theo độ xám (gradient)', trail: 'Dải đuôi (trail)', energy: 'Dải năng lượng: mặt cắt x hai lớp vân chạy (energy)', toon: 'Khối toon', solid: 'Vật rắn' };
+const layers = S.layers.slice().sort((a, b) => a.order - b.order), by = Object.fromEntries(layers.map(l => [l.id, l]));
+/* một lớp đứng trong 3D bằng cách nào */
+function kind(L) {
+  if (L.mesh === 'ribbon') return ['2D', 'Dải 2D, mặt luôn quay về camera'];
+  if (L.mesh === 'path' && L.tube) return ['3D', 'Ống 3D dọc đường cong, nét vẽ chạy trên mặt ống'];
+  if (L.mesh === 'path') return ['2D', 'Dải 2D dọc đường cong 3D, mặt luôn quay về camera'];
+  if (L.mesh === 'quad' && L.orient === 'face') return ['3D', 'Tấm vòng vuông góc với trục của component, xoay quanh trục đó'];
+  if (L.mesh === 'quad') return ['2D', { billboard: 'Sprite 2D quay hẳn về camera', velocity: 'Sprite 2D, trục dài theo hướng bay, mặt quay về camera', radial: 'Sprite 2D, chân ở tâm nổ, mặt quay về camera', upright: 'Sprite 2D đứng, chỉ xoay quanh trục dọc' }[L.orient || 'billboard'] || 'Tấm phẳng'];
+  if (L.orient === 'ground') return ['đất', 'Lưới phẳng nằm trên sàn'];
+  return ['3D', 'Mesh ' + L.mesh];
+}
+/* ---- component lớn: đứng riêng, camera quay quanh tâm của chính nó ---- */
+const COMPS = S.components || [], TURNS = [['0°', 0, null], ['45°', 45, null], ['90°', 90, null], ['135°', 135, null], ['180°', 180, null], ['270°', 270, null], ['từ trên', 0, 72]]; let part = null;
+const compOf = id => COMPS.find(c => c.id === id), compLayers = c => layers.filter(l => l.comp === c.id);
+function reach(c) { if (c.when) return c.when; const q = compLayers(c).map(l => V.span(l)); return [Math.max(T0, Math.min(...q.map(x => x[0]))), Math.min(T1, Math.max(...q.map(x => x[1])))]; }
+function around(c, yaw = 0, pitch = null) { // yaw 0 là hướng của camera đầu tiên
+  const a = M.sub(game().pos, c.at), y = Math.atan2(a[0], a[2]) + yaw * Math.PI / 180, p = pitch == null ? Math.asin(M.clamp(a[1] / M.len(a), -1, 1)) : pitch * Math.PI / 180, d = c.radius * 1.2 / Math.tan(Math.PI / 12), pos = M.add(c.at, M.mul([Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)], d));
+  if (pos[1] < .1) pos[1] = .1; return { pos, target: c.at, vfov: 30 };
+}
+function setComp(id, yaw = 0, pitch = null, when = null) {
+  part = id || null; solo = null; if (refI >= 0) leaveRef(); const c = part && compOf(part);
+  if (!c) setCam(Object.keys(S.cameras)[0]); else {
+    const k = around(c, yaw, pitch), d = M.sub(k.pos, k.target), r = M.len(d); free(); Object.assign(orbit, { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / r), dist: r, target: c.at, vfov: k.vfov }); cam = null;
+    const [a, b] = reach(c); if (when != null) { t = when; playing = false; } else if (t < a || t > b) t = a;
+  }
+  [...$('comps').children].forEach(b => b.classList.toggle('on', (b.dataset.c || null) === part)); list(); ui();
+}
+/* đám điểm: flat = dày so với rộng (0 là một tấm), line = rộng so với dài (0 là một đường) */
+function slab(pts) {
+  const n = pts.length; if (n < 6) return null; const m = [0, 1, 2].map(i => pts.reduce((a, p) => a + p[i], 0) / n), c = (i, j) => pts.reduce((a, p) => a + (p[i] - m[i]) * (p[j] - m[j]), 0) / n;
+  const a = c(0, 0), b = c(1, 1), d = c(2, 2), e = c(0, 1), f = c(0, 2), g = c(1, 2), q = (a + b + d) / 3, k = Math.sqrt(((a - q) ** 2 + (b - q) ** 2 + (d - q) ** 2 + 2 * (e * e + f * f + g * g)) / 6) || 1e-9;
+  const A = (a - q) / k, B = (b - q) / k, D = (d - q) / k, E = e / k, F = f / k, G = g / k, h = Math.acos(M.clamp((A * (B * D - G * G) - E * (E * D - G * F) + F * (E * G - B * F)) / 2, -1, 1)) / 3;
+  const v = [0, 1, 2].map(i => Math.max(0, q + 2 * k * Math.cos(h + 2 * Math.PI * i / 3))).sort((x, y) => x - y); return { flat: Math.sqrt(v[0] / (v[1] || 1e-9)), line: Math.sqrt(v[1] / (v[2] || 1e-9)) };
+}
+function turns() { // bốn lỗi khi xoay: component gầy đi, lớp mất hình, lớp phẳng, lớp lệch khỏi tâm
+  const W = 240, N = W * W, shot = (c, x, q, ids) => { lab.resize(W, W); lab.draw(x, { cam: around(c, q[1], q[2]), bg: 'dark', person: false, lit: false, show: i => ids.includes(i) }); return pixels(W, W); };
+  const diff = (A, B) => { let n = 0; for (let i = 0; i < N * 4; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 24) n++; return n; };
+  const flies = l => l.mesh === 'path' || l.mesh === 'quad' && !['ground', 'face', 'fixed'].includes(l.orient || 'billboard');
+  return COMPS.map(c => {
+    const L = compLayers(c), ids = L.map(l => l.id), [a, b] = reach(c), none = TURNS.map(q => shot(c, a, q, [])), ax = c.axis && M.norm(c.axis); let at = a, top = -1;
+    for (const u of [.15, .3, .45, .6, .75, .9]) { const x = a + (b - a) * u, n = diff(shot(c, x, TURNS[0], ids), none[0]); if (n > top) { top = n; at = x; } }
+    const area = TURNS.map((q, i) => diff(shot(c, at, q, ids), none[i])), seen = TURNS.map((q, i) => i).filter(i => !(c.long && ax && Math.abs(M.dot(M.norm(M.sub(around(c, TURNS[i][1], TURNS[i][2]).pos, c.at)), ax)) > .8)), thin = seen.reduce((m, i) => area[i] < area[m] ? i : m, seen[0] || 0), low = area[thin] / Math.max(1, area[0]);
+    const when = l => { const [x, y] = V.span(l), z = Math.min(y, T1); return at >= x && at < z && z - x > .5 * (b - a) ? at : x + (z - x) * .4; } /* lớp sống ngắn hơn nửa component thì đo ở giữa đời của chính nó, không đo lúc nó đang bay đi */, own = L.filter(l => !l.turnNote);
+    const lost = own.filter(l => { const n = TURNS.map((q, i) => diff(shot(c, when(l), q, [l.id]), none[i])), m = Math.max(...n); return m >= 40 && n.filter(v => v < m * .12).length >= 2; }).map(l => l.id);
+    const pts = l => { const [x, y] = V.span(l), z = Math.min(y, T1), o = []; for (const u of [.1, .3, .5, .7, .9]) o.push(...V.cloud(l, x + (z - x) * u)); return o; }, sheet = own.filter(flies).filter(l => { const s = slab(pts(l)); return s && s.flat < .3 && s.line > .2; }).map(l => l.id);
+    const off = own.filter(l => l.orient === 'face' || l.mesh === 'quad' && (l.orient || 'billboard') === 'billboard' && V.parts.get(l.id).length <= 2).filter(l => { const p = V.cloud(l, when(l)); if (!p.length) return false; let v = M.sub(M.mul(p.reduce((m, q) => M.add(m, q)), 1 / p.length), c.at); if (ax) v = M.sub(v, M.mul(ax, M.dot(v, ax))); return M.len(v) > .35 * c.radius; }).map(l => l.id);
+    const bad = [!c.flat && low < .4 && `gầy nhất ở ${TURNS[thin][0]}, còn ${vi(low * 100, 0)}% diện tích so với góc ref`, lost.length && 'mất hình từ hai góc trở lên: ' + lost.join(', '), !c.flat && sheet.length && 'nằm trên một mặt phẳng: ' + sheet.join(', '), off.length && 'lệch khỏi tâm component: ' + off.join(', ')].filter(Boolean);
+    return { id: c.id, name: c.name, at, area, ok: !bad.length, text: bad.length ? bad.join('; ') + '.' : `Góc gầy nhất ${TURNS[thin][0]} còn ${vi(low * 100, 0)}% diện tích, không lớp nào phẳng, lệch tâm hay mất hình.` };
+  });
+}
+function turnTable(q) {
+  $('turnBox').hidden = !COMPS.length; if (!COMPS.length) return;
+  $('turns').innerHTML = '<tr><th>Component</th>' + TURNS.map(x => `<th>${x[0]}</th>`).join('') + '<th>Kết luận</th></tr>' + q.map(r => `<tr><td><b>${esc(r.id)}</b> ${esc(r.name)}<br><span class="muted">${vi(r.at)} s</span></td>${TURNS.map((x, i) => `<td><canvas width="200" height="200" data-c="${esc(r.id)}" data-i="${i}"></canvas></td>`).join('')}<td class="${r.ok ? 'good' : 'warn'}">${r.ok ? 'Đạt' : 'Chưa đạt'}<br><span class="muted">${esc(r.text)}</span></td></tr>`).join('');
+  for (const e of $('turns').querySelectorAll('canvas')) { const c = compOf(e.dataset.c), x = TURNS[e.dataset.i], r = q.find(k => k.id === c.id), ids = compLayers(c).map(l => l.id); lab.resize(200, 200); lab.draw(r.at, { cam: around(c, x[1], x[2]), bg: 'dark', person: false, show: i => ids.includes(i) }); e.getContext('2d').drawImage($lab, 0, 0); e.onclick = () => { setComp(c.id, x[1], x[2], r.at); scrollTo({ top: 0, behavior: 'smooth' }); }; }
+}
+const hidden = new Set(); let solo = null, sel = null, V = null, lab = null, t = T0, playing = true, speed = 1, bg = 'stage', grey = false, camId = Object.keys(S.cameras)[0], cam = null, refI = -1, wipe = .5, last = 0;
+const show = id => solo ? id === solo : !hidden.has(id) && (!part || by[id].comp === part), orbit = { yaw: 0, pitch: 0, dist: 1, target: [0, 0, 0], vfov: 40 };
+function setCam(id) {
+  camId = id; const c = S.cameras[id], d = M.sub(c.pos, c.target), r = M.len(d); let tg = c.target, k = r;
+  if (c.orbit) { const f = M.norm(M.sub(c.target, c.pos)); k = M.len(M.sub(c.orbit, c.pos)); tg = M.add(c.pos, M.mul(f, k)); }
+  Object.assign(orbit, { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / r), dist: k, target: tg, vfov: c.vfov }); cam = null; [...$('cams').children].forEach(b => b.classList.toggle('on', b.dataset.id === id));
+}
+function camera() { if (!cam) { const c = Math.cos(orbit.pitch); cam = { pos: M.add(orbit.target, M.mul([Math.sin(orbit.yaw) * c, Math.sin(orbit.pitch), Math.cos(orbit.yaw) * c], orbit.dist)), target: orbit.target, vfov: orbit.vfov }; if (cam.pos[1] < .12) cam.pos[1] = .12; } return cam; }
+let shake = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function shaken(c) { // cú giật camera: lệch hẳn ngay khung chạm rồi dao động tắt dần, kèm một nhịp ép khung hình; chỉ khi đang phát
+  const q = S.shake, a = q ? t - (q.at || 0) : -1; if (!shake || !playing || refI >= 0 || a < 0 || a >= q.life) return c;
+  const e = Math.exp(-a / (q.life * .3)) * (1 - (a / q.life) ** 3), k = q.amp * e, w = a * q.freq * 6.283, x = Math.sin(w + .9) * k, y = Math.cos(w * .83) * k, o = [Math.cos(orbit.yaw) * x, y, -Math.sin(orbit.yaw) * x]; return { ...c, pos: M.add(c.pos, o), target: M.add(c.target, M.mul(o, .4)), vfov: c.vfov * (1 - (q.punch || 0) * e) };
+}
+function free() { camId = ''; [...$('cams').children].forEach(b => b.classList.remove('on')); if (refI >= 0) leaveRef(); }
+function leaveRef() { refI = -1; $('ref').hidden = $('wipe').hidden = $('tagR').hidden = true; [...$('refs').children].forEach(b => b.classList.remove('on')); }
+function goRef(i) { playing = false; setCam(Object.keys(S.cameras)[0]); refI = i; t = S.refs[i].t; $('ref').src = P.refs[i]; $('ref').hidden = $('wipe').hidden = $('tagR').hidden = false; [...$('refs').children].forEach((b, k) => b.classList.toggle('on', k === i)); setWipe(wipe); ui(); }
+function setWipe(x) { wipe = M.clamp(x, .02, .98); $('ref').style.clipPath = `inset(0 ${(1 - wipe) * 100}% 0 0)`; $('wipe').style.left = wipe * 100 + '%'; }
+function seek(x) { t = M.clamp(x, T0, T1); if (refI >= 0) leaveRef(); ui(); }
+function pause(v) { playing = v; if (playing && refI >= 0) leaveRef(); ui(); }
+const at = x => (x - T0) / (T1 - T0) * 100;
+function ui() {
+  $('play').textContent = playing ? 'Tạm dừng' : 'Chạy'; $('time').textContent = `khung ${Math.floor(t * FPS + 1e-4)} · ${vi(t, 3)} s`;
+  $('knob').style.left = at(t) + '%'; document.querySelector('#scrub .fill').style.width = at(t) + '%'; document.querySelectorAll('.track s').forEach(s => s.style.left = at(t) + '%');
+  $('tag').textContent = refI >= 0 ? `Ảnh ref ${refI + 1}` : solo ? 'Chỉ ' + solo : part ? compOf(part).name : (camId ? S.cameras[camId].name || camId : 'Camera tự do');
+}
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now; if (playing) { t += dt * speed; if (t > T1) t = T0; ui(); }
+  const box = $('stage').getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1), w = Math.max(16, Math.round(box.width * k)), h = Math.max(16, Math.round(box.height * k)); V.resize(w, h);
+  V.draw(t, { cam: shaken(camera()), bg, grey, show, clocks: refI >= 0 ? S.refs[refI].clocks : null, person: bg === 'stage' || ((S.stage || {}).actors || []).some(q => q.shape) }); if (sel) plots(); requestAnimationFrame(frame);
+}
+/* ---- danh sách và chi tiết ---- */
+function list() {
+  const n = layers.filter(l => show(l.id)).length; $('count').textContent = `${n}/${layers.length} lớp đang hiện`;
+  $('list').innerHTML = (COMPS.length ? COMPS : S.groups).map(g => Object.keys(HUE).map(ph => { const q = layers.filter(l => (COMPS.length ? l.comp : l.group) === g.id && l.phase === ph && (!part || l.comp === part)); return q.length ? `<div class="group"><b>${esc(g.name)}: ${ph}</b><span class="muted">${q.length} lớp</span></div>` + q.map(l => `<div class="item ${sel === l.id ? 'on' : ''} ${show(l.id) ? '' : 'off'}" data-id="${l.id}" tabindex="0"><i style="background:${HUE[ph]}"></i><b>${l.id}</b><span class="n" title="${esc(l.job)}">${esc(l.name)}</span><button data-solo class="${solo === l.id ? 'on' : ''}" title="Chỉ hiện lớp này">Riêng</button><button data-eye title="Ẩn hoặc hiện">${hidden.has(l.id) ? 'Hiện' : 'Ẩn'}</button></div>`).join('') : ''; }).join('')).join('');
+  document.querySelectorAll('.row[data-id]').forEach(r => { r.classList.toggle('on', r.dataset.id === sel); r.classList.toggle('off', !show(r.dataset.id)); });
+}
+const rng = v => v == null ? '' : Array.isArray(v) ? v.map(x => vi(x)).join('–') : vi(v);
+function hdrMax(L) { const h = Array.isArray(L.hdr[0]) ? L.hdr.map(k => Math.max(...k[1])) : [Math.max(...L.hdr)], p = L.params || {}; let k = 1; if (p.ramp) k = Math.max(...[...p.ramp.hot, ...(p.ramp.cool || [])].flatMap(q => q[1].flat())); else if (L.family === 'gradient') k = L.tier === 'tối' ? Math.max(...(p.cold ? p.cold.flat() : p.core)) : Math.max(...p.core) * (1 + ((p.shade || [])[1] || 0)); if (L.family === 'trail') k = Math.max(...(p.core || [1])); let m = Math.max(...h) * k; if (L.family === 'solid' && p.mid) m = Math.max(m, ...p.mid); return m; }
+function curvesOf(L) { return [['Cỡ', L.sizeCurve], ['Alpha', L.alphaCurve], ['Tan (dp.x)', L.dpx], ['Dài', L.lenCurve], ['Rộng', L.widCurve], ['Nhiệt', L.heatAdd], ['Tốc độ bay', L.move && L.move.type === 'burst' && (L.move.dist || L.emit.points) ? L.move.speed || 'burst-speed' : null]].filter(c => c[1] != null && typeof c[1] !== 'number'); }
+function detail() {
+  const L = by[sel]; if (!L) { $('detail').innerHTML = '<p class="muted">Chọn một lớp để xem texture, curve và số liệu.</p>'; return; }
+  const p = V.parts.get(L.id), g = (S.groups.find(x => x.id === L.group) || {}).at || 0, b = p.map(x => x.birth), l = p.map(x => x.life), K = kind(L), c = curvesOf(L), mm = a => Math.max(...a) - Math.min(...a) < .005 ? vi(a[0]) : vi(Math.min(...a)) + '–' + vi(Math.max(...a));
+  $('detail').innerHTML = `<h2>${L.id} ${esc(L.name)}</h2><p>${esc(L.job)}</p><div><span class="chip" style="color:${HUE[L.phase]}">${L.phase}</span><span class="chip">${esc(K[1])}</span><span class="chip">${{ alpha: 'Alpha blend', add: 'Add-alpha', opaque: 'Đặc' }[L.blend]}</span><span class="chip">Bậc ${L.tier}, HDR tới ${vi(hdrMax(L), hdrMax(L) < 10 ? 2 : 0)}</span></div>
+<div class="slots">${['main', 'erode', 'mask', 'warp'].map(s => { const x = (L.tex || {})[s]; return `<figure>${x && x !== 'white' ? `<img src="${P.textures[x]}" alt="${x}">` : '<div class="none">trắng</div>'}<figcaption>${s}<br><span class="muted">${x && x !== 'white' ? x : 'không dùng'}</span></figcaption></figure>`; }).join('')}</div>
+<dl><dt>Shader</dt><dd>${FAM[L.family]}</dd>${L.mesh !== 'quad' && L.mesh !== 'ribbon' && L.mesh !== 'path' ? `<dt>Mesh</dt><dd>${L.mesh}</dd>` : ''}<dt>Sinh</dt><dd>${mm(b.map(x => x + g))} s</dd><dt>Sống</dt><dd>${mm(l)} s, ${p.length} hạt</dd>${(L.motion || []).length ? `<dt>Motion</dt><dd>${esc(L.motion.join(', '))}</dd>` : ''}<dt>Vào</dt><dd>${esc(L.enter)}</dd><dt>Ra</dt><dd>${esc(L.leave)}</dd>${L.note ? `<dt>Ghi chú</dt><dd>${esc(L.note)}</dd>` : ''}</dl>
+<div class="plots">${c.map((x, i) => `<figure><canvas data-i="${i}" width="220" height="104"></canvas><figcaption>${x[0]} <span class="muted">${typeof x[1] === 'string' ? x[1] : x[1].c || ''}</span></figcaption></figure>`).join('')}</div>`; plots();
+}
+function plots() {
+  const L = by[sel], s = V.sample(L, t), c = curvesOf(L); document.querySelectorAll('.plots canvas').forEach(k => {
+    const v = [], x = k.getContext('2d'), f = c[k.dataset.i]; if (!f) return; for (let i = 0; i <= 60; i++) v.push(V.curves.at(f[1], i / 60)); const hi = Math.max(...v, .01), lo = Math.min(0, ...v), Y = q => 98 - (q - lo) / (hi - lo) * 90;
+    x.clearRect(0, 0, 220, 104); x.strokeStyle = HUE[L.phase]; x.lineWidth = 3; x.beginPath(); v.forEach((q, i) => x.lineTo(4 + i * 212 / 60, Y(q))); x.stroke(); if (s) { x.fillStyle = '#fff'; x.fillRect(4 + s.u * 212 - 1, 0, 2, 104); }
+  });
+}
+function pick(id) { sel = sel === id ? null : id; detail(); list(); }
+/* ---- trục thời gian ---- */
+function lanes() {
+  const ax = []; for (let x = Math.ceil(T0 * 2) / 2; x <= T1 + 1e-6; x += .5) ax.push(`<em style="left:${at(x)}%">${vi(x, 1)} s</em>`);
+  $('lanes').innerHTML = `<div class="row axis"><span></span><div class="track">${ax.join('')}</div></div>` + layers.slice().sort((a, b) => V.span(a)[0] - V.span(b)[0] || V.span(a)[1] - V.span(b)[1]).map(l => { const [a, b] = V.span(l), e = Math.min(b, T1); return `<div class="row" data-id="${l.id}"><span>${l.id} ${esc(l.name)}</span><div class="track"><u style="left:${at(a)}%;width:${Math.max(.3, at(e) - at(a))}%;background:${HUE[l.phase]}"></u><s></s></div></div>`; }).join('');
+}
+/* ---- đo ---- */
+const FR = S.film || [0, 1, 2, 3, 5, 8, 12, 18], CROP = S.crop || [.43, .15, .84, .76];
+function pixels(w, h) { const gl = lab.gl, a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; }
+const game = () => S.cameras[Object.keys(S.cameras)[0]];
+function snap(c, time, o, crop = CROP) { const k = c.width / (crop[2] - crop[0]), W = Math.round(k), H = Math.round(k / (16 / 9)); lab.resize(W, H); lab.draw(time, Object.assign({ cam: game() }, o)); c.height = Math.round((crop[3] - crop[1]) * H); c.getContext('2d').drawImage($lab, crop[0] * W, crop[1] * H, c.width, c.height, 0, 0, c.width, c.height); }
+const $lab = document.createElement('canvas');
+function film() {
+  const rows = [['Sân', { bg: 'stage' }], ['Nền tối', { bg: 'dark', person: false }], ['Nền sáng', { bg: 'light', person: false }], ['Ảnh xám', { bg: 'stage', grey: true }]];
+  $('film').innerHTML = '<tr><th></th>' + FR.map(f => `<th>${f}</th>`).join('') + '</tr>' + rows.map(r => `<tr><th>${r[0]}</th>${FR.map(f => `<td><canvas width="352" data-f="${f}"></canvas></td>`).join('')}</tr>`).join('');
+  [...$('film').querySelectorAll('canvas')].forEach((c, i) => { snap(c, FR[i % 8] / FPS + .003, rows[i / 8 | 0][1]); c.onclick = () => { playing = false; bg = rows[i / 8 | 0][1].bg; grey = !!rows[i / 8 | 0][1].grey; setCam(Object.keys(S.cameras)[0]); marks(); seek(FR[i % 8] / FPS + .003); scrollTo({ top: 0, behavior: 'smooth' }); }; });
+}
+function pairs() {
+  if (!S.refs.length) { $('pairBox').hidden = true; return; } $('pairNote').textContent = S.refNote || 'Hàng trên là ảnh gốc, hàng dưới là bản dựng ở cùng camera.'; const w = CROP[2] - CROP[0], h = CROP[3] - CROP[1];
+  $('pairs').innerHTML = S.refs.map((r, i) => `<button data-i="${i}"><div class="crop" style="background-image:url(${P.refs[i]});background-size:${100 / w}% ${100 / h}%;background-position:${CROP[0] / (1 - w) * 100}% ${CROP[1] / (1 - h) * 100}%"></div><canvas width="480"></canvas><span>Ảnh ${i + 1} · ${vi(r.t, 2)} s</span></button>`).join(''); const ar = w / h * 16 / 9;
+  document.querySelectorAll('.pairs .crop,.pairs canvas').forEach(c => c.style.aspectRatio = ar); [...$('pairs').children].forEach((b, i) => { snap(b.querySelector('canvas'), S.refs[i].t, { bg: 'stage', clocks: S.refs[i].clocks }); b.onclick = () => { goRef(i); scrollTo({ top: 0, behavior: 'smooth' }); }; });
+}
+/* luật: đọc thẳng từ số của lớp, không chấm bằng cảm giác. Luật 1–6 chỉ áp cho style "stylized"; phong cách khác dùng luật chung */
+const STYLED = S.style === 'stylized', SIT = S.situation || (STYLED ? 'explosion' : ''), SIX = STYLED && ['slash', 'hit', 'explosion', 'muzzle', 'slam'].includes(SIT);
+function rules() {
+  const C = V.curves, out = [], K = (c, u) => C.at(c, u), tops = c => { let m = 0; for (let i = 0; i <= 40; i++) m = Math.max(m, K(c, i / 40)); return m; }, name = q => q.map(l => l.id).join(', ') || 'không có';
+  const scale = L => L.lenCurve != null && L.orient === 'radial' ? L.lenCurve : L.sizeCurve, a0 = L => K(L.alpha == null ? 1 : L.alpha, 0) * K(L.alphaCurve, 0) * K(L.dpx, 0);
+  const grown = [], born = [], bad1 = []; for (const L of layers) { const s = scale(L), r = s == null || typeof s === 'number' ? 1 : K(s, 0) / tops(s); if (r > .72) { (a0(L) >= .5 || L.family === 'solid' ? born : bad1).push(L); } else (r >= .28 && r <= .72 ? grown : bad1).push(L); }
+  out.push(['1. Khung đầu đã đủ sáng, đủ hình', !bad1.length || bad1.every(l => l.note), `${born.length} lớp hiện nguyên, ${grown.length} lớp sinh ở 30–70% rồi bung. Ngoài luật: ${name(bad1)}.`, bad1]);
+  const num = out.splice(0), alone = [], exits = L => { const e = []; const f = (c, k) => c != null && typeof c !== 'number' && K(c, 1) < k * tops(c); if (f(L.dpx, .6)) e.push('tan'); if (f(L.sizeCurve, .6) || f(L.lenCurve, .6) || f(L.widCurve, .3) && L.mesh !== 'ribbon' || L.mesh === 'ribbon') e.push('co'); if (L.frame && L.frame.frames > 1) e.push('flipbook'); if (Array.isArray(L.hdr[0]) && Math.max(...L.hdr[L.hdr.length - 1][1]) < .5 * Math.max(...L.hdr[0][1])) e.push('nguội'); if (L.heatAdd && K(L.heatAdd, 1) < -.3) e.push('nguội'); if (L.move && L.move.type === 'fly') e.push('cắt khi chạm'); return e; };
+  for (const L of layers) if (!exits(L).length) alone.push(L); const cnt = {}; layers.forEach(L => exits(L).forEach(e => cnt[e] = (cnt[e] || 0) + 1));
+  out.push(['2. Vào nhanh, ra bằng cách khác', alone.every(l => l.note), Object.entries(cnt).map(([k, n]) => `${k} ${n}`).join(', ') + ` lớp. Chỉ mờ alpha: ${name(alone)}.`, alone]);
+  num.push(...out.splice(0));
+  const band = { 'lóe': [.1, .2], 'thân': [.2, .5], 'tàn dư': [.6, 1.5] }, off = [], late = []; for (const L of layers) { const p = V.parts.get(L.id), l = p.map(x => x.life).sort((a, b) => a - b)[p.length >> 1], [a, b] = band[L.phase]; if (l < a * .75 || l > b * 1.25) off.push(L); if (L.phase !== 'tàn dư' && Math.min(...p.map(x => x.birth)) > .121) late.push(L); }
+  out.push(['3. So le tuổi thọ', off.concat(late).every(l => l.note), `${layers.length - off.length}/${layers.length} lớp nằm trong dải lóe 0,1–0,2 s, thân 0,2–0,5 s, tàn dư 0,6–1,5 s. Ngoài dải: ${name(off)}. Sinh muộn hơn 0,12 s: ${name(late)}.`, off.concat(late)]);
+  num.push(...out.splice(0)); const colour = Object.entries(P.texinfo).filter(([i, x]) => x.grey === false && !i.startsWith('normal')).map(x => x[0]); const mono = ['4. Texture xám, màu nằm ở shader', !colour.length, `${Object.keys(P.textures).length} texture, có màu: ${colour.join(', ') || 'không có'}.`, []]; out.push(mono);
+  num.push(...out.splice(0)); const n = b => layers.filter(l => l.blend === b).length, dark = layers.filter(l => l.tier === 'tối'), soft = n('alpha') + n('add'); out.push(['5. Alpha blend là mặc định', n('alpha') / soft >= .7 && dark.length > 0, `${n('alpha')} lớp alpha, ${n('add')} lớp add, ${n('opaque')} lớp đặc. ${dark.length} lớp tối: ${name(dark)}.`, []]);
+  const tier = { 'tối': [0, 1], 'thân': [1, 30], 'lõi': [55, 1e9] }, wrong = layers.filter(l => { const h = hdrMax(l), [a, b] = tier[l.tier]; return h < a * .98 || h > b * 1.02; }), r = k => { const h = layers.filter(l => l.tier === k).map(hdrMax); return h.length ? `${vi(Math.min(...h), Math.min(...h) < 10 ? 2 : 0)}–${vi(Math.max(...h), Math.max(...h) < 10 ? 2 : 0)}` : '–'; };
+  out.push(['6. Một họ màu, ba bậc sáng', wrong.every(l => l.note), `Tối ${r('tối')}, thân ${r('thân')}, lõi ${r('lõi')}. Sai bậc: ${name(wrong)}.`, wrong]);
+  num.push(...out.splice(0));
+  if (SIX) out.push(...num); else {
+    out.push(['Texture xám, màu nằm ở shader', ...mono.slice(1)]);
+    const mid = k => { const h = layers.filter(l => l.tier === k).map(hdrMax).sort((a, b) => a - b); return h.length ? h[h.length >> 1] : null; }, [d0, b0, c0] = ['tối', 'thân', 'lõi'].map(mid), up = (a, b) => a == null || b == null || a < b;
+    out.push(['Bậc sáng tách nhau', up(d0, b0) && up(b0, c0) && up(d0, c0), `Trung vị HDR: tối ${d0 == null ? '–' : vi(d0, 2)}, thân ${b0 == null ? '–' : vi(b0, 1)}, lõi ${c0 == null ? '–' : vi(c0, 1)}.`, []]);
+    const cut = layers.filter(L => L.family !== 'solid' && !exits(L).length && !(K(L.alphaCurve, 1) * K(L.alpha == null ? 1 : L.alpha, 1) < .1) && !(S.loop && V.span(L)[1] >= T1 - .02)); out.push(['Lớp nào cũng có cách ra', cut.every(l => l.note), `Tắt ngang khi hết đời: ${name(cut)}.`, cut]);
+  }
+  const fly = layers.filter(l => l.move && l.move.type === 'burst' && (l.move.dist || (l.emit.points || [])[0] && l.emit.points[0].to) && !l.move.gravity && !(l.motion || []).some(m => ['ballistic', 'converge', 'rise', 'drift'].includes(m))), fast = fly.filter(l => { const s = l.move.speed || 'burst-speed'; return K(s, .5) / K(s, 0) > .3; }); out.push(['Hạt bay có hãm', fast.every(l => l.note), `${fly.length} lớp bay, còn dưới 30% tốc độ ở nửa đời. Chưa đủ hãm: ${name(fast)}.`, fast]);
+  if (COMPS.length) { const free = /^(noise|mask|glow|normal|real-(fbm|worley|flow|caustic|glow|flare))/, lent = layers.filter(l => { const i = (l.tex || {}).main; return l.family !== 'solid' && i && i !== 'white' && !free.test(i) && !(P.texinfo[i] || {}).own; }); out.push(['Hình chính dùng texture vẽ riêng', lent.every(l => l.note), `${Object.values(P.texinfo).filter(x => x.own).length}/${Object.keys(P.texinfo).length} texture vẽ riêng cho effect này. Lớp còn mượn hình trong kho: ${name(lent)}.`, lent]); }
+  { /* chỉ soát hình có nét vẽ: nhiễu, quầng, khói mô phỏng và đốm kéo thành vệt theo hướng bay không có nét nào để lộ giãn */ const soft = /^(noise|mask|glow|normal|spark|real-)/, own = i => (P.texinfo[i] || {}).own, q = layers.map(l => [l, (i => !own(i) && (soft.test(i) || l.orient === 'velocity' && i === 'puff-needle'))((l.tex || {}).main || '') ? null : V.stretch(l)]).filter(x => x[1]), k = ([a, b]) => Math.max(a, 1 / b), far = q.filter(x => k(x[1]) > 1.6).sort((a, b) => k(b[1]) - k(a[1])), far1 = far.map(x => x[0]);
+    out.push(['Hình vẽ không bị kéo giãn', far1.every(l => l.note), `${q.length - far.length}/${q.length} lớp giữ tỉ lệ lúc vẽ, lệch dưới 1,6 lần. Bị kéo: ${far.slice(0, 12).map(([l, [a, b]]) => `${l.id} ${vi(a > 1 / b ? a : 1 / b, 1)}× ${a > 1 / b ? 'dọc' : 'ngang'}`).join(', ') || 'không có'}.`, far1]); }
+  const jobs = new Map(); layers.forEach(l => jobs.set(l.job, (jobs.get(l.job) || 0) + 1)); const dup = [...jobs].filter(x => x[1] > 1), slots = layers.filter(l => l.family !== 'solid' && ['main', 'erode', 'mask', 'warp'].some(s => !(l.tex || {})[s])); out.push(['Bảng lớp đầy đủ', !dup.length && !slots.length, `Việc trùng nhau: ${dup.length}. Lớp thiếu ô texture: ${name(slots)}. Có đủ lóe, thân, tàn dư: ${Object.keys(HUE).every(h => layers.some(l => l.phase === h)) ? 'có' : 'thiếu'}.`, []]);
+  $('rules').innerHTML = '<tr><th>Luật</th><th>Kết quả</th><th>Số đo</th></tr>' + out.map(([a, ok, b, q]) => `<tr><td>${a}</td><td class="${ok ? 'good' : 'warn'}">${ok ? (q.length ? 'Đạt, có ngoại lệ' : 'Đạt') : 'Chưa đạt'}</td><td>${esc(b)}${q.filter(l => l.note).map(l => `<br><span class="muted">${l.id}: ${esc(l.note)}</span>`).join('')}</td></tr>`).join(''); return out.map(([rule, ok, text, q]) => ({ rule, ok, text, exceptions: q.map(l => l.id) }));
+}
+function measure() {
+  const W = 480, H = 270, N = W * H, base = {}, res = []; lab.resize(W, H); const grab = (time, o) => { lab.draw(time, Object.assign({ cam: game(), bg: 'stage' }, o)); return pixels(W, H); };
+  for (const L of layers) { const [a, b] = lab.span(L); let best = 0, when = a; for (const q of [.03, .15, .35, .6, .85]) { const x = a + (Math.min(b, T1) - a) * q, k = x.toFixed(3), A = base[k] || (base[k] = grab(x)), B = grab(x, { show: i => i !== L.id }); let n = 0; for (let i = 0; i < N * 4; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 24) n++; if (n > best) { best = n; when = x; } }
+    if (best < 12 && L.tier === 'tối') for (const q of [.15, .35, .6]) { const x = a + (Math.min(b, T1) - a) * q, o = { bg: 'light' }, A = grab(x, o), B = grab(x, { ...o, show: i => i !== L.id }); let n = 0; for (let i = 0; i < N * 4; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 24) n++; if (n > best) { best = n; when = x; } } // lớp tối: nền sáng mới thấy việc của nó
+    res.push({ id: L.id, share: best / N * 100, px: best, at: when }); }
+  const white = [], hot = [], empty = grab(T0, { show: () => false, bg: 'dark', person: false }); for (let f = 0; f <= 20; f++) { const A = grab(f / FPS + .003, { bg: 'dark', person: false }); let w = 0, m = 0; for (let i = 0; i < N * 4; i += 4) { const y = .2126 * A[i] + .7152 * A[i + 1] + .0722 * A[i + 2]; if (y > 240) w++; if (y > 150) m++; } white.push(w); hot.push(m); }
+  $('ablate').innerHTML = '<tr><th>Lớp</th><th>Đổi nhiều nhất</th><th>Lúc</th><th>Kết luận</th></tr>' + res.map(r => `<tr><td>${r.id} ${esc(by[r.id].name)}</td><td>${vi(r.share, r.share < 1 ? 2 : 1)}% (${r.px} px trên 480×270)</td><td>${vi(r.at)} s</td><td class="${r.px >= 12 ? 'good' : 'warn'}">${r.px >= 12 ? 'Thấy khác' : 'Gần như không thấy'}</td></tr>`).join('');
+  /* khối gồm nhiều cụm sprite: xoay quanh điểm chạm có còn đủ khối không, và diện tích theo từng khung */
+  const mass = layers.filter(L => L.sort && L.orient === 'billboard' && L.blend === 'alpha').map(L => L.id); let body = null;
+  if (mass.length) {
+    const turn = d => { const g = game(), a = d * Math.PI / 180, r = p => [p[0] * Math.cos(a) + p[2] * Math.sin(a), p[1], p[2] * Math.cos(a) - p[0] * Math.sin(a)]; return { ...g, pos: r(g.pos), target: r(g.target) }; };
+    const area = (time, cam, E) => { const A = grab(time, { cam, bg: 'light', lit: false, person: false, show: i => mass.includes(i) }); let n = 0; for (let i = 0; i < N * 4; i += 4) if (Math.abs(A[i] - E[i]) + Math.abs(A[i + 1] - E[i + 1]) + Math.abs(A[i + 2] - E[i + 2]) > 24) n++; return n; };
+    const none = cam => grab(T0, { cam, bg: 'light', person: false, show: () => false }), g = turn(0), E0 = none(g), grow = []; for (let f = 0; f <= 24; f++) grow.push(area(f / FPS + .003, g, E0));
+    let low = 9, yaw = 0; for (const d of [45, 90, 135, 180, 270]) { const cam = turn(d), E = none(cam); for (const f of [3, 8, 18]) if (grow[f] > 60) { const q = area(f / FPS + .003, cam, E) / grow[f]; if (q < low) { low = q; yaw = d; } } }
+    /* liền mạch: 60 khung mỗi giây, bao nhiêu phần khối đổi hẳn chỉ trong một nhịp sau cú bung; và khói mất bao lâu để tan */
+    const DT = 1 / 60, one = x => grab(x, { cam: g, bg: 'light', lit: false, person: false, show: i => mass.includes(i) }), off = (A, B, lim) => { let n = 0; for (let i = 0; i < N * 4; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > lim) n++; return n; };
+    const big = Math.max(...grow), pop = { v: 0, t: 0 }; let was = one(6 * DT + .0005); for (let k = 7; k <= 54; k++) { const now = one(k * DT + .0005), q = off(now, was, 60) / big; if (q > pop.v) { pop.v = q; pop.t = k * DT; } was = now; }
+    const tail = []; for (let x = .3; x <= T1; x += .05) { const A = one(x); let q = 0; for (let i = 0; i < N * 4; i += 4) { const d = Math.abs(A[i] - E0[i]) + Math.abs(A[i + 1] - E0[i + 1]) + Math.abs(A[i + 2] - E0[i + 2]); if (d > 12) q += d; } tail.push([x, q]); } const top = Math.max(...tail.map(q => q[1])), peak = tail.findIndex(q => q[1] === top), a = tail.slice(peak).find(q => q[1] < top * .9), b = tail.slice(peak).find(q => q[1] < top * .1);
+    body = { low, yaw, grow, pop, tail, fade: a ? (b ? b[0] : T1) - a[0] : 0 };
+  }
+  return { ablate: res, white, hot, body };
+}
+function review(m) {
+  const peakBy = { hit: 2, explosion: 2, slam: 2, muzzle: 1, slash: 3, dash: 3 }[SIT], pk = m.white.indexOf(Math.max(...m.white)), dies = ['hit', 'muzzle', 'slash'].includes(SIT) || (STYLED && ['explosion', 'slam'].includes(SIT)), blast = !SIT || SIT === 'explosion', round = blast || ['slam', 'dust', 'zone', 'aura', 'shield', 'ambient'].includes(SIT), slow = blast || ['slam', 'dust', 'zone', 'ambient'].includes(SIT), auto = [peakBy != null && ['Khoảnh khắc trắng nhất', pk <= peakBy, `Khung ${pk} có nhiều điểm gần trắng nhất (${m.white[pk]} px trên 480×270), hạn là khung ${peakBy}.`], dies && ['Khung 18 chỉ còn tàn dư tối', m.hot[18] <= Math.max(m.hot[pk], Math.max(...m.hot)) * .05, `Điểm sáng còn ${vi(m.hot[18] / Math.max(1, m.hot[pk]) * 100, 1)}% so với khung sáng nhất.`], ['Lớp nào tắt cũng thấy khác', m.ablate.every(r => r.px >= 12), `${m.ablate.filter(r => r.px >= 12).length}/${m.ablate.length} lớp.`]].filter(Boolean);
+  if (m.body) { const g = m.body.grow, top = Math.max(...g.slice(0, 11), 1), hold = Math.min(...g.slice(8)) / Math.max(1, g[8]); if (round) auto.push(['Xoay camera vẫn đủ khối', m.body.low >= .75, `Góc gầy nhất là ${m.body.yaw}°, còn ${vi(m.body.low * 100, 0)}% diện tích so với góc chính.`]); if (blast) auto.push(['Khối bung trong 3 khung', g[3] >= top * .6, `Khung 3 đạt ${vi(g[3] / top * 100, 0)}% diện tích lớn nhất của khung 0–10.`], ['Khối không xẹp khi lửa tắt', hold >= .8, `Từ khung 8 tới 24, lúc nhỏ nhất còn ${vi(hold * 100, 0)}% so với khung 8.`]);
+    if (slow) auto.push(['Khối đổi dáng liền mạch', m.body.pop.v <= .2, `Từ 0,1 tới 0,9 s ở 60 khung mỗi giây, nhịp đổi mạnh nhất là ${vi(m.body.pop.v * 100, 0)}% khối, lúc ${vi(m.body.pop.t)} s. Trên 20% là thấy giật hình.`]); if (blast) auto.push(['Khói tan chậm', m.body.fade >= .95, `Từ lúc còn 90% tới lúc còn 10% lượng khói mất ${vi(m.body.fade, 2)} s.`]); }
+  for (const q of m.turns || []) auto.push([`Component ${q.id} khi xoay`, q.ok, q.text]);
+  const hard = layers.filter(L => L.blend !== 'opaque' && L.phase !== 'lóe' && !(S.loop && V.span(L)[0] <= T0 + .02 && V.span(L)[1] >= T1 - .02)).map(L => { const C = V.curves, K = (c, u) => c == null ? 1 : C.at(c, u), top = c => { let m = 1e-6; for (let i = 0; i <= 40; i++) m = Math.max(m, K(c, i / 40)); return m; }, sz = u => ['sizeCurve', 'lenCurve', 'widCurve'].reduce((k, n) => k * (L[n] == null ? 1 : (K(L[n], u) / top(L[n])) ** (n === 'sizeCurve' ? 2 : 1)), 1), al = u => Math.min(1, K(L.alpha, u) * K(L.alphaCurve, u) / Math.min(1, top(L.alpha) * top(L.alphaCurve))) * Math.max(0, Math.min(1, K(L.dpx, u))), g = (S.groups || []).find(q => q.id === L.group), born = V.span(L)[0] - (g ? g.at : 0); return { L, in: born > .012 ? sz(0) * al(0) : 0, out: L.mesh === 'ribbon' ? 0 : sz(1) * al(1) }; }).filter(q => q.in > .3 && !(q.L.motion || []).some(m => ['pop', 'stab', 'shatter', 'burst', 'ballistic', 'trail', 'fill'].includes(m)) || q.out > .3 && !q.L.note);
+  auto.push(['Lớp vào ra không bật đột ngột', !hard.length, hard.length ? 'Còn hiện rõ ngay nhịp đầu hoặc nhịp cuối: ' + hard.map(q => `${q.L.id} (vào ${vi(q.in * 100, 0)}%, ra ${vi(q.out * 100, 0)}%)`).join(', ') + '.' : 'Lớp sinh sau khung chạm lớn dần từ dưới 30% (trừ motion bật nguyên như pop, burst, stab), và lúc chết còn dưới 30% hoặc có ghi chú vì sao cắt.']);
+  $('review').innerHTML = '<tr><th>Mục soát</th><th>Kết quả</th><th>Căn cứ</th></tr>' + auto.map(r => `<tr><td>${r[0]}</td><td class="${r[1] ? 'good' : 'warn'}">${r[1] ? 'Đạt' : 'Chưa đạt'}</td><td>${esc(r[2])} <span class="muted">Trang tự đo.</span></td></tr>`).join('') + (S.review || []).map(r => `<tr><td>${esc(r.line)}</td><td class="${r.ok ? 'good' : 'warn'}">${r.ok ? 'Đạt' : r.ok === null ? 'Khác luật, theo ref' : 'Chưa đạt'}</td><td>${esc(r.why)} <span class="muted">Xem bằng mắt.</span></td></tr>`).join(''); return auto.map(([line, ok, text]) => ({ line, ok, text }));
+}
+function marks() { [...$('bgs').children].forEach(b => b.classList.toggle('on', b.dataset.bg ? b.dataset.bg === bg : b.id === 'shake' ? shake : grey)); [...$('speeds').children].forEach(b => b.classList.toggle('on', +b.dataset.v === speed)); }
+function drag(el, f, start, end) { el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); start && start(e); f(e, 0, 0); let x = e.clientX, y = e.clientY; const mv = q => { f(q, q.clientX - x, q.clientY - y); x = q.clientX; y = q.clientY; }, up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); end && end(); }; el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }); }
+window.ready = (async () => {
+  V = await VFX.create($('view'), P); const k = layers.map(l => kind(l)[0]), c = x => k.filter(y => y === x).length;
+  $('title').textContent = S.title; $('ruleHead').textContent = SIX ? 'Sáu luật stylized, đo trên số của từng lớp' : 'Luật chung, đo trên số của từng lớp'; $('total').textContent = `${layers.length} lớp: ${c('2D')} lớp 2D quay về camera, ${c('đất')} lớp phẳng nằm trên sàn, ${c('3D')} lớp mesh khối. Dài ${vi(T1 - T0, 1)} s.`;
+  $('cams').innerHTML = Object.entries(S.cameras).map(([i, q]) => `<button data-id="${i}">${esc(q.name || i)}</button>`).join(''); $('cams').onclick = e => { const i = e.target.dataset.id; if (i) { if (refI >= 0) leaveRef(); setCam(i); ui(); } };
+  $('bgs').innerHTML = [P.plate ? ['stage', 'Sân'] : null, ['dark', 'Nền tối'], ['light', 'Nền sáng']].filter(Boolean).map(b => `<button data-bg="${b[0]}">${b[1]}</button>`).join('') + '<button id="grey">Ảnh xám</button>' + (S.shake ? '<button id="shake" title="Rung camera lúc nổ, chỉ khi đang phát">Rung</button>' : ''); if (!P.plate) bg = 'dark'; $('bgs').onclick = e => { if (e.target.dataset.bg) bg = e.target.dataset.bg; else if (e.target.id === 'grey') grey = !grey; else if (e.target.id === 'shake') shake = !shake; marks(); };
+  $('compBar').hidden = !COMPS.length; $('comps').innerHTML = '<button data-c="" class="on">Cả effect</button>' + COMPS.map(c => `<button data-c="${esc(c.id)}" title="Xem riêng, camera quay quanh tâm của nó">${esc(c.name)}</button>`).join(''); $('comps').onclick = e => { const b = e.target.closest('button'); if (b) setComp(b.dataset.c); };
+  const dt = S.details || [], MK = { painted: 'Texture xám vẽ nét', ramp: 'Texture xám, màu đổi theo tuổi', noise: 'Nhiễu ghép liền', shader: 'Chỉ shader', mesh: 'Chỉ mesh hoặc đường 3D' };
+  $('detailBox').hidden = !dt.length; $('detailNote').textContent = dt.filter(d => (d.layers || []).length).length + ' chi tiết có lớp dựng, ' + dt.filter(d => !(d.layers || []).length).length + ' chi tiết bỏ có lý do.';
+  $('details').innerHTML = '<tr><th>Component</th><th>Chi tiết trong ref</th><th>Nét vẽ</th><th>Làm bằng</th><th>Lớp</th></tr>' + dt.map(d => `<tr><td>${esc((compOf(d.comp) || { name: d.comp }).name)}</td><td>${esc(d.what)}</td><td>${esc(d.style || '')}</td><td>${esc(MK[d.make] || '')}</td><td>${(d.layers || []).length ? esc(d.layers.join(', ')) : 'Bỏ. ' + esc(d.why)}</td></tr>`).join('');
+  const ch = S.changes || []; $('changeBox').hidden = !ch.length; $('changes').innerHTML = '<tr><th>Component</th><th>Trong ref</th><th>Bản dựng</th><th>Vì sao</th></tr>' + ch.map(c => `<tr><td>${esc((compOf(c.comp) || { name: c.comp }).name)}</td><td>${esc(c.ref)}</td><td>${esc(c.now)}</td><td>${esc(c.why)}</td></tr>`).join('');
+  $('speeds').innerHTML = [[1, '1×'], [.5, '½×'], [.25, '¼×'], [.1, '⅒×']].map(s => `<button data-v="${s[0]}" title="Tốc độ phát">${s[1]}</button>`).join(''); $('speeds').onclick = e => { if (e.target.dataset.v) { speed = +e.target.dataset.v; marks(); } };
+  $('refs').innerHTML = S.refs.map((r, i) => `<button data-i="${i}" title="Dừng ở ${vi(r.t)} s và kéo thanh trắng để so">Ảnh ${i + 1}</button>`).join(''); $('refs').onclick = e => { const i = e.target.dataset.i; if (i != null) { if (+i === refI) { leaveRef(); ui(); } else goRef(+i); } };
+  $('scrub').insertAdjacentHTML('beforeend', `<em style="left:${at(0)}%">chạm</em>`); drag($('scrub'), e => { const b = $('scrub').getBoundingClientRect(); playing = false; seek(T0 + (e.clientX - b.left) / b.width * (T1 - T0)); });
+  drag($('stage'), (e, dx, dy) => { if (!dx && !dy) return; if (camId || refI >= 0) free(); orbit.yaw -= dx * .006; orbit.pitch = M.clamp(orbit.pitch + dy * .005, .01, 1.55); cam = null; ui(); }, () => $('stage').classList.add('drag'), () => $('stage').classList.remove('drag')); drag($('wipe'), e => { const b = $('stage').getBoundingClientRect(); setWipe((e.clientX - b.left) / b.width); });
+  $('stage').addEventListener('wheel', e => { e.preventDefault(); if (camId || refI >= 0) free(); orbit.dist = M.clamp(orbit.dist * Math.exp(e.deltaY * .001), 1.2, 30); cam = null; ui(); }, { passive: false });
+  $('play').onclick = () => pause(!playing); const step = d => { playing = false; seek((Math.round(t * FPS - .1) + d) / FPS + .003); }; $('back').onclick = () => step(-1); $('next').onclick = () => step(1);
+  addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === ' ') { if (e.target.tagName === 'BUTTON') e.target.blur(); e.preventDefault(); pause(!playing); } else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Enter' && e.target.classList.contains('item')) pick(e.target.dataset.id); });
+  $('all').onclick = () => { hidden.clear(); solo = null; list(); ui(); };
+  $('list').onclick = e => { const i = e.target.closest('.item'); if (!i) return; const id = i.dataset.id; if (e.target.dataset.eye != null) { solo = null; hidden.has(id) ? hidden.delete(id) : hidden.add(id); list(); ui(); } else if (e.target.dataset.solo != null) { solo = solo === id ? null : id; if (solo) { const [a, b] = V.span(by[id]); if (refI < 0 && (t < a || t > b)) t = a + Math.min(.1, (b - a) * .3); } list(); ui(); } else pick(id); };
+  lanes(); $('lanes').addEventListener('click', e => { const r = e.target.closest('.row[data-id]'); if (r && !e.target.closest('.track')) pick(r.dataset.id); }); drag($('lanes'), e => { const r = e.target.closest && e.target.closest('.row'), k = document.querySelector('#lanes .track').getBoundingClientRect(); if (e.clientX < k.left) { if (e.type === 'pointerdown' && r && r.dataset.id) pick(r.dataset.id); return; } playing = false; seek(T0 + (e.clientX - k.left) / k.width * (T1 - T0)); });
+  $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })); a.download = 'effect.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  const B = S.brief || {}, LB = { role: 'Vai', contact_s: 'Thời điểm chạm (s)', visible_s: 'Thời gian nhìn thấy (s)', radius_m: 'Bán kính (m)', direction: 'Hướng', hue: 'Họ màu' }; $('brief').innerHTML = '<tr><th>Mục</th><th>Giá trị</th><th>Nguồn</th></tr>' + Object.entries(LB).map(([i, n]) => `<tr><td>${n}</td><td>${esc(B[i] == null ? 'chưa có' : typeof B[i] === 'number' ? String(B[i]).replace('.', ',') : B[i])}</td><td class="muted">${esc((B.sources || {})[i] || '')}</td></tr>`).join('');
+  $('notes').innerHTML = (S.notes || []).map(n => `<tr><td>${esc(n)}</td></tr>`).join(''); $('noteBox').hidden = !(S.notes || []).length; if (P.recipe) $('recipe').src = P.recipe; else $('recBox').hidden = true;
+  setCam(camId); marks(); list(); detail(); ui(); requestAnimationFrame(n => { last = n; frame(n); });
+  const report = { rules: rules() }; window.REPORT = report; await new Promise(r => setTimeout(r, 60));
+  lab = await VFX.create($lab, P); pairs(); await new Promise(r => setTimeout(r)); film(); await new Promise(r => setTimeout(r)); Object.assign(report, measure()); report.turns = turns(); turnTable(report.turns); report.review = review(report); report.done = true; return true;
+})().catch(e => { window.err = String(e.stack || e); $('tag').textContent = 'Không dựng được: ' + e.message; });
+</script></body></html>

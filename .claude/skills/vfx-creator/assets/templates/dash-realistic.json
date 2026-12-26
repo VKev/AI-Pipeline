@@ -1,0 +1,360 @@
+{
+ "title": "Lướt",
+ "situation": "dash",
+ "style": "realistic",
+ "fps": 30,
+ "duration": [-0.05, 0.8],
+ "film": [0, 1, 2, 3, 5, 8, 12, 17],
+ "crop": [0.2, 0.08, 0.8, 0.92],
+ "bloom": 0.035,
+ "brief": {
+  "role": "dash",
+  "contact_s": 0,
+  "visible_s": 0.65,
+  "radius_m": 1.8,
+  "direction": "lướt sang +x trong 0,15 giây",
+  "hue": "trắng lạnh, bụi xám",
+  "sources": {
+   "contact_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "visible_s": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "radius_m": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "direction": "mẫu trung tính của skill, thay bằng số của gameplay",
+   "hue": "mẫu trung tính của skill, thay bằng số của gameplay"
+  }
+ },
+ "groups": [
+  {
+   "id": "main",
+   "name": "Lướt",
+   "at": 0
+  }
+ ],
+ "cameras": {
+  "game": {
+   "name": "Camera game",
+   "pos": [0, 3.136, 7.19],
+   "target": [0, 0.8, 0],
+   "vfov": 36
+  },
+  "side": {
+   "name": "Góc 3/4",
+   "pos": [5.443, 3.068, 4.687],
+   "target": [0, 0.8, 0],
+   "vfov": 36
+  },
+  "top": {
+   "name": "Từ trên",
+   "pos": [0.01, 8.511, 0.907],
+   "target": [0, 0.32000000000000006, 0],
+   "vfov": 36
+  }
+ },
+ "refs": [],
+ "notes": [],
+ "layers": [
+  {
+   "id": "V01",
+   "name": "Vệt gió",
+   "job": "Nối điểm đi với điểm đến, đọc ra hướng",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 1,
+   "family": "trail",
+   "mesh": "ribbon",
+   "orient": "billboard",
+   "blend": "add",
+   "tex": {
+    "main": "real-fbm",
+    "erode": "white",
+    "mask": "mask-10",
+    "warp": "white"
+   },
+   "life": 0.24,
+   "hdr": [1, 1, 1],
+   "motion": [
+    "trail",
+    "fade"
+   ],
+   "enter": "kéo theo người trong 4 khung",
+   "leave": "thu đuôi về đầu và mờ",
+   "emit": {
+    "points": [
+     {
+      "at": [-1.5, 0.35, 0.1],
+      "to": [1.225, 0.35, 0.1],
+      "size": 0.05,
+      "wid": 0.05,
+      "delay": 0.02
+     },
+     {
+      "at": [-1.5, 0.72, -0.1],
+      "to": [1.41, 0.72, -0.1],
+      "size": 0.09,
+      "wid": 0.09,
+      "delay": 0
+     },
+     {
+      "at": [-1.5, 1.05, 0.12],
+      "to": [1.425, 1.05, 0.12],
+      "size": 0.12,
+      "wid": 0.12,
+      "delay": 0.01
+     },
+     {
+      "at": [-1.5, 1.38, -0.05],
+      "to": [1.26, 1.38, -0.05],
+      "size": 0.07,
+      "wid": 0.07,
+      "delay": 0
+     },
+     {
+      "at": [-1.5, 1.62, 0.08],
+      "to": [1.14, 1.62, 0.08],
+      "size": 0.04,
+      "wid": 0.04,
+      "delay": 0.03
+     }
+    ]
+   },
+   "move": {
+    "type": "burst",
+    "speed": [[0, 1], [0.6, 0.9], [0.7, 0], [1, 0]]
+   },
+   "trail": 0.12,
+   "widCurve": "ribbon-width",
+   "alphaCurve": [[0, 1], [0.6, 0.8], [1, 0]],
+   "params": {
+    "mainUV": [2, 1, 0, 0],
+    "dark": [0.5, 0.6, 0.8],
+    "core": [1.6, 1.9, 2.4],
+    "erosion": [0.3, 1, 1, 0],
+    "soft": 0
+   },
+   "note": "Vệt đi đều rồi dừng cùng người, không hãm như mảnh văng."
+  },
+  {
+   "id": "V02",
+   "name": "Bụi đạp",
+   "job": "Cú đạp ở điểm xuất phát, chỗ nặng nhất",
+   "phase": "tàn dư",
+   "tier": "tối",
+   "group": "main",
+   "order": 2,
+   "family": "gradient",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-dust",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.4, 0.62],
+   "hdr": [1, 1, 1],
+   "motion": [
+    "billow",
+    "burst",
+    "fade"
+   ],
+   "enter": "nở nhanh từ cụm nhỏ",
+   "leave": "loãng dần và mờ",
+   "rot": [-22, 22],
+   "frame": {
+    "grid": [6, 6],
+    "frames": 36,
+    "curve": [[0, 0.02], [0.18, 0.28], [1, 1]],
+    "blend": true
+   },
+   "sizeCurve": [[0, 0.4], [0.15, 0.82], [1, 1.25]],
+   "alpha": 0.75,
+   "alphaCurve": [[0, 0.2], [0.08, 1], [0.55, 0.8], [1, 0]],
+   "params": {
+    "ramp": {
+     "pos": [0, 0.5, 1],
+     "hot": [
+      [
+       0,
+       [[0.07, 0.062, 0.055], [0.25150000000000006, 0.23140000000000002, 0.20625000000000002], [0.4, 0.37, 0.33]]
+      ],
+      [
+       1,
+       [[0.06300000000000001, 0.0558, 0.0495], [0.25150000000000006, 0.23140000000000002, 0.20625000000000002], [0.4, 0.37, 0.33]]
+      ]
+     ]
+    },
+    "fade": 1,
+    "soft": 2
+   },
+   "count": 6,
+   "size": [0.5, 0.85],
+   "emit": {
+    "at": [-1.45, 0.12, 0],
+    "pitch": [5, 40],
+    "r": [0, 0.15]
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.3, 0.8],
+    "speed": "burst-speed",
+    "rise": 0.12,
+    "dir": [-1, 0.35, 0],
+    "spread": 34
+   },
+   "delay": 0,
+   "stagger": 0.02,
+   "sort": true,
+   "mirror": true
+  },
+  {
+   "id": "V03",
+   "name": "Bụi dọc đường",
+   "job": "Chân lướt qua, nhạt dần về phía trước",
+   "phase": "tàn dư",
+   "tier": "tối",
+   "group": "main",
+   "order": 3,
+   "family": "gradient",
+   "mesh": "quad",
+   "orient": "billboard",
+   "blend": "alpha",
+   "tex": {
+    "main": "real-dust",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.3, 0.45],
+   "hdr": [1, 1, 1],
+   "motion": [
+    "billow",
+    "burst",
+    "fade"
+   ],
+   "enter": "nở nhanh từ cụm nhỏ",
+   "leave": "loãng dần và mờ",
+   "rot": [-22, 22],
+   "frame": {
+    "grid": [6, 6],
+    "frames": 36,
+    "curve": [[0, 0.02], [0.18, 0.28], [1, 1]],
+    "blend": true
+   },
+   "sizeCurve": [[0, 0.4], [0.15, 0.82], [1, 1.25]],
+   "alpha": 0.5,
+   "alphaCurve": [[0, 0.2], [0.08, 1], [0.55, 0.8], [1, 0]],
+   "params": {
+    "ramp": {
+     "pos": [0, 0.5, 1],
+     "hot": [
+      [
+       0,
+       [[0.07, 0.062, 0.055], [0.25150000000000006, 0.23140000000000002, 0.20625000000000002], [0.4, 0.37, 0.33]]
+      ],
+      [
+       1,
+       [[0.06300000000000001, 0.0558, 0.0495], [0.25150000000000006, 0.23140000000000002, 0.20625000000000002], [0.4, 0.37, 0.33]]
+      ]
+     ]
+    },
+    "fade": 1,
+    "soft": 2
+   },
+   "size": [0.4, 0.5],
+   "emit": {
+    "points": [
+     {
+      "at": [-0.9, 0.08, -0.06],
+      "to": [-1.15, 0.2, -0.1],
+      "size": 0.5,
+      "delay": 0.03
+     },
+     {
+      "at": [-0.4, 0.08, 0.0],
+      "to": [-0.6499999999999999, 0.2, 0.0],
+      "size": 0.45,
+      "delay": 0.058
+     },
+     {
+      "at": [0.09999999999999998, 0.08, 0.06],
+      "to": [-0.1499999999999999, 0.2, 0.1],
+      "size": 0.4,
+      "delay": 0.086
+     },
+     {
+      "at": [0.6, 0.08, -0.06],
+      "to": [0.3500000000000001, 0.2, -0.1],
+      "size": 0.35,
+      "delay": 0.114
+     },
+     {
+      "at": [1.1, 0.08, 0.0],
+      "to": [0.8500000000000001, 0.2, 0.0],
+      "size": 0.3,
+      "delay": 0.142
+     }
+    ]
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.3, 0.9],
+    "speed": "burst-speed",
+    "rise": 0.08
+   },
+   "delay": 0.04,
+   "stagger": 0,
+   "sort": true,
+   "mirror": true,
+   "note": "Bụi sáng màu nằm lại dọc đường, chấp nhận còn thấy ở khung 18."
+  },
+  {
+   "id": "V04",
+   "name": "Vụn cuốn theo",
+   "job": "Mảnh bị cuốn theo",
+   "phase": "thân",
+   "tier": "thân",
+   "group": "main",
+   "order": 4,
+   "family": "simple",
+   "mesh": "quad",
+   "orient": "velocity",
+   "blend": "add",
+   "tex": {
+    "main": "real-spark",
+    "erode": "white",
+    "mask": "white",
+    "warp": "white"
+   },
+   "life": [0.14, 0.26],
+   "hdr": [3, 3.4, 4],
+   "motion": [
+    "burst",
+    "shrink",
+    "cool"
+   ],
+   "enter": "phóng ra từ điểm chạm",
+   "leave": "thắt bề ngang và nguội",
+   "count": 8,
+   "size": [0.12, 0.3],
+   "aspect": [0.075, 1],
+   "emit": {
+    "at": [-1.3, 0.6, 0],
+    "pitch": [0, 0],
+    "r": 0
+   },
+   "move": {
+    "type": "burst",
+    "dist": [0.5, 1.2],
+    "speed": "burst-speed",
+    "dir": [1, 0.1, 0],
+    "spread": 14
+   },
+   "delay": 0,
+   "stagger": 0.02,
+   "widCurve": [[0, 1], [0.6, 0.7], [1, 0.08]],
+   "lenCurve": [[0, 0.4], [0.15, 1], [1, 0.35]],
+   "hdrCurve": "cool-down@p75"
+  }
+ ]
+}
