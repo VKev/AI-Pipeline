@@ -19,6 +19,7 @@ PIECES = ('root', 'body', 'kink', 'branch', 'tip', 'halo')
 MASSES = {
     'plume':   ('one wisp of smoke, steam or cold air with its own silhouette', dict(root='where it leaves its source, thick or thin', body='width along the way, where it swells', twist='S bends, curls, folds', holes='gaps and tears inside', tip='forked, torn, dissolving', films='how many translucent films overlap, which one is crisp', grain='dust, flakes or sparks inside')),
     'haze':    ('formless veil of air or light around something', dict(extent='from where to where', density='where it is thickest', edge='how it ends', grain='anything floating in it')),
+    'spray':   ('water, foam, mud, blood or lava torn off a body: every piece has its own ragged outline and tears further while it flies', dict(root='which edge it leaves, at which moment, still joined or already free', sheet='the solid patch: where it is, how large a share of the piece', film='see-through skin between the ribs, or none', strands='thinnest and usual strand in SOURCE pixels (life.py scale), which way they run', holes='number and shape, along the flight or across', necks='where it is about to snap', tip='leading end: needle, claw, blunt', bits='crumbs around it: number, distance, size')),
     'swirl':   ('a turning shape with countable arms', dict(arms='how many large arms, how many thin followers', pitch='how far one arm turns, which way', body='width from outside to centre', centre='what the arms run into', tip='outer end', gaps='empty space between arms')),
     'shell':   ('a coat on a body: ice, stone, armour, slime', dict(outline='silhouette against the body', cells='number, size, shape of the panes', rim='line between panes: thickness, colours, order from outside in', joint='what happens where three panes meet', window='inside of a pane: clear, frosted from one side, dust', thick='where it is thick, lips, shelves, overhangs', bare='share of the body that stays visible, from top to bottom')),
     'crystal': ('a solid block with faces', dict(outline='silhouette, straight and broken edges', facets='how many faces, light and dark side', edge='bright edges and their width', root='what it grows from, how it is joined', tip='pointed, cut, split')),
@@ -28,7 +29,8 @@ MASSES = {
     'prop':    ('an object the effect hangs on: staff head, hand, weapon tip, crystal holder', dict(outline='silhouette', hold='how it holds or touches the effect', glow='light it receives or gives')),
 }
 STROKE = re.compile(r'sét|điện|tia|gai|thớ|sợi|vệt|dải|lụa|kim|thoi|lưỡi|móc|spark|streak|bolt|lightning|\barc|\bray|thorn|needle|strand|ribbon|filament', re.I)
-MASS = re.compile(r'khói|hơi|sương|mù|bụi|tuyết|băng|tinh thể|vỏ|đá|tấm|sàn|nhũ|trụ|mây|smoke|mist|fog|cloud|ice|frost|crystal|shell|dust|plate|steam', re.I)
+MASS = re.compile(r'bọt|nước văng|nước tóe|foam|splash|spray|splat|khói|hơi|sương|mù|bụi|tuyết|băng|tinh thể|vỏ|đá|tấm|sàn|nhũ|trụ|mây|smoke|mist|fog|cloud|ice|frost|crystal|shell|dust|plate|steam', re.I)
+SPRAY = re.compile(r'bọt|văng|tóe|foam|splash|spray|splat', re.I)
 none = lambda v: str(v).strip().lower() in ('none', 'không có', 'không')
 
 
@@ -88,7 +90,18 @@ def doubts(data, size):
         if q and max(area(t), 0) > 400: same.setdefault(q, []).append(t['id'])
     for q, k in same.items():
         if len(k) > 3: out.append(('copy', k[0], f'{len(k)} tracks share one copied look: "{q[:60]}". Say what differs, or give them one family with count and rhythm'))
+    names = {t['id']: t for t in data['tracks']}
     for f in by.values():
+        wet = [i for i in f['ids'] if SPRAY.search(names[i]['type'] + ' ' + names[i]['name'])]
+        if f['kind'] in KINDS and f['kind'] != 'silk' and len(wet) > max(3, len(f['ids']) / 2): out.append(('kind', f['id'], f"{f['name']}: {len(wet)} pieces of thrown water or foam filed as {f['kind']}. A {f['kind']} keeps one outline all its life, foam tears: use spray, or later steps will build sparks"))
+        if f['kind'] == 'spray':
+            large = sorted((i for i in f['ids'] if area(names[i]) > .002 * W * H), key=lambda i: -area(names[i]))[:16]
+            lack = [i for i in large if not str(names[i].get('look', '')).strip()]
+            if lack: out.append(('shape', f['id'], f"{f['name']}: large pieces without a look of their own: {', '.join(lack)}"))
+            if len(data['files']) > 7 and not any(sum(bool(b) for b in names[i]['boxes']) > 1 for i in f['ids']): out.append(('life', f['id'], f"{f['name']}: no piece keeps its id over two pictures. Follow the same piece from picture to picture, otherwise nobody can read how it tears"))
+        if f['kind'] in ('spray', 'dust', 'spindle') and len(data['files']) > 7:
+            dead = [i for i in f['ids'] if len(q := [b for b in names[i]['boxes'] if b]) >= .8 * len(data['files']) and max(abs(b[0] + b[2] / 2 - q[0][0] - q[0][2] / 2) + abs(b[1] + b[3] / 2 - q[0][1] - q[0][3] / 2) for b in q) < 2]
+            if dead: out.append(('still', f['id'], f"{f['name']}: {', '.join(dead[:8])} stand on the same pixels in nearly every picture. That is scenery (flowers, pebbles), not effect"))
         if f['kind'] in ('plume', 'shell', 'plate', 'swirl') and len(f['ids']) > 1:
             looks = {' '.join(str(t.get('look', '')).lower().split()) for t in data['tracks'] if t['id'] in f['ids']} - {''}
             if len(looks) < len(f['ids']): out.append(('shape', f['id'], f"{f['name']}: {len(f['ids'])} shapes but only {len(looks)} different looks. The eye tells them apart by silhouette, so write one look each"))

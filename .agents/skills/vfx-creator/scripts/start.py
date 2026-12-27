@@ -1,6 +1,6 @@
 """Nối vfx-creator với trang HTML chung: lấy quyết định của các bước trước ra, đưa bản dựng vào.
 
-  python page.py start   INPUT_DIR effect.json     nháp effect.json từ các bước Motion, Part, 3D, Texture, Animation
+  python page.py start   INPUT_DIR effect.json     nháp effect.json từ các bước Motion, Part, 3D, Texture, Animation, Màn hình
   python page.py brief   INPUT_DIR [GOM | GOM-01]  in lại các quyết định của một nhóm hoặc một part, để đọc khi vẽ
   python page.py publish effect.json INPUT_DIR     ghi bản dựng vào bước Shader, Nhịp, Ghép lớp của trang chung
 
@@ -25,7 +25,8 @@ dot = lambda a, b: sum(x * y for x, y in zip(a, b))
 cross = lambda a, b: [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 size = lambda a: math.sqrt(dot(a, a))
 unit = lambda a: mul(a, 1 / (size(a) or 1))
-NOISE = {"cloud": "real-fbm", "cell": "real-worley", "vein": "real-caustic", "streak": "real-flow", "bubble": "real-worley", "blob": "real-fbm", "pixel": "noise-01", "zigzag": "noise-01"}
+NOISE = {"cloud": "real-fbm", "cell": "real-worley", "vein": "real-caustic", "streak": "real-flow", "bubble": "real-worley", "blob": "real-fbm", "pixel": "noise-01", "zigzag": "noise-01",
+         **{k: f"nz-{k}" for k in ("ink", "fire", "ridge", "bands", "shard", "crack", "wisp")}}    # nz-*: noise.py vẽ vào tex/ khi có part dùng
 MOVE = {"converge": "converge", "burst": "burst", "recoil": "burst", "splash": "burst", "debris": "ballistic", "fall": "ballistic", "rise": "rise", "ring": "expand", "along": "scroll", "orbit": "swirl", "drift": "drift"}
 WRAP = {"repeat": "Repeat", "repeat-u": "RepeatU", "clamp": "Clamp"}
 MAKE = ("painted", "ramp", "noise", "shader", "mesh")
@@ -71,6 +72,8 @@ class Steps:
         self.lack = [k for k in ("d3", "texture", "animation") if not b.has(k) or late.get(k, {}).get("hard")]
         of = lambda k: {q["id"]: q for q in b.get(k)["parts"]} if k not in self.lack else {}
         self.d3, self.tex, self.anim = of("d3"), of("texture"), of("animation")
+        self.post = b.get("post")                                  # hiệu ứng trên cả khung hình; None là chưa phân tích
+        self.lack += [] if self.post else ["post"]
         self.forms = load("vfx-3d/assets/forms.json")["forms"]
         self.words = load("vfx-texture/assets/styles.json")
         self.tech = load("vfx-animation/assets/techniques.json")
@@ -305,6 +308,8 @@ def layer(s, q, order):
             a = P.setdefault("panWarpMain" if x.get("slot", "main") in ("main", "warp") else "panErodeMask", [0, 0, 0, 0])
             o = {"main": 2, "warp": 0, "erode": 0, "mask": 2}[x.get("slot", "main")]
             a[o:o + 2] = v
+        elif k == "strata":
+            todo.append("nhiều tầng: chép lớp này ra " + ", ".join(f"{q['name']} ({q['speed']:g}×)" for q in x["layers"]) + ". Mỗi tầng một texture có khoảng hở, cùng mesh; mặt phễu thì chung shell.grip và rib, khác shell.flow, climb, lift; ống và vòm thì khác params.panWarpMain và scale3 nhích 1–2%")
         elif k == "sweep":
             if L["mesh"] == "path":
                 L.update(head=[[0, 0], [.55, 1.05], [1, 1.05]], tail=[[0, 0], [.4, 0], [1, 1]])
@@ -326,7 +331,14 @@ def layer(s, q, order):
             P["warp"] = [x.get("amount") or .1, 1, 1, 0]
         elif k == "flow":
             tex["warp"] = noise
-            P["flow"] = [F(x.get("amount") or .15), 1.5, .15]     # đúng số của bước Animation, tính theo bề rộng ô
+            if fam in ("simple", "flipbook"):                     # chỉ họ gradient cuộn được ruột; nó cũng chạy được ô flipbook
+                fam = L["family"] = "gradient"
+            elif fam != "gradient":
+                todo.append(f"cuộn ruột cần họ gradient, lớp đang là {fam}")
+            if x.get("swirl"):
+                P["curl"] = [F(x.get("amount") or .15), 1, 2, .1]
+            else:
+                P["flow"] = [F(x.get("amount") or .15), 1.5, .15]     # đúng số của bước Animation, tính theo bề rộng ô
         elif k == "flipbook":
             n = x.get("frames") or x["grid"][0] * x["grid"][1]
             L["frame"] = {"grid": x["grid"], "frames": n, "run": x["run"], "blend": True} if x.get("run") else {"grid": x["grid"], "frames": n, "fps": x.get("fps") or 15}
@@ -344,8 +356,8 @@ def layer(s, q, order):
                 todo.append(f"vẽ ảnh thứ tự {own}-order (tối là hiện trước)")
         elif k == "morph":
             todo.append("biến hình: vẽ dáng đầu vào ô tex.from, khai morph")
-        if x["id"] in ("pan", "sweep", "dissolve", "wipe"):
-            L["motion"].append({"pan": "scroll", "sweep": "scroll", "dissolve": "erode", "wipe": "sweep"}[x["id"]])
+        if x["id"] in ("pan", "strata", "sweep", "dissolve", "wipe"):
+            L["motion"].append({"pan": "scroll", "strata": "scroll", "sweep": "scroll", "dissolve": "erode", "wipe": "sweep"}[x["id"]])
     laws = [a.get("law") for a in items]
     if laws and (k := MOVE.get(max(set(laws), key=laws.count))):
         L["motion"].insert(0, k)
@@ -363,12 +375,32 @@ def layer(s, q, order):
     return {"id": L.pop("id"), "todo": "; ".join(todo), **L}
 
 
+def screen(post):
+    """Bước Màn hình → post, shake, bloom của effect.json, và lời nhắc cho thứ runtime không tự làm (khựng, chậm nhịp)."""
+    out, say, punch = {}, [], None
+    for q in (post or {}).get("effects") or []:
+        p, at = q["params"], {"at": q["at"]} if isinstance(q.get("at"), list) else {"center": q.get("center") or [.5, .5]}
+        if q["run"] == "post":
+            out.setdefault("post", []).append({"id": q["id"], "kind": q["kind"], "name": q["name"], "curve": q["curve"], **({"hold": True} if q.get("hold") else {}), **at, **p})
+        elif q["kind"] == "bloom":
+            out["bloom"] = p["amount"]
+        elif q["kind"] == "shake":
+            out["shake"] = {"at": q["t0"], "amp": p["amp"], "life": F(max(.05, q["t1"] - q["t0"])), "freq": p["freq"]}
+        elif q["kind"] == "zoom":
+            punch = {"at": q["t0"], "life": F(max(.05, q["t1"] - q["t0"])), "punch": p["amount"]}
+        else:
+            say.append(f"{q['name']} ({', '.join(f'{k} {v}' for k, v in p.items())}) lúc {q['t0']} s: việc của đồng hồ trận đấu, bản web không chạy")
+    if punch:
+        out["shake"] = {**{"amp": 0, "freq": 1}, **punch, **out.get("shake", {}), "punch": punch["punch"]}
+    return out, say
+
+
 def start(folder, out):
     s, out = Steps(folder), Path(out)
     if out.exists():
         sys.exit(f"{out} đã có, không ghi đè. Sửa tiếp tệp đó hoặc chọn tên khác.")
     if s.lack:
-        need = {"d3": "vfx-3d", "texture": "vfx-texture", "animation": "vfx-animation"}
+        need = {"d3": "vfx-3d", "texture": "vfx-texture", "animation": "vfx-animation", "post": "vfx-post"}
         print("Chưa có bước", ", ".join(need[k] for k in s.lack) + ": nháp sẽ đoán phần đó. Nên chạy đủ rồi mới dựng.")
     sp, end, cam = s.space, s.space.get("end") or 2, s.space["camera"]
     mid = mul([sum(c["at"][k] for c in sp["components"]) for k in range(3)], 1 / len(sp["components"]))
@@ -416,12 +448,21 @@ def start(folder, out):
         f = out.parent / "ref" / f"{i + 1}.{re.search(r'image/(\w+)', head)[1].replace('jpeg', 'jpg')}"
         f.write_bytes(base64.b64decode(data))
         refs.append({"file": f"ref/{f.name}", "t": F(s.sec(i))})
+    over, remind = screen(s.post)
+    owned = {i: q for q in (s.post or {}).get("effects") or [] for i in q.get("parts") or []}
+    for d in detail:
+        if d["id"] in owned and "layers" not in d:
+            d["why"] = f"Hiệu ứng màn hình {owned[d['id']]['id']}, chạy ở post"
     styles = [s.texture(q["id"]).get("style") for q in s.parts["parts"]]
     spec = {"title": s.parts["title"], "situation": "", "style": "stylized" if sum(x in ("brush", "cel", "line", "flat") for x in styles) > len(styles) / 4 else "", "fps": 30, "duration": [0, F(end, 2)],
-            "film": marks, "bloom": .045, "groups": [{"id": "main", "name": s.parts["title"], "at": 0}], "cameras": cams, "stage": {"actors": actors(sp)}, "components": comps, "refs": refs, "layers": layers, "details": detail, "changes": change,
-            "notes": [f"Camera suy từ ảnh: {cam['why']}"] if cam.get("why") else [], "review": []}
+            "film": marks, "bloom": .045, **over, "groups": [{"id": "main", "name": s.parts["title"], "at": 0}], "cameras": cams, "stage": {"actors": actors(sp)}, "components": comps, "refs": refs, "layers": layers, "details": detail, "changes": change,
+            "notes": [*([f"Camera suy từ ảnh: {cam['why']}"] if cam.get("why") else []), *remind], "review": []}
     out.write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{out}: {len(layers)} lớp nháp trong {len(comps)} component, {len(spec['stage']['actors'])} khối trên sân, {len(refs)} ảnh ref, {len(detail)} dòng kiểm kê")
+    fresh = sorted({v[3:] for L in layers for v in L["tex"].values() if v.startswith("nz-")} - {f.stem[3:] for f in (out.parent / "tex").glob("nz-*.png")})
+    if fresh:
+        from noise import make
+        make(fresh, out.parent / "tex")
+    print(f"{out}: {len(layers)} lớp nháp trong {len(comps)} component, {len(spec['stage']['actors'])} khối trên sân, {len(refs)} ảnh ref, {len(detail)} dòng kiểm kê, {len(over.get('post', []))} hiệu ứng màn hình")
     if folded:
         print("Không thành lớp riêng (bước 3D nói vẽ chung hoặc là ánh sáng):", ", ".join(q["id"] for q in folded))
     for g in comps:
@@ -434,18 +475,30 @@ def start(folder, out):
 
 def publish(src, folder, pack_spec):
     """Bản dựng → bước creator của trang chung."""
-    from likeness import plan, ungraded
+    from likeness import own_tex, plan, ungraded, whole
     b, raw = Book(folder), json.loads(Path(src).read_text(encoding="utf-8"))
-    late = ungraded(raw)
+    late = ungraded(raw, Path(src).parent)
     if late:
         sys.exit("Chưa đưa lên trang được:\n  " + "\n  ".join(late))
-    for t in plan(raw, folder):
+    from form3d import facing
+    from angles import shots, unseen
+    turned = [f"{l['id']} {l.get('name', '')}: {why}" for hard, l, why in facing(raw, Path(src).parent) if hard and not l.get("faceNote")]
+    if turned:
+        sys.exit("Chưa đưa lên trang được, đổi góc camera là sai (sửa hình, hoặc ghi faceNote nói vì sao game không bao giờ thấy góc đó):\n  " + "\n  ".join(turned))
+    stop, weak = unseen(raw)
+    if stop:
+        sys.exit("Chưa đưa lên trang được, phải soi mọi góc trước (references/angles.md):\n  " + "\n  ".join(stop))
+    for t in plan(raw, folder, own_tex(src)):
         print("LỆCH", t)
     data = pack_spec(src)
     bad = [r for r in raw.get("regions") or [] if not r["ok"]]
     data["spec"]["review"] = [q for q in data["spec"].get("review") or [] if not str(q.get("line", "")).startswith("So ref: ")] + [{"line": f"So ref: {r.get('name') or r['id']}", "ok": r["ok"], "text": f"Giống: {r['same']} Khác: {r['off']}" + (f" Đo ref / dựng: {r['measured']}." if r.get("measured") else "")} for r in raw.get("regions") or []]
+    data["spec"]["review"] = [q for q in data["spec"]["review"] if q["line"] not in {w["line"] for w in whole(raw)}] + whole(raw)
     if bad:
         print("CHƯA ĐẠT so với ref:", ", ".join(r["id"] for r in bad))
+    data["spec"]["angles"] = [shots(q, Path(src).parent) for q in raw["angles"]]
+    if weak:
+        print("CHƯA ĐẠT ở góc:", ", ".join(weak))
     data["runtime"] = (ROOT / "vfx-creator" / "assets" / "web" / "runtime.js").read_text(encoding="utf-8")
     pics = b.get("images")
     if pics and len(pics) == len(data.get("refs") or []):

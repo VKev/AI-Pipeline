@@ -1,5 +1,7 @@
 # appear: xuất hiện, biến mất, dịch chuyển, vật bị phá
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Che đi **khung model bật lên hoặc tắt** và nói cách nó tới. Vào: `stab` cột hoặc `swirl` rồi `pop`. Ra: `implode` hoặc `erode`, chạy ngược thứ tự.
 Mẫu: `appear-realistic`, `appear-stylized`.
 

@@ -1,5 +1,9 @@
 # Dựng 3D trên trang
 
+**Loại:** Cách làm.
+
+Đọc khi cần mesh riêng, khi đặt `mesh` · `orient` cho một lớp, hoặc khi nhân vật chỉ là capsule, khối đơn giản.
+
 Lớp nào là khối, mesh hay tấm quay về camera đã chốt ở bước 3D của trang chung, cách chọn nằm ở `../vfx-3d/references/choose-form.md`. File này nói mỗi loại được trang dựng thế nào, và cách làm khi nhân vật chỉ là capsule hoặc khối đơn giản. Mang sang engine là việc khác, chỉ làm khi được yêu cầu: [engine-export.md](engine-export.md).
 
 ## 1. Loại nào được dựng thế nào

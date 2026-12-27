@@ -1,5 +1,7 @@
 # telegraph: cảnh báo
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Trả lời **ở đâu và còn bao lâu**. Đây là giao diện nằm trên sàn: đúng giờ, đúng biên quan trọng hơn đẹp. Motion chính: `fill` tuyến tính tới đúng khung chạm.
 Mẫu: `telegraph-realistic`, `telegraph-stylized`.
 

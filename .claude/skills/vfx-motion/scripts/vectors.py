@@ -9,18 +9,19 @@ A vector says where a force acts, which way, how strong and when. One is the mai
   blast   outward from `at` in every direction: explosion, muzzle pressure
   weight  down: gravity on heavy pieces
   lift    up: heat, smoke, embers
+  swirl   round the axis through `at`: tornado, whirlpool, spinning funnel. Positive degrees of its wind turn counter clockwise from above
 expand gives an emitter the law, curve, aim and time of its vector. audit measures the built motion against the vectors.
 """
 import math
 import solids
 import space as S
 
-KINDS = ('push', 'pull', 'react', 'hit', 'blast', 'spread', 'weight', 'lift')
+KINDS = ('push', 'pull', 'react', 'hit', 'blast', 'spread', 'weight', 'lift', 'swirl')
 MOTION = dict(push=dict(law='along'), pull=dict(law='converge', core=.07, pull=2.4, turn=40), react=dict(law='recoil', drag=4, hollow=22, cone=58), hit=dict(law='burst', drag=3, cone=115),
-              blast=dict(law='burst', drag=3), spread=dict(law='burst', drag=3, hollow=74, cone=88, floor='none'), weight=dict(law='burst', gravity=9.8, drag=.5, floor='bounce', cone=55), lift=dict(law='rise', height=1.4))
-CURVE = dict(along='đều', converge='chậm rồi nhanh dần', recoil='bật ngay rồi hãm', burst='bật ngay rồi hãm', rise='bốc chậm dần', ring='bung ngay rồi chậm', bolt='chớp', ball='đứng tại chỗ', orbit='xoay quanh', vortex='xoáy vào tâm, chậm rồi nhanh dần', seep='trườn ra, chìm và chậm dần', coat='lan đều trên mặt vật')
-WORD = dict(push='đẩy thẳng', pull='hút vào', react='giật ngược', hit='dội lại', blast='bung ra', spread='loang theo mặt', weight='kéo xuống', lift='bốc lên')
-MOVE = {'burst', 'converge', 'vortex', 'orbit', 'along', 'rise', 'seep', 'recoil'}
+              blast=dict(law='burst', drag=3), spread=dict(law='burst', drag=3, hollow=74, cone=88, floor='none'), weight=dict(law='burst', gravity=9.8, drag=.5, floor='bounce', cone=55), lift=dict(law='rise', height=1.4), swirl=dict(law='cyclone'))
+CURVE = dict(along='đều', converge='chậm rồi nhanh dần', recoil='bật ngay rồi hãm', burst='bật ngay rồi hãm', rise='bốc chậm dần', ring='bung ngay rồi chậm', bolt='chớp', ball='đứng tại chỗ', orbit='xoay quanh', vortex='xoáy vào tâm, chậm rồi nhanh dần', seep='trườn ra, chìm và chậm dần', coat='lan đều trên mặt vật', cyclone='cuốn quanh trục, leo dần, càng gần trục càng nhanh')
+WORD = dict(push='đẩy thẳng', pull='hút vào', react='giật ngược', hit='dội lại', blast='bung ra', spread='loang theo mặt', weight='kéo xuống', lift='bốc lên', swirl='xoáy quanh trục')
+MOVE = {'burst', 'converge', 'vortex', 'orbit', 'along', 'rise', 'seep', 'recoil', 'cyclone'}
 some = lambda v: v if isinstance(v, list) else [v] if v else []
 
 def when(v, V):
@@ -37,6 +38,7 @@ def expand(sp):
             if 'law' not in e:
                 for k, x in MOTION[v['kind']].items(): e.setdefault(k, x)
                 if v['kind'] in ('react', 'hit', 'spread', 'weight'): e.setdefault('aim', 'force')
+                if v['kind'] == 'swirl': e.setdefault('wind', v.get('wind') or next((w['id'] for w in sp.get('winds', [])), None))
             if 'time' not in e and (v.get('time') or v.get('of') in V):
                 a, b = when(v, V); P = v.get('peaks') or (V.get(v.get('of'), {}).get('peaks') if v['kind'] in ('react', 'spread') else None) or [a]; life = max(some(e.get('life')) or [.4])
                 e['time'] = [round(P[e['peak']] - .02, 4), round(P[e['peak']] - .002, 4)] if 'peak' in e and e['peak'] < len(P) else [a, round(max(a, b - life), 4)] if v['kind'] in ('push', 'pull') else [round(a + .05, 4), round(max(a + .05, b - .1), 4)]
@@ -55,7 +57,7 @@ def validate(sp, comps, num):
         for f in some(c.get('force')) + [e['force'] for e in c.get('emitters', []) if e.get('force')]: check(f in V, f'component {c["id"]}: unknown force {f}')
         for e in c.get('emitters', []) if c.get('mode') == 'remake' else []: check(e.get('aim') != 'force' or e.get('force') or c.get('force'), f'component {c["id"]} emitter {e["id"]}: aim force needs a force')
 
-def resolve(sp, A, SO=()):
+def resolve(sp, A, SO=(), winds=None):
     """Place and direction of every vector in the scene. A reaction takes its direction from the solid it comes off."""
     V = {}; by = {s.id: s for s in SO}
     for v in sp.get('vectors', []):
@@ -66,8 +68,8 @@ def resolve(sp, A, SO=()):
         if k == 'hit' and v.get('surface'): n = S.norm(v['surface']); q = p['dir'] or S.mul(n, -1); d = S.norm(S.sub(q, S.mul(n, 2 * S.dot(q, n))))
         if k == 'spread': _, P, n = on.near(A[at])
         t = v.get('time') or p['time']
-        V[v['id']] = dict(id=v['id'], name=v['name'], kind=k, main=bool(v.get('main')), of=v.get('of'), on=v.get('on'), anchor=at, to=v.get('to'), at=[round(x, 3) for x in A[at]], dir=d and [round(x, 4) for x in d], n=n and [round(x, 4) for x in n], contact=P and [round(x, 3) for x in P], time=t,
-                          peaks=v.get('peaks') or (p['peaks'] if p and k in ('react', 'spread') else []), strength=v['strength'], why=v['why'], field=v.get('field'), span=round(S.size(S.sub(A[v['to']], A[at])), 3) if k == 'push' else None)
+        V[v['id']] = dict(id=v['id'], name=v['name'], kind=k, main=bool(v.get('main')), offscreen=bool(v.get('offscreen')), of=v.get('of'), on=v.get('on'), anchor=at, to=v.get('to'), at=[round(x, 3) for x in A[at]], dir=d and [round(x, 4) for x in d], n=n and [round(x, 4) for x in n], contact=P and [round(x, 3) for x in P], time=t,
+                          peaks=v.get('peaks') or (p['peaks'] if p and k in ('react', 'spread') else []), strength=v['strength'], why=v['why'], field=v.get('field'), **(dict(about=S.norm(v.get('axis', [0, 1, 0])), **((lambda w: dict(loops=w.loops(), way=1 if sum(q[3] for q in w.K) > 0 else -1) if w else {})((winds or {}).get(v.get('wind'))))) if k == 'swirl' else {}), span=round(S.size(S.sub(A[v['to']], A[at])), 3) if k == 'push' else None)
     return V
 def sp_to(p): return p['to'] or p['anchor']
 
@@ -78,10 +80,14 @@ def point(c, e, V):
     if e.get('aim') != 'force' or e.get('axis'): return e
     v = V[e.get('force') or some(c['force'])[0]]; d = {'weight': [0, 1, 0], 'spread': v.get('n')}.get(v['kind'], v['dir']); q = dict(e, axis=d or [0, 1, 0]); q.pop('aim'); return q
 
-FIELD = dict(push='ống', pull='cầu', blast='cầu', react='nón', hit='nón', spread='đĩa', weight='khắp nơi', lift='cột')
-def felt(v, q):
+FIELD = dict(push='ống', pull='cầu', blast='cầu', react='nón', hit='nón', spread='đĩa', weight='khắp nơi', lift='cột', swirl='cột xoáy')
+def felt(v, q, clk=None):
     """How far from its axis or centre this force really carries things: nine tenths of the pieces stay inside."""
     D = []
+    if v['kind'] == 'swirl':
+        for t in q:
+            P = [S.sub(k[1:4], v['at']) for s, k in t.K if k[5] > .05 and s <= v['time'][1]]; D += [max(S.size(S.sub(p, S.mul(v['about'], S.dot(p, v['about'])))) for p in P)] if P else []
+        D.sort(); return round(D[min(len(D) - 1, int(.9 * len(D)))], 2) if D else None
     for t in q:
         P = [S.sub(k[1:4], v['at']) for _, k in t.K if k[5] > .05] or [[0, 0, 0]]
         D.append(max(S.size(S.sub(p, S.mul(v['dir'], S.dot(p, v['dir'])))) for p in P) if v['kind'] in ('push', 'lift') else max(S.size(p) for p in P))
@@ -98,9 +104,15 @@ def audit(sp, V, comps, items, clk, cam, Track):
         if it['law'] in MOVE and len(it['path']) > 1: mine[f].append(Track(it, clk))
     out = []; deg = lambda a, b: math.degrees(math.acos(max(-1, min(1, S.dot(a, b))))); calls = [(f['kind'], f['time']) for f in sp.get('forces', []) if f['kind'] in ('fire', 'impact')]
     for k, v in V.items():
-        q = mine[k]; P = v['at']; bad, say = [], []; need = lambda ok, good, wrong: say.append(good) if ok else bad.append(wrong); U = []; R = []; J = []
+        q = mine[k]; P = v['at']; bad, say = [], []; need = lambda ok, good, wrong: say.append(good) if ok else bad.append(wrong); U = []; R = []; J = []; G = []
         for t in q:
             late = 1. if v['kind'] in ('push', 'pull', 'lift') else .4
+            if v['kind'] == 'swirl':                                                    # share of the speed across the axis that goes round it, one sign for one way
+                a, b = max(t.a, v['time'][0]), min(t.b, v['time'][1])
+                for j in range(1, 8) if b - a > .05 else ():
+                    s = a + (b - a) * j / 8; w = t.vel(s); w = S.sub(w, S.mul(v['about'], S.dot(w, v['about']))); r = S.sub(t.at(s)[1:4], P); r = S.sub(r, S.mul(v['about'], S.dot(r, v['about'])))
+                    if S.size(w) > .05 and S.size(r) > .06: G.append(S.dot(S.norm(w), S.norm(S.cross(v['about'], r))))
+                continue
             for j in range(1, 6):
                 s = t.a + (t.b - t.a) * late * j / 6; w = t.vel(s); n = S.size(w)
                 if n < .03: continue
@@ -111,6 +123,7 @@ def audit(sp, V, comps, items, clk, cam, Track):
         N = max(1, len(U)); m = S.mul([sum(w[i] for w in U) for i in range(3)], 1 / N); co = S.size(m); go = S.norm(m) if co > 1e-3 else None; ang = deg(go, v['dir']) if go and v['dir'] else None; r = sum(R) / N
         if not use[k]: bad.append('chưa có component nào nhận lực này')
         elif not q: say.append('chỉ tác động lên phần gắn cố định')
+        elif v['kind'] == 'swirl': g = sum(G) / max(1, len(G)); one = max(sum(x > 0 for x in G), sum(x < 0 for x in G)) / max(1, len(G)); need(abs(g) > .7, f'chạy quanh trục {abs(g):.2f}/1', f'chưa chạy quanh trục, chỉ {abs(g):.2f}/1'); need(one > .95, f"{100 * one:.0f}% cùng một chiều, {'ngược' if g > 0 else 'thuận'} kim đồng hồ khi nhìn từ trên", f'chỉ {100 * one:.0f}% cùng một chiều xoáy')
         elif v['kind'] == 'push': need(ang is not None and ang < 12 and co > .8, f'bay lệch {ang:.0f}° so với vector' if ang is not None else '', f'hướng bay lệch {ang or 0:.0f}°, độ đồng hướng {co:.2f}')
         elif v['kind'] == 'pull': need(r < -.8, f'hướng vào tâm {-r:.2f}/1', f'chưa hướng vào tâm, chỉ {-r:.2f}/1'); need(co < .4, 'tới từ mọi phía', f'chỉ tới từ một phía (lệch {100 * co:.0f}%)')
         elif v['kind'] == 'react': need(ang is not None and ang < 25 and co > .4, f'ngược lực gốc, lệch {ang or 0:.0f}°', f'chưa ngược lực gốc: lệch {ang or 0:.0f}°, độ đồng hướng {co:.2f}')

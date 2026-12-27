@@ -12,6 +12,10 @@
   python sweep.py lines INPUT_DIR MANIFEST.json [--sheet OUT.png]
       Small strokes by family: measured width and colours, families that mix two kinds, strokes without a family.
       The sheet enlarges members of every family next to each other, so the odd one out is easy to see.
+  python sweep.py count INPUT_DIR MANIFEST.json [--base N]
+      Two numbers nobody sees by looking at boxes. Specks: how many small lights the picture holds and how many the boxes account for
+      (one box is one speck unless the track says "count": 40). Edges: how many pixels the edge of every large shape needs to go from
+      dark to light, to be written in the family as "edge". An edge of 4 and more is painted soft, whatever the style of the game is.
 """
 import argparse, json, math, sys
 from pathlib import Path
@@ -23,6 +27,15 @@ from families import MASSES, check_families, doubts
 def load(folder, manifest):
     d = json.loads(Path(manifest).read_text('utf-8-sig'))
     return d, [ImageOps.exif_transpose(Image.open(Path(folder) / f)).convert('RGB') for f in d['files']]
+
+
+def scale(pics):
+    """Pictures that were enlarged after recording: a strand of one source pixel shows as a soft smear, and every width measured on the file is too large."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'vfx-animation' / 'scripts'))
+    try: import life
+    except ImportError: return
+    k = life.native(pics)
+    if k > 1: print(f'NOTE these pictures are enlarged {k:g} times, the source is about {round(pics[0].width / k)} x {round(pics[0].height / k)}. One source pixel covers {k:g} pixels here: give widths of thin strands in source pixels, a soft grey line is one thin crisp strand, not a wide soft one')
 
 
 def split(d, i, size):
@@ -194,10 +207,35 @@ def lines(d, pics, out):
     return len(loose) + bad
 
 
+def count(d, pics, base=None):
+    """Specks per picture against what the boxes account for, and the edge width of every large shape."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'vfx-creator' / 'scripts'))
+    try: from alike import dots, edge
+    except ImportError: sys.exit('Needs the skill vfx-creator next to vfx-bbox (scripts/alike.py) and opencv-python')
+    A, bad, k = [np.asarray(p) for p in pics], 0, pics[0].width / 1280
+    still = dots(A[base], k) if base is not None else 0
+    for i, a in enumerate(A):
+        have = max(0, dots(a, k) - still)
+        told = sum(t.get('count', 1) for t in d['tracks'] if (b := t['boxes'][i]) and (t.get('count') or max(b[2:4]) <= 26 * k))
+        if have >= 12 and told < .6 * have: bad += 1; print(f'LOOK | image {i + 1} | about {have} specks, the boxes account for {told}. Box the ones a viewer can follow, give the rest one track with "count" and a look that says where they are dense')
+    _, own = check_families(d); fam = {f['id']: f for f in d.get('families', [])}; seen = {}
+    for t in d['tracks']:
+        i = max((i for i, b in enumerate(t['boxes']) if b), key=lambda i: t['boxes'][i][2] * t['boxes'][i][3]); b = t['boxes'][i]
+        if min(b[2:4]) < 40 * k: continue
+        x, y, w, h = b[:4]; m = round(8 * k); e = edge(A[i][max(0, y - m):y + h + m, max(0, x - m):x + w + m])
+        if e: seen.setdefault(own.get(t['id'], '-'), []).append((e, t['id'], i + 1))
+    for f, v in sorted(seen.items()):
+        e = float(np.median([q[0] for q in v])); said = fam.get(f, {}).get('edge')
+        off = f != '-' and not (isinstance(said, (int, float)) and .6 < said / e < 1.65); bad += off
+        print(f"{'LOOK | ' if off else ''}family {f}: edge {e:.1f} px ({', '.join(f'{i}@{n} {q:.1f}' for q, i, n in v[:4])})" + (f', written {said}' if said is not None else ', not written') + (' SOFT' if e >= 3.5 else ''))
+    return bad
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = ap.add_subparsers(dest='do', required=True)
-    g = s.add_parser('gaps'); f = s.add_parser('soft'); t = s.add_parser('tiles'); n = s.add_parser('lines')
+    g = s.add_parser('gaps'); f = s.add_parser('soft'); t = s.add_parser('tiles'); n = s.add_parser('lines'); c = s.add_parser('count')
+    c.add_argument('folder', type=Path); c.add_argument('manifest', type=Path); c.add_argument('--base', type=int)
     n.add_argument('folder', type=Path); n.add_argument('manifest', type=Path); n.add_argument('--sheet', type=Path)
     f.add_argument('--base', type=int); f.add_argument('--sheet', type=Path); f.add_argument('--top', type=int, default=30)
     for p in (g, f, t): p.add_argument('folder', type=Path); p.add_argument('manifest', type=Path); p.add_argument('--image', type=int)
@@ -206,6 +244,8 @@ def main():
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     d, pics = load(a.folder, a.manifest)
+    scale(pics)
+    if a.do == 'count': sys.exit(1 if count(d, pics, a.base - 1 if a.base else None) else 0)
     if a.do == 'lines': sys.exit(1 if lines(d, pics, a.sheet) else 0)
     which = [a.image - 1] if a.image else range(len(pics))
     if a.do == 'tiles':

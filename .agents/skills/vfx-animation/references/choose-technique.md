@@ -1,5 +1,9 @@
 # Chọn kỹ thuật động cho texture
 
+**Loại:** Cách làm. Tỉ lệ đếm trên thư viện là Kinh nghiệm.
+
+Đọc khi chọn `tech` cho từng part. Số để đặt và ô nhiễu: [numbers.md](numbers.md). Cách làm riêng của thân xoáy, dải chảy, chém, nước, khói: [matters.md](matters.md).
+
 ## Bốn câu hỏi
 
 Hỏi từng part, theo thứ tự.
@@ -10,11 +14,15 @@ Hỏi từng part, theo thứ tự.
    | Đổi | Kỹ thuật |
    |---|---|
    | vị trí của vân trên hình, chảy mãi | `pan` |
+   | vân của cả một thân xoay hoặc chảy, có trong có ngoài | `strata` |
+   | lòng của một dải chảy mà dáng ngoài đứng đúng chỗ | `masked` |
    | một vệt đi qua đúng một lần | `sweep` |
    | hình bị thủng, vỡ ra | `dissolve` |
    | hình hiện dần theo một thứ tự có chủ ý | `wipe` |
+   | đuôi rút dần dọc dải thay vì tắt cả tấm | `drain` |
    | mép uốn, rung như hơi nóng | `warp` |
    | ruột cuộn mà viền đứng | `flow` |
+   | vẫn hình đó nhưng uốn, giãn, thủng dần khi bay | `vectors` |
    | dáng đổi hẳn qua từng khung, có thứ tự | `flipbook` |
    | dáng đổi hẳn, không thứ tự | `flicker` |
    | dáng A thành dáng B một lần | `morph` |
@@ -22,6 +30,37 @@ Hỏi từng part, theo thứ tự.
 
 3. **Bao lâu?** Đời dưới 0,3 s thì mắt không kịp thấy cuộn đều: dùng `sweep`, hoặc bỏ. Trên 1,2 s mà vẫn nhìn thấy thì phải có thứ gì đó tiếp tục động (`pan`, `flow`), không được đứng hình.
 4. **Kết thúc thế nào?** Chất rã ra thì `dissolve`. Hết năng lượng thì co hoặc `ramp` nguội. Quét ra khỏi mép thì `sweep` tự hết. Rút lui êm thì mờ dần là đủ.
+
+## Chỗ nào chạy texture thì đẹp
+
+Chạy được chưa chắc nên chạy. Hỏi ba câu, đủ ba "có" thì cho chạy:
+
+1. **Mép có giấu được không?** Vân trôi qua mép mà mép đứng yên thì ra tấm kính có tranh phía sau. Mặt ôm kín (thân lốc, miệng xoáy, ống, vòm) không có mép: vân khuất ra sau rồi trở lại.
+2. **Mắt có theo được một nét không?** Nét phải đi một quãng thấy được trong 0,3–0,6 s rồi mới khuất. Nhanh quá là rung, chậm quá là đứng.
+3. **Nét có nằm dọc chiều chạy không?** Nét dọc trượt dọc thì ra dòng chảy. Nét ngang trượt dọc thì ra băng chuyền.
+
+| Chỗ | Chạy? | Bằng gì |
+|---|---|---|
+| **Thân xoáy, thân lốc, miệng xoáy, cổng dịch chuyển** | rất đẹp, là chỗ đáng làm nhất | `strata`: lọn trong thân cùng chiều, khác tốc độ |
+| **Thân beam, cột sáng, khiên, quả cầu năng lượng** | đẹp | `strata` 2–3 tầng, tầng ngoài mảnh và nhanh |
+| **Dải gió, dải lụa dài** | đẹp khi nét chạy dọc dải | `sweep` cho nét nhanh hơn thân 1,2–1,6 lần; hai đầu ô để trống |
+| **Dải nước, dải năng lượng, vệt chém nguyên tố** | rất đẹp: hình giữ chỗ, sợi trượt bên trong | `masked`, đuôi `drain` |
+| **Khe nứt, ký hiệu phát sáng** | chỉ ánh sáng chạy, hình đứng yên | `pan` ở ô `mask` |
+| **Cung chém** | nét trượt, rồi dừng | `sweep` |
+| Múi khói, cụm bụi, cụm mây | không trượt. Đổi dáng | `flipbook`, ruột `flow` nhẹ |
+| Tấm quay về camera có hình rõ | xấu: mép đứng, ruột trôi | `none`, hoặc `flipbook` |
+| Một nét cọ có đầu có đuôi (gai, lưỡi, liềm) | xấu: đầu nét trôi khỏi mép | để hạt bay, `none` |
+| Đá, băng, kim loại, tấm sàn | xấu: vật rắn thành thạch | `none`, ánh quét ở `mask` |
+| Hoa văn, chữ, mặt vật đọc được | xấu: mất chữ | `wipe` lúc hiện, rồi đứng yên |
+| Hạt sống dưới 0,3 s | không ai thấy | `none` |
+
+Cả effect chỉ nên có **một tới hai chỗ** chạy mạnh, là hình chính. Chỗ khác đứng yên hoặc chạy khẽ, vì mắt cần chỗ nghỉ để thấy chỗ kia đang chạy.
+
+## Chạy nhanh thì nhòe
+
+Quay phim và engine đều để lại vệt nhòe khi vật đi xa hơn nửa bề ngang của nó trong một khung. Dựng bằng dáng sắc nguyên thì đo ra độ gắt gấp rưỡi ref dù đúng hình đúng màu. `check` tính quãng đường mỗi khung từ hộp của bước BBox và **chặn** tới khi part có `smear`, hoặc có `crisp` nói vì sao trên ref nó vẫn sắc (nét lệch màu, tia laser).
+
+`smear` gồm hai phần, tính từ quãng đường `d` mỗi khung: kéo dài theo hướng bay thêm khoảng `d` (`move.stretch`, `lenCurve`), và nhòe dọc nét (`params.blur`) giảm về 0 khi vật chậm lại (`blurCurve`). Nhòe đều mọi phía là mất nét, không phải nhòe chuyển động.
 
 ## Theo dạng 3D
 
@@ -34,55 +73,23 @@ Hỏi từng part, theo thứ tự.
 
 | Part | Thường dùng | Kèm trên hạt |
 |---|---|---|
-| cung chém | `sweep` u −0,7 → 0,7 trong cả đời, `dissolve` từ 60% đời | giữ cỡ |
+| cung chém | `sweep` u trong **cả đời**: nét đi cùng lưỡi kiếm rồi còn trượt lên lưỡi, chậm dần, không dừng hẳn. `dissolve` từ 60% đời, lỗ tan trôi cùng nét | mesh đứng yên, giữ cỡ |
+| nét chạy trên dải chém | `pan` hoặc `sweep` nhanh hơn thân 2–3 lần, tắt trước thân | |
+| dải nước, dải lửa, dải năng lượng có video ref | `masked` + `drain`; dáng từng khung lấy từ ref | mesh đứng, đỉnh dạt ra 5–20 cm |
+| mảnh nước văng, chỉ có ảnh tĩnh | `flipbook` 6 bước lưu khoảng cách tới mép, trộn ô rồi mới cắt | bung nhanh rồi hãm, bay theo tiếp tuyến |
+| bọt, nước văng, khói, mảnh vỡ **có video ref** | `vectors`, mỗi khung ref đúng một bước, mỗi mảng giờ riêng; dáng và hướng trôi lấy từ ref. `flipbook` chỉ khi đo thấy đổi hẳn | đường đi đo từ chính mảng đó, không rải ngẫu nhiên |
+| móc, vuốt, lưỡi lửa, sao của cú trúng, sống từ 0,4 s | `flipbook` 8–16 dáng: bung, đúng dáng ref, mỏng dần, gãy | bay ra rồi hãm, xoay ít, mỗi vệt lệch nhịp |
 | vòng sóng, vết sàn | `sweep` v, rồi `dissolve` | nở nhanh rồi chững |
 | vết nứt, băng lan, chữ phép | `wipe` theo ảnh thứ tự, xong trong 0,2–0,6 s đầu | đứng yên |
-| thân beam, dòng năng lượng | hai lớp `pan` khác tốc độ, `warp` nhẹ | co bề ngang lúc tắt |
+| thân lốc, miệng xoáy, cổng | `strata` 3–4 tầng, `dissolve` lúc vỡ, sợi rách trước | mesh thắt lại rồi bung |
+| thân beam, dòng năng lượng | `strata` 2–3 tầng, `warp` nhẹ ở tầng trong | co bề ngang lúc tắt |
 | khiên, vỏ cầu | `pan` chậm, `dissolve` lúc hết | nở quá cỡ rồi về |
 | luồng khói, hơi có dáng | `flipbook` 8–16 khung (hoặc `morph` 3 dáng) + `dissolve` cuối đời | gốc bám nguồn, ngọn chạy trước, chậm dần |
 | mù nền không dáng | `flow` 0,15–0,3 và `dissolve` | trôi rất chậm, mỗi mảng một hướng |
 | lửa | `flipbook`, hoặc `pan` nhiễu lên trên cộng `dissolve` | |
 | sét, tia điện | `flicker` | hiện nguyên, tắt trong 2–3 khung |
 | lõi nổ thành khói | `ramp` nguội, `morph` dáng lửa sang dáng khói | |
-| gai, lóe, tia lửa, mảnh | `none` | dài ra rồi co, bay rồi hãm |
-
-## Khói: đổi dáng, không chỉ trôi
-
-`flow`, `warp`, `dissolve` khuấy bên trong và khoét mép. **Đường bao vẫn là một.** Một dáng sống hai giây mà chỉ trôi đi thì mắt đọc ra con dấu, dù bên trong có cuộn. Khói cần ba thứ cùng lúc:
-
-1. **Đổi đường bao theo tuổi**, ghi vào `stages`, ít nhất ba mốc: `[[0, "gốc dày, ngọn tù"], [0.35, "ngọn cuộn chữ S, màng hai trượt ra"], [0.7, "thủng hai lỗ, ngọn xé ba ngón"], [1, "đứt khỏi gốc, còn vài sợi"]]`. Dựng bằng `flipbook` có trộn khung, hoặc `morph`.
-2. **Mỗi bản một đời riêng**, ghi vào `vary`: `{"life": [1.4, 3.2], "speed": [0.5, 1.5], "size": [0.6, 1.5], "shape": "4 luồng gốc, lật ngẫu nhiên, vào ở khung 0–3, cuộn trái phải xen nhau"}`. `speed` và `size` là hệ số. Dưới 1,7 lần là cả đám đi như một.
-3. **Sinh theo cơn**: hai ba cơn to nhỏ khác nhau, giữa các cơn gần như trống. Sinh đều tăm tắp là băng chuyền.
-
-| Mốc | Tốc độ | Dáng | Độ đặc |
-|---|---|---|---|
-| 0–15% | nhanh nhất | gốc dày, một mép sắc | lên nhanh, chưa đầy |
-| 15–45% | hãm còn một nửa | ngọn cuộn, thân thắt lại, màng hai trượt lệch | đầy nhất |
-| 45–75% | trôi | thủng lỗ, ngọn xé | bắt đầu loãng từ ngọn |
-| 75–100% | gần đứng | rời gốc, vài sợi | tan từ mép vào, không tắt đều |
-
-Đứng cạnh nhau thì hai lớp khói không dùng chung curve, chung nhiễu, chung tốc độ. `check` so từng cặp trong một nhóm.
-
-**Biên độ phải thấy được.** Méo hoặc cuộn dưới 5% bề rộng ô thì tắt đi cũng không ai biết. `flow` từ 0,12, `warp` từ 0,05. Bước dựng lấy đúng số này, muốn giảm thì sửa lại ở đây.
-
-## Số đo để đặt
-
-**Họ Erosion** (1397 lớp, 74%). Bốn kênh theo từng hạt:
-
-| Kênh | Việc | Có dùng | Giá trị thường gặp |
-|---|---|---|---|
-| dp.x | tan | 33% | 1 → 0 |
-| dp.z | quét ô main | 20% | 0 → 1, hoặc −0,7 → 0,7 |
-| dp.w | lực méo | 5% | quanh 0,24 |
-| dp.y | dời dải sáng theo v | 4% | |
-
-Trôi theo thời gian: nhiễu 29% số lớp, ô erode 16%, ô main 5%, mask 3%. Tốc độ quen dùng 0,2 / 0,5 / 1,0 UV mỗi giây, chạy theo v nhiều hơn theo u một chút (60/40).
-
-**Flipbook** (165 lớp, 9%): 6–20 khung, 10–23 hình mỗi giây, giữa là 15. Lưới 2×4, 3×2, 4×4 chiếm hai phần ba. 16% còn méo thêm bằng nhiễu trong từng ô, nhờ vậy bớt thấy giật khung. Sheet chạy dưới 15 hình mỗi giây thì trộn hai khung liền nhau.
-
-**Gradient** (124 lớp, 7%): một texture xám ra ba màu, 34% có méo, 23% đổi màu theo tuổi. **Simple** (5%): texture nhân HDR, luôn cộng sáng. **Trail** (2%): hai mask trôi nhân nhau, tắt dần về đuôi.
-
-Ngoài shader: 69% số lớp đổi cỡ, 57% đổi độ đặc, 35% đổi màu. Một nửa số lớp sống dưới nửa giây.
+| gai, lóe dưới 0,4 s, tia lửa, mảnh | `none` | dài ra rồi co, bay rồi hãm |
 
 ## Tổ hợp hay gặp
 
@@ -92,33 +99,6 @@ Ngoài shader: 69% số lớp đổi cỡ, 57% đổi độ đặc, 35% đổi m
 - **Quầng ngược làm erode**: tan từ tâm ra, thành vòng rỗng.
 - **Dải chuyển tông làm erode**: tan từ mép này sang mép kia, đọc như bị cuốn đi.
 - **Lệch nhịp.** Hạt cứng (tia, vụn) lệch nhau tốc độ 10–20% và pha ngẫu nhiên. Khói, hơi, bụi lệch từ 1,7 lần trở lên ở cả đời, tốc độ và cỡ. Không thì cả đám tan cùng một khung.
-
-## Chọn nhiễu
-
-| `noise` | Hình | Hợp với |
-|---|---|---|
-| `cloud` | mây mềm | khói, tan vạn năng |
-| `cell` | ô tế bào | băng, đá, khiên |
-| `vein` | vân mảnh viền ô | nứt, năng lượng trong thân, dung nham |
-| `streak` | vệt dài một hướng | beam, cột, luồng gió, vệt chém |
-| `bubble` | bong bóng | độc, nước, bọt |
-| `blob` | mảng loang cứng | khói toon, tan kiểu cắt giấy |
-| `pixel` | ô vuông | số hóa, dịch chuyển |
-| `zigzag` | tia gấp khúc | điện chạy trên mặt |
-
-- Nhiễu thô (1–2 lần lặp trên hình) cho mảng to, nhiễu mịn cho vụn. Tan bằng nhiễu mịn thì lốm đốm như nhiễu sóng.
-- Nhiễu của vệt kéo dài theo chiều chạy, không ngang.
-- Mép tan: 0 là cắt cứng (toon, stylized), 1 là mềm (khói, realistic).
-
-## Giữ cho mượt
-
-- Không gì bật ra hay biến mất giữa hai nhịp 1/60 s, trừ khung chạm và `flicker`.
-- `pan` trên ô ghép liền phải khớp mối nối, trên ô `clamp` thì hình chạy mất.
-- `flicker`: mỗi dáng sống 1–3 khung ở 30 fps, nhiều hạt lệch nhịp để không lúc nào tắt hẳn.
-- `sweep` có hai đầu ô để trống, nếu không thì khung đầu và khung cuối thấy một vạch cắt.
-- `morph` cần hai dáng cùng tâm, cùng khối lượng. Khác nhiều thì cho gối nhau 0,15–0,2 s.
-- `warp` trên 0,3 làm nát nét vẽ. Nét càng sắc càng ít méo.
-- Curve kéo dài quá 2,5 s thì mắt không thấy nó chạy. Dồn vào đầu hoặc cuối đời.
 
 ## Xem kỹ thuật chạy thật
 

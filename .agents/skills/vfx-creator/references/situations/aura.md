@@ -1,5 +1,7 @@
 # aura: trạng thái trên người và vũ khí
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Báo **đang có hiệu ứng gì** suốt nhiều giây mà không che dáng nhân vật. Motion chính: lặp khít `rise` và `breathe`; hướng của hạt nói lên tốt hay xấu.
 Mẫu: `aura-realistic`, `aura-stylized`.
 

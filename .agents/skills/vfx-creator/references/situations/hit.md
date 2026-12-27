@@ -1,5 +1,7 @@
 # hit: trúng đòn, đỡ đòn
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Báo **trúng ở đâu, mạnh cỡ nào, lực từ hướng nào** trong 0,1 s đầu. Motion chính: `pop` ở điểm chạm rồi `burst` lệch theo hướng đòn.
 Mẫu: `hit-realistic`, `hit-stylized`.
 
@@ -39,6 +41,8 @@ Realistic: vật liệu bị trúng quyết định hiệu ứng (kim loại ra 
 Tia, gai, mảnh phủ một nón 90–120° quanh hướng dội ngược, không chỉ tỏa trên mặt ảnh; vài mảnh bay về phía camera, vài mảnh ra sau lưng mục tiêu. Sét gãy theo mọi hướng: `form3d.py make bolt`.
 
 ## Lỗi hay gặp
+- Vệt to (móc, vuốt, lưỡi lửa, sao) giữ nguyên một dáng, chỉ phóng, xoay, mờ: nhìn cứng như con dấu. Sống từ 0,4 s thì phải có chuỗi dáng, bảng ở [slash.md](slash.md#3-vệt-trúng-đòn-phải-đổi-dáng).
+- Lõi trúng đòn, vết cháy kéo dài mà sinh lại liên tục: thành đốm chớp tắt. Dùng vài lớp sống suốt và biến đổi, xem [timing-motion.md](../timing-motion.md#không-bật-không-nháy).
 - Khói `rise` lâu và dày: che nhân vật, đòn sau đè lên đòn trước.
 - Mọi hạt tỏa đều: không biết bị đánh từ phía nào.
 - Lóe to hơn thân người: mọi đòn đều thành đòn chí mạng.

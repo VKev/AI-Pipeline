@@ -27,7 +27,7 @@ from pack import ASSETS, SLOTS, image_uri, meshes, pack, textures
 MARK = "<!-- vfx-creator:1 -->"
 MARKS = (MARK, "<!-- vfx-stylized:1 -->")  # trang dựng bằng bản cũ vẫn mở và ghi đè được
 SITUATIONS = {"slash", "hit", "explosion", "muzzle", "projectile", "beam", "slam", "dust", "dash", "telegraph", "charge", "zone", "aura", "shield", "appear", "ambient"}
-FAMILIES = {"energy", "erosion", "simple", "flipbook", "gradient", "trail", "toon", "solid"}
+FAMILIES = {"energy", "erosion", "simple", "flipbook", "gradient", "trail", "toon", "solid", "wind", "water", "splash"}
 BLOCKS = ("capsule", "cylinder", "sphere", "box")
 MAKES = ("painted", "ramp", "noise", "shader", "mesh")
 NEED = ("id", "name", "job", "phase", "tier", "group", "order", "family", "mesh", "blend", "hdr", "life", "enter", "leave")
@@ -56,6 +56,36 @@ def coloured(path):
         a = np.asarray(im.convert("RGBA").resize((96, 96)), np.float32)
     m = a[..., 3] > 25
     return bool(m.any()) and float(np.abs(a[..., 0] - a[..., 2])[m].mean()) > 4
+
+
+def swing(spec, base):
+    """Ba lỗi hay gặp của nhát chém: dải bị vặn méo, nét đứng im sau khi kiếm đi qua, vệt trúng đòn giữ nguyên một dáng. Xem references/situations/slash.md."""
+    sys.path.insert(0, str(ASSETS.parents[1] / "vfx-motion" / "scripts"))
+    from arc import measure
+    own, out, still, stiff, size = Path(base) / "mesh", [], [], [], {}
+    span = lambda c, a=0., b=1.: 0 if not isinstance(c, list) or not c or not isinstance(c[0], list) else max((v for t, v in c if a <= t <= b), default=0) - min((v for t, v in c if a <= t <= b), default=0)
+    for q in spec["layers"]:
+        P, m, f = q.get("params") or {}, str(q.get("mesh")), q.get("frame") or {}
+        life = q.get("life")
+        points = (q.get("emit") or {}).get("points") or []
+        lives = [p["life"] for p in points if isinstance(p.get("life"), (int, float))] or (life if isinstance(life, list) else [life or 0])
+        band = "sweep" in (q.get("motion") or []) and (m.startswith("arc-") or (own / f"{m}.obj").exists())
+        if band and m not in size and (own / f"{m}.obj").exists():
+            size[m] = measure(own / f"{m}.obj")
+        if band and max(lives) >= .35 and span(q.get("dpz"), .25) < .02 and not any(P.get("panWarpMain", [0, 0])[:2]) and not q.get("spin"):
+            still.append(q["id"])
+        big = max([p.get("size") or p.get("len") or 0 for p in points if all(isinstance(p.get(k, 0), (int, float)) for k in ("size", "len"))] or [0])
+        moves = f.get("run") or f.get("fps") or f.get("curve") or q.get("morph") or any(P.get("flow") or []) or span(q.get("dpx"), 0, .5) > .15
+        if m == "quad" and q.get("phase") != "tàn dư" and q.get("orient") != "velocity" and max(lives) >= .4 and .4 <= big and len(points) <= 12 and not moves and not q.get("flicker") and "glow" not in str((q.get("tex") or {}).get("main")) and (q.get("tex") or {}).get("main") != "white":
+            stiff.append(q["id"])
+    for m, (flat, even, _) in size.items():
+        if flat > 4 or even is not None and even > 6:
+            out.append(f"HỎNG chém: mesh {m} vênh khỏi mặt phẳng {flat:.0f}%" + (f", bán kính mép ngoài lệch {even:.0f}%" if even is not None else "") + ". Dải sẽ méo khi xoay: dựng lại bằng vfx-motion/scripts/arc.py fit rồi mesh.")
+    if still:
+        out.append("HỎNG chém: nét trên dải đứng im sau khi kiếm đi qua: " + ", ".join(still) + ". Cho dpz chạy về phía kiếm suốt đời lớp (params.scroll [1,0,0,0], lớp tan [1,0,1,0]).")
+    if stiff:
+        out.append("HỎNG chém: vệt trúng đòn sống từ 0,4 s mà giữ một dáng: " + ", ".join(stiff) + ". Vẽ chuỗi dáng (frame.run), hoặc morph, flow.")
+    return out
 
 
 def validate(spec, base):
@@ -94,6 +124,17 @@ def validate(spec, base):
             bad.append(f"{w}: axis là [x,y,z] khác 0")
         if not any(q.get("comp") == c.get("id") for q in spec.get("layers", [])):
             bad.append(f"{w}: chưa có lớp nào")
+    screen = json.loads((ASSETS.parents[1] / "vfx-post" / "assets" / "effects.json").read_text(encoding="utf-8"))["kinds"]
+    for q in spec.get("post") or []:
+        w, k = f"post {q.get('id')}", q.get("curve") or []
+        if (screen.get(q.get("kind")) or {}).get("run") != "post":
+            bad.append(f"{w}: không có hiệu ứng màn hình {q.get('kind')}. Có: {', '.join(i for i, v in screen.items() if v['run'] == 'post')}")
+        elif len(k) < 2 or not all(isinstance(p, list) and len(p) == 2 and all(map(number, p)) for p in k) or any(b[0] <= a[0] for a, b in zip(k, k[1:])):
+            bad.append(f"{w}: curve là [[giây, 0–1], …], giây tăng dần, ít nhất hai mốc")
+        elif q.get("id") in {x.get("id") for x in spec["post"] if x is not q}:
+            bad.append(f"{w}: id trùng nhau")
+        if q.get("tex") and (q["kind"] != "edge" or q["tex"] not in tex or not (isinstance(q.get("grid"), list) and len(q["grid"]) == 2) or not number(q.get("t0")) or not number(q.get("fps"))):
+            bad.append(f"{w}: phim chỉ dùng cho edge, cần tex có trong tex/, grid [cột, hàng], t0 giây của khung đầu, fps")
     for c in spec.get("changes") or []:
         if not all(str(c.get(k, "")).strip() for k in ("comp", "ref", "now", "why")):
             bad.append("changes: mỗi dòng cần comp, ref, now, why")
@@ -111,6 +152,10 @@ def validate(spec, base):
                 bad.append(f"{w}: cần style (nét vẽ thế nào) và make là một trong {', '.join(MAKES)}")
         elif not str(c.get("why", "")).strip():
             bad.append(f"{w}: chưa có lớp nào dựng, hoặc ghi why là vì sao bỏ")
+    winds = {q.get("id") for q in spec.get("winds") or []}
+    for q in spec.get("winds") or []:
+        if not all(q.get(k) for k in ("id", "at", "height", "profile", "keys")):
+            bad.append(f"winds {q.get('id')}: cần id, at, height, profile, keys")
     for i, q in enumerate(spec.get("layers", [])):
         w = q.get("id", f"lớp thứ {i + 1}")
         bad += [f"{w}: thiếu {k}" for k in NEED if q.get(k) in (None, "")]
@@ -122,8 +167,15 @@ def validate(spec, base):
         ids.add(w)
         if comps and q.get("comp") not in names:
             bad.append(f"{w}: comp {q.get('comp')} chưa khai trong components")
-        if q.get("mesh") == "path" and not all(p.get("path") for p in (q.get("emit") or {}).get("points") or [{}]):
-            bad.append(f"{w}: mesh path cần emit.points[].path")
+        if q.get("mesh") == "path" and not all(p.get("path") or p.get("gust") for p in (q.get("emit") or {}).get("points") or [{}]):
+            bad.append(f"{w}: mesh path cần emit.points[].path, hoặc gust nếu dải bám theo gió")
+        rides = q.get("mesh") == "wind" or any(p.get("gust") for p in (q.get("emit") or {}).get("points") or [])
+        if rides and q.get("wind") not in winds:
+            bad.append(f"{w}: lớp bám gió cần wind là id trong spec.winds")
+        if (q.get("mesh") == "wind") != (q.get("family") == "wind"):
+            bad.append(f"{w}: mesh wind đi cùng family wind")
+        if q.get("family") == "water" and (q.get("mesh") != "path" or not q.get("flowCurve") or not q.get("band") or not {"main", "mask", "foam", "warp"} <= set(q.get("tex") or {})):
+            bad.append(f"{w}: family water cần mesh path có band, flowCurve (mét nước đã trượt theo tuổi) và bốn ô texture main, mask, foam, warp. Xem references/liquid.md")
         if q.get("orient") == "face" and not q.get("axis"):
             bad.append(f"{w}: orient face cần axis")
         if (q.get("move") or {}).get("type") == "orbit" and not all((q["move"].get(k) is not None) for k in ("at", "axis", "radius")):
@@ -139,12 +191,12 @@ def validate(spec, base):
         for m in q.get("motion") or []:
             if m not in motions:
                 bad.append(f"{w}: không có motion {m}")
-        if q.get("mesh") not in ("quad", "ribbon", "path") and q.get("mesh") not in mesh:
+        if q.get("mesh") not in ("quad", "ribbon", "path", "wind") and q.get("mesh") not in mesh:
             bad.append(f"{w}: không có mesh {q.get('mesh')}")
         for s, v in (q.get("tex") or {}).items():
-            if s not in (*SLOTS, "from") or (v != "white" and v not in tex) or (s == "from" and not q.get("morph")):
+            if s not in (*SLOTS, "from", *(("foam", "clip") if q.get("family") == "water" else ())) or (v != "white" and v not in tex) or (s == "from" and not q.get("morph")):
                 bad.append(f"{w}: ô {s}: " + (f"chưa có texture {v}, vẽ vào tex/ bằng paint.py" if s in SLOTS else f"không hợp lệ ({v}), from đi cùng morph"))
-        for k in ("sizeCurve", "alphaCurve", "dpx", "dpy", "dpz", "dpw", "lenCurve", "widCurve", "heatCurve", "heatAdd", "hdrCurve"):
+        for k in ("sizeCurve", "alphaCurve", "dpx", "dpy", "dpz", "dpw", "lenCurve", "widCurve", "heatCurve", "heatAdd", "hdrCurve", "flowCurve", "born", "gone"):
             if q.get(k) is not None:
                 curve(f"{w}.{k}", q[k])
         if (q.get("move") or {}).get("speed") is not None:
@@ -197,7 +249,7 @@ def validate(spec, base):
     for q in spec["layers"]:                                         # màu nằm ở shader: texture phải xám, và lớp dùng texture vẽ phải có dải màu
         k, P = (q.get("tex") or {}).get("main"), q.get("params") or {}
         if k in tex and tex[k].get("own"):
-            dyed |= {k} if coloured(tex[k]["path"]) else set()
+            dyed |= {k} if q.get("family") != "water" and coloured(tex[k]["path"]) else set()      # họ water: mỗi kênh là một bản đồ xám riêng
             if k not in dyed and P.get("paint") and not P.get("ramp"):
                 bare.append(q["id"])
     if dyed:
@@ -206,6 +258,9 @@ def validate(spec, base):
         print("Lưu ý: texture xám mà chưa có params.ramp, sẽ hiện trắng đen:", ", ".join(bare) + '. Ghi "ramp": "<id texture>".')
     if not spec.get("situation"):
         print("Lưu ý: chưa ghi situation, trang bỏ qua các mục soát theo tình huống.")
+    if spec.get("situation") in ("slash", "hit"):
+        for line in swing(spec, base):
+            print(line)
     if spec.get("refs") and "stylized" in str(spec.get("style") or ""):
         f = Path(base) / "tex" / "style.json"
         if not f.exists():
@@ -402,7 +457,7 @@ def check(page):
 
 
 JUMPS = """([cam, a, b]) => { const w = 320, h = 180, c = document.createElement('canvas'), o = []; lab.resize(w, h); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); let p = null;
-  for (let i = a; i <= b; i++) { lab.draw(i / 60, { cam, bg: 'stage', person: true }); x.drawImage($lab, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; let n = 0;
+  for (let i = a; i <= b; i++) { lab.draw(i / 60, { cam, bg: 'stage', person: true, post: false }); x.drawImage($lab, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; let n = 0;
     if (p) for (let k = 0; k < d.length; k += 4) if (Math.abs(d[k] + d[k + 1] + d[k + 2] - p[k] - p[k + 1] - p[k + 2]) > 60) n++; o.push([i, n]); p = d; } return o; }"""
 
 
@@ -499,6 +554,28 @@ def comp(page, cid, out):
     print(out, "| lúc mạnh nhất", f"{r['at']:.2f} s |", r["text"])
 
 
+ORBIT = [(0, 16), (60, 12), (120, 6), (200, 16), (270, 8), (0, 48)]
+
+
+def orbit(page, out, times, width):
+    """Cả effect ở sáu góc, mỗi giây một hàng: ngang tầm mắt, chéo, sau lưng, từ trên. Nhìn một lần là thấy tấm nào cong sẵn mà quay về camera."""
+    from PIL import Image, ImageDraw
+    b, w, h = Browser(page), width, round(width * 9 / 16)
+    pics = b.p.evaluate(
+        "([T,A,w,h])=>{const c=S.cameras.game||Object.values(S.cameras)[0],g=c.target,D=Math.hypot(...c.pos.map((v,i)=>v-g[i])),y0=Math.atan2(c.pos[0]-g[0],c.pos[2]-g[2]);lab.resize(w,h);"
+        "return T.map(t=>A.map(([y,p])=>{y=y0+y*Math.PI/180;p*=Math.PI/180;lab.draw(t,{cam:{...c,pos:[g[0]+D*Math.sin(y)*Math.cos(p),Math.max(.15,g[1]+D*Math.sin(p)),g[2]+D*Math.cos(y)*Math.cos(p)]},bg:'stage',person:((S.stage||{}).actors||[]).length>0});return $lab.toDataURL('image/png')}))}",
+        [times, ORBIT, w, h])
+    b.close()
+    o = Image.new("RGB", (len(ORBIT) * (w + 4), len(times) * (h + 4)))
+    for j, (t, row) in enumerate(zip(times, pics)):
+        for i, ((y, p), u) in enumerate(zip(ORBIT, row)):
+            im = Image.open(io.BytesIO(base64.b64decode(u.split(",")[1]))).convert("RGB")
+            ImageDraw.Draw(im).text((6, 5), f"{t:g} s, xoay {y}, cao {p}", fill=(255, 255, 0))
+            o.paste(im, (i * (w + 4), j * (h + 4)))
+    o.save(out)
+    print(out)
+
+
 def ramp(src, layer, out):
     """Dải màu của một lớp: u = độ xám, v = tuổi (đáy ảnh là lúc sinh). Lưu căn bậc hai của màu tuyến tính chia cho _RampMax."""
     from PIL import Image
@@ -534,12 +611,15 @@ def main():
         s.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n, args in (("start", ("folder", "out")), ("brief", ("folder",)), ("publish", ("src", "folder")), ("build", ("src", "out")), ("check", ("page",)), ("film", ("page", "out")), ("shot", ("page", "out")), ("comp", ("page", "id", "out")), ("spec", ("page", "out")), ("jumps", ("page",)), ("ramp", ("src", "layer", "out"))):
+    for n, args in (("start", ("folder", "out")), ("brief", ("folder",)), ("publish", ("src", "folder")), ("build", ("src", "out")), ("check", ("page",)), ("film", ("page", "out")), ("shot", ("page", "out")), ("comp", ("page", "id", "out")), ("orbit", ("page", "out")), ("spec", ("page", "out")), ("jumps", ("page",)), ("ramp", ("src", "layer", "out"))):
         p = sub.add_parser(n)
         for x in args:
             p.add_argument(x)
         if n == "brief":
             p.add_argument("who", nargs="?", help="ID nhóm hoặc part; bỏ trống là in hết")
+        if n == "orbit":
+            p.add_argument("--t", default="0.1", help="các giây cần xem, cách nhau dấu phẩy: lúc giữ, khung chạm, lúc tan")
+            p.add_argument("--width", type=int, default=400)
         if n == "jumps":
             p.add_argument("--cam", default="game", help="tên camera, cách nhau dấu phẩy")
         if n == "film":
@@ -570,6 +650,8 @@ def main():
         shot(a.page, a.out, a)
     elif a.cmd == "comp":
         comp(a.page, a.id, a.out)
+    elif a.cmd == "orbit":
+        orbit(a.page, a.out, [float(v) for v in a.t.split(",")], a.width)
     elif a.cmd == "jumps":
         jumps(a.page, a.cam.split(","))
     elif a.cmd == "ramp":

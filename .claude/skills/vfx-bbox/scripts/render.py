@@ -74,7 +74,7 @@ def build(folder, data):
     book=Book(folder)
     book.put('bbox',data)
     print('IDs',len(ids),'boxes',counts,'details inside a container',sum('in' in t for t in data['tracks']),'dismissed spots',len(data.get('skip',[])),'families',len(data.get('families',[])))
-    if loose: print('strokes without a family',len(loose),', '.join(loose[:30]),'| see SKILL.md, step 5')
+    if loose: print('strokes without a family',len(loose),', '.join(loose[:30]),'| see references/strokes.md')
     for q in doubts(data,(images[0]['w'],images[0]['h'])): print('LOOK',*q,sep=' | ')
     book.save()
 

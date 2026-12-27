@@ -18,7 +18,7 @@
  },
  "sources": {"paint": "Tự vẽ", "lift": "Nhấc nét từ ảnh ref", "kho": "Lấy trong kho", "code": "Sinh bằng công thức"},
  "shapes": {
-  "blob": "Cụm nhiều múi", "plume": "Luồng có gốc, ngọn xé", "plate": "Tấm liền có gân", "streak": "Vệt thoi", "bolt": "Tia gãy khúc", "arc": "Cung khuyết", "ring": "Vòng", "petal": "Cánh, lưỡi", "shard": "Mảnh vát cạnh", "strip": "Dải dài lát tiếp",
+  "blob": "Cụm nhiều múi", "plume": "Luồng có gốc, ngọn xé", "splash": "Mảng văng có khe, cổ thắt, vụn", "plate": "Tấm liền có gân", "streak": "Vệt thoi", "bolt": "Tia gãy khúc", "arc": "Cung khuyết", "ring": "Vòng", "petal": "Cánh, lưỡi", "shard": "Mảnh vát cạnh", "strip": "Dải dài lát tiếp",
   "tile": "Ô lát hai chiều", "swirl": "Xoáy", "star": "Sao lóe", "web": "Mạng tơ", "crack": "Vết nứt", "glyph": "Ký hiệu", "disc": "Đĩa loang", "wave": "Sóng lụa"
  },
  "shader": {

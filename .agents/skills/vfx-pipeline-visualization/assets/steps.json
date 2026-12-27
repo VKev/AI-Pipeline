@@ -7,7 +7,8 @@
   "do": [
    "Xếp ảnh theo thứ tự thời gian, giữ nguyên kích thước gốc.",
    "So vật đứng yên như tường, sàn giữa các ảnh để biết camera có di chuyển không.",
-   "Ghi ra những thứ ảnh tĩnh không cho biết: mốc giây, chiều sâu, kiểu blend, UV chạy."
+   "Ghi ra những thứ ảnh tĩnh không cho biết: mốc giây, chiều sâu, kiểu blend, UV chạy.",
+   "Ref là video: đo xem máy quay có lao vào hay lia đi không, và khung đầu có còn tàn dư của đòn trước không."
   ],
   "done": "Mọi ảnh cùng cỡ, đúng thứ tự, đã biết camera đứng yên hay không.",
   "avoid": [
@@ -23,15 +24,18 @@
   "needs": "bbox",
   "ask": "Trong từng ảnh có những gì, và vật nào là vật cũ?",
   "do": [
-   "Kiểm kê từng ảnh riêng, chưa so với ảnh khác. Mỗi tia, mỗi viên đá một hộp.",
+   "Xem ảnh có bị phóng to so với nguồn không, và thứ gì đứng yên ở mọi ảnh (đó là cảnh nền).",
+   "Kiểm kê từng ảnh riêng, chưa so với ảnh khác. Mỗi tia, mỗi viên đá, mỗi mảng bọt một hộp.",
    "Chỗ dày thì cắt ô phóng to rồi mới đặt hộp.",
    "Ghép ID giữa hai ảnh liền nhau theo hướng bay, góc, dáng và độ sáng, không ghép chỉ vì ở gần.",
-   "Khớp chưa chắc thì giữ ID riêng và đánh dấu hỏi."
+   "Khớp chưa chắc thì giữ ID riêng và đánh dấu hỏi.",
+   "Hình nào lặp lại dấu lạ của hình khác (cùng khía, cùng lỗ, cùng móc) thì ghi vào mô tả, vẫn giữ ID riêng."
   ],
   "done": "Mỗi ID có tối đa một hộp trong một ảnh, và đã soát cả đời của ID đó.",
   "avoid": [
    "Gộp nhiều hạt vào một hộp.",
-   "Đặt hộp cho thứ đang bị che."
+   "Đặt hộp cho thứ đang bị che.",
+   "Nối hai bản sao ở hai chỗ thành một ID đang bay."
   ],
   "out": "hộp và ID trên trang này",
   "skill": "vfx-bbox",
@@ -43,6 +47,7 @@
   "needs": "motion",
   "ask": "Lực nào đẩy, và mỗi vật bay theo lực đó ra sao trong 3D?",
   "do": [
+   "Trừ chuyển động của máy quay ra trước, để không đọc nhầm thành vật tự nở hay tự trôi.",
    "Tìm vector lực tổng quát trước: từ đâu tới đâu, mạnh nhất lúc nào, cái gì dội lại.",
    "Mỗi component lấy luật bay từ lực của nó: hút vào thì nhanh dần, văng ra thì hãm lại, vật nặng thì rơi.",
    "Đặt đường bay vào không gian: phủ cầu, nón hoặc quấn quanh trục, không nằm trên một mặt phẳng.",
@@ -69,12 +74,14 @@
    "Tách theo chỗ gắn trước: nòng, đạn, điểm trúng, mặt sàn. Mỗi chỗ một prefab.",
    "Trong một nhóm, gộp các ID cùng dáng, cùng luật bay, cùng đồng hồ.",
    "Chỉ tách khi nêu được lý do: khác hình, khác kiểu dựng, khác đồng hồ, khác chuyển động, khác màu, khác cỡ.",
-   "Tìm lớp không có hộp, như quầng sáng và ánh hắt sàn, bằng cách trừ với ảnh không có effect."
+   "Tìm lớp không có hộp, như quầng sáng và ánh hắt sàn, bằng cách trừ với ảnh không có effect.",
+   "Tìm component được dùng lại: bỏ màu, xoay về cùng trục, lật thử, so ở cùng tuổi. Ghi nguồn, mọi chỗ dùng, mỗi chỗ đổi gì."
   ],
   "done": "Mỗi hộp thuộc đúng một part, và part nào cũng có lý do tách.",
   "avoid": [
    "Tách vì đông hạt.",
-   "Gộp lửa và khói khi khói còn mà lửa đã tắt."
+   "Gộp lửa và khói khi khói còn mà lửa đã tắt.",
+   "Gọi hai thứ là một chỉ vì đường bao na ná, hoặc coi bản bị xoay, lật là hình mới."
   ],
   "out": "nhóm và part trên trang này",
   "skill": "vfx-parts",
@@ -93,6 +100,7 @@
    "Không có bề dày nhưng phải ôm một trục, một mặt sàn hay một vỏ thì là mesh, đứng yên khi camera xoay.",
    "Hình trông như nhau từ mọi phía thì là tấm quay về camera. Có hướng bay thì khóa trục dài theo hướng đó.",
    "Nối hai điểm hoặc uốn trong không gian thì là dải dọc đường cong.",
+   "Quay về camera hay nằm yên thì quyết cho từng part, bằng mọi góc ref có: ở góc nhìn đúng mép, vật còn rộng là quay, còn một vạch là nằm yên.",
    "Ghi chỗ gắn, trục, cỡ bằng mét và chiều UV cho từng part."
   ],
   "done": "Xoay 45°, 90°, 180° và nhìn từ trên, part nào cũng giữ đúng nghĩa của nó.",
@@ -118,13 +126,15 @@
    "Chọn kiểu: nét tay stylized, mảng cứng 2–3 tông, bóng một tông, nét sắc lõi sáng, khói mềm, hoa văn, nhiễu.",
    "Tả hình của ô: dáng ngoài, chỗ dày chỗ mảnh, đầu và đuôi, có mấy bậc xám.",
    "Vẽ thuần trắng đen. Độ xám là vị trí trên dải màu, alpha là chỗ có nét. Màu để shader tô.",
-   "Mỗi nét trọn trong một ô có đúng tỉ lệ dài rộng khi hiện lên. Dải dài thêm thì lát tiếp, không kéo giãn."
+   "Mỗi nét trọn trong một ô có đúng tỉ lệ dài rộng khi hiện lên. Dải dài thêm thì lát tiếp, không kéo giãn.",
+   "Hình dùng nhiều nơi thì vẽ một ô ở nguồn, đủ nét cho chỗ to nhất. Màu, cỡ, chỗ cắt của từng nơi để shader lo."
   ],
   "done": "Đặt ô xám cạnh vùng ref đã bỏ màu ở cùng cỡ thì nhận ra cùng tay vẽ.",
   "avoid": [
    "Vẽ sẵn màu, quầng hay nhòe vào texture: sau này không đổi màu được.",
    "Ghép hình từ hình tròn, tam giác đều.",
-   "Kéo một ô cho vừa dải dài."
+   "Kéo một ô cho vừa dải dài.",
+   "Vẽ lại một hình đã có chỉ vì ở chỗ khác nó xoay hay đổi màu."
   ],
   "out": "ô texture xám và dải màu cho từng part",
   "skill": "vfx-texture",
@@ -139,6 +149,7 @@
   ],
   "ask": "Đứng yên một chỗ thì hình bên trong có tự đổi không?",
   "do": [
+   "Đọc đời của từng mảnh trên ref: một hạt là gì, khung sau nó dời, uốn, thủng, đứt ở đâu, chỗ nào mất trước.",
    "Hỏi từng part: chỉ dời, phóng, mờ là đủ, hay hình bên trong phải chảy, tan, đổi dáng? Đủ rồi thì để texture đứng yên.",
    "Mesh thì thường quét hoặc cuộn UV. Tấm quay về camera thì thường chỉ đổi cỡ, độ đặc, hoặc chạy từng ô.",
    "Chọn ít kỹ thuật nhất: một cái chính, thêm nhiều nhất một cái phụ.",
@@ -147,6 +158,7 @@
   ],
   "done": "Mỗi part có một cách động rõ ràng, và tắt nó đi thì thấy thiếu.",
   "avoid": [
+   "Vẽ hình mới mỗi khung khi ref vẫn là hình cũ đang trôi và rách dần.",
    "Bật nhiễu méo cho mọi lớp: cả effect sôi lên như nhau.",
    "Cuộn texture có hình rõ: mắt bắt được nhịp lặp.",
    "Dùng sheet nhiều ô khi tan theo nhiễu đã đủ."
@@ -154,6 +166,30 @@
   "out": "kỹ thuật, tốc độ, curve và nhiễu cho từng part",
   "skill": "vfx-animation",
   "cmd": "python scripts/anim.py render INPUT_DIR anim.json"
+ },
+ {
+  "id": "post",
+  "name": "Màn hình",
+  "needs": "post",
+  "ask": "Cái gì xảy ra với cả khung hình, không phải với một vật trong cảnh?",
+  "do": [
+   "Che effect lại, chỉ nhìn bốn góc khung: khung nào góc đổi màu, sáng lên, vặn đi thì khung đó có hiệu ứng màn hình.",
+   "Đo từng khung: độ sáng, khung âm bản, kênh đỏ và lam lệch nhau bao xa ở giữa và ở rìa, nhiễu màu ở rìa, camera có dời không.",
+   "Mỗi hiệu ứng gắn với một lực: chạm, nổ, gồng. Không có lực nào gây ra thì bỏ.",
+   "Lên đỉnh ngay khung chạm, tắt trong vài phần mười giây. Chỉ cảnh báo và gồng mới lên từ từ.",
+   "Mọi loại hay dùng đều phải trả lời: dùng, hoặc bỏ vì sao.",
+   "So mẫu chạy trên trang với đúng ảnh ref đó rồi mới chốt số."
+  ],
+  "done": "Tắt từng hiệu ứng đều thấy cú đánh nhẹ đi, và chỗ giữa khung lúc nào cũng đọc được.",
+  "avoid": [
+   "Dựng nhiễu rìa hay lệch màu thành một lớp trong cảnh: xoay camera là lộ tấm.",
+   "Để tách màu suốt effect ở mức mạnh: mỏi mắt, chữ không đọc được.",
+   "Quá ba lần chớp trong một giây: nguy hiểm cho người nhạy cảm ánh sáng.",
+   "Dùng hậu kỳ để che hình còn yếu."
+  ],
+  "out": "danh sách hiệu ứng màn hình với curve theo giây, thông số, lực gây ra",
+  "skill": "vfx-post",
+  "cmd": "python scripts/post.py render INPUT_DIR post.json"
  },
  {
   "id": "shader",
@@ -165,7 +201,8 @@
    "Texture xám: tra dải màu theo độ xám và tuổi hạt, nên một cụm tự nguội dần và đổi màu không phải vẽ lại.",
    "Lõi đẩy lên HDR cho bloom bắt, thân và khe tối giữ dưới 1.",
    "Quầng, nhòe, tan đầu nét, loang và dày ở viền khối đều tính ở đây.",
-   "Alpha cho mọi lớp mang hình dạng. Add chỉ dành cho quầng sáng mềm."
+   "Alpha cho mọi lớp mang hình dạng. Add chỉ dành cho quầng sáng mềm.",
+   "Quầng rộng là một lượt vẽ riêng nhòe trên màn hình, không vẽ lên mặt dải."
   ],
   "done": "Mọi lớp chạy trên một họ có sẵn, xem ảnh xám vẫn tách được nền tối, thân và lõi.",
   "avoid": [
@@ -185,12 +222,14 @@
    "Đặt cú chạm ở khung 0 và để khung đó mạnh nhất.",
    "Cho tuổi thọ so le: lóe tắt trước, thân tắt sau, tàn dư tắt cuối.",
    "Bung khoảng 90% cỡ trong 3 khung, rồi chuyển sang cuộn và bốc chậm.",
-   "Vào bằng cỡ hoặc độ dài, ra bằng tan, co, nguội. Không vào và ra bằng cùng một cách."
+   "Vào bằng cỡ hoặc độ dài, ra bằng tan, co, nguội. Không vào và ra bằng cùng một cách.",
+   "So với ref theo thời gian: đỉnh sáng cùng khung, quầng nguội cùng tốc độ, đoạn giữa hai khung là hình đang đi chứ không phải hai ảnh trộn nhau."
   ],
   "done": "Chụp liền từng nhịp 1/60 giây không thấy khối nào bật ra hay biến mất, trừ cú chạm.",
   "avoid": [
    "Phồng đều rồi đứng yên.",
-   "Nối hai dáng vẽ bằng cắt cứng."
+   "Nối hai dáng vẽ bằng cắt cứng.",
+   "So từng ảnh đứng yên rồi kết luận chuyển động đã giống."
   ],
   "out": "delay, life và curve của từng lớp",
   "skill": "vfx-creator",
@@ -205,10 +244,14 @@
    "Xếp từ sàn lên: vết cháy, ánh hắt, vòng sóng, khói, lửa, gai, lõi, tia, đá.",
    "Bật dần từng lớp theo thứ tự vẽ, mỗi lớp phải thêm được một thông tin mới.",
    "Đặt cạnh ảnh ref ở cùng camera, sửa lớp lệch nhiều nhất trước.",
-   "Xem trên nền sáng, nền tối, và xoay camera."
+   "Soi mọi góc: góc nào ref có thì so với ref, góc nào ref không có thì xoay camera mà nhìn. Sửa xong một góc thì đo lại tất cả.",
+   "Xem trên nền sáng và nền tối.",
+   "Component dùng lại thì dựng nguồn cho đạt rồi mới đặt các bản, mỗi bản lệch góc, cỡ, giờ."
   ],
-  "done": "Tắt lớp nào cũng thấy khác, và từng cặp ảnh cạnh ref đã khớp dáng, màu, vị trí.",
+  "done": "Tắt lớp nào cũng thấy khác, từng cặp ảnh cạnh ref đã khớp dáng, màu, vị trí, và góc nào cũng đạt.",
   "avoid": [
+   "Chỉ so với ref ở một góc: lớp đặt sai độ sâu vẫn trông khớp ở đúng góc đó.",
+   "Đổi kiểu quay hay dời lớp cho vừa một góc: mỗi lớp chỉ có một chỗ đứng, một kiểu quay cho mọi góc.",
    "Vẽ khói sau lửa thì lửa bị che.",
    "Quá 6–8 lớp trong suốt phủ rộng chồng một chỗ: máy yếu sẽ giật."
   ],

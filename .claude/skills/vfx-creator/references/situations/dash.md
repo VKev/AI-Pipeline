@@ -1,5 +1,7 @@
 # dash: lướt, né, tăng tốc
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Nối **điểm đi với điểm đến** khi thân người đi quá nhanh để nhìn. Motion chính: `trail` dọc đường, `billow` ở chỗ đạp.
 Mẫu: `dash-realistic`, `dash-stylized`.
 

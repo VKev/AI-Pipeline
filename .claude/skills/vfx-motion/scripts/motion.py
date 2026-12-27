@@ -338,6 +338,7 @@ class Model:
     def arrows(self, i):
         """Measured arrows only. Never draw an inferred destination on a source."""
         out=[]
+        if self.n<2:return out
         a=min(i,self.n-2); b=a+1
         for t in self.tracks:
             k=t['id']; boxes=t['boxes']
@@ -396,6 +397,7 @@ def init(data, path, step):
             extra+=1
             if i<0:plan['preroll']=extra
             else:plan['inserts'][i]=extra
+    if len(data['files']) == 1: plan['preroll'], plan['tail'] = max(6, plan['preroll']), 6      # one picture: everything before and after it is a proposal
     plan['space'] = space.draft(data, plan)
     path.write_text(json.dumps(plan, ensure_ascii=False, indent=1), 'utf-8')
     print('origin', o, f'from {lines} motion lines'); print('roles', roles)
@@ -411,7 +413,7 @@ def init(data, path, step):
 
 def validate(data, plan):
     n, ids = len(data['files']), {t['id']: t for t in data['tracks']}
-    check(n>=2 and len(data['images'])==n and len(ids)==len(data['tracks']), 'Require >=2 aligned images and unique IDs')
+    check(n>=1 and len(data['images'])==n and len(ids)==len(data['tracks']), 'Require aligned images and unique IDs')
     check(len({(x['w'],x['h']) for x in data['images']})==1,'Align dimensions before measuring motion')
     check(all(re.fullmatch(r'[a-zA-Z0-9_-]{1,24}',k) and len(t['boxes'])==n and any(t['boxes']) for k,t in ids.items()),'Invalid ID or box sequence')
     check(0<plan.get('step',32)<1e6,'Invalid step')
@@ -419,6 +421,7 @@ def validate(data, plan):
     check(isinstance(plan.get('title'), str) and isinstance(plan.get('notes', ''), str), 'Invalid title or notes')
     check(len(plan['origin']) == 2 and all(isinstance(v, (int, float)) and math.isfinite(v) for v in plan['origin']), 'Invalid origin')
     check(whole(plan['preroll'], MAX_INSERT) and len(plan['inserts']) == n - 1 and all(whole(v, MAX_INSERT) for v in plan['inserts']), f'inserts needs {n-1} whole numbers up to {MAX_INSERT}')
+    check(whole(plan.get('tail', 0), MAX_INSERT) and (n > 1 or plan['preroll'] + plan.get('tail', 0) > 0), f'tail, the frames after the last image, is 0..{MAX_INSERT}. One image alone needs preroll or tail')
     for t in ids.values():
         check(plan['roles'].get(t['type']) in ROLES, f'Missing or invalid role for type {t["type"]}')
         for i,b in enumerate(t['boxes']):
@@ -432,7 +435,7 @@ def validate(data, plan):
         if 'poses' in v:
             last=-2
             for pt in v['poses']:
-                check(len(pt)==6 and all(type(f) in (float,int) and math.isfinite(f) for f in pt) and -1<=pt[0]<=n-1 and last<pt[0] and min(pt[3:5])>0 and 0<=pt[5]<=1,f'Invalid pose for {k}')
+                check(len(pt)==6 and all(type(f) in (float,int) and math.isfinite(f) for f in pt) and -1<=pt[0]<=n-1+(1 if plan.get('tail') else 0) and last<pt[0] and min(pt[3:5])>0 and 0<=pt[5]<=1,f'Invalid pose for {k}')
                 last=pt[0]
         seen = {i for i, b in enumerate(ids[k]['boxes']) if b}
         check(set(v.get('drop', [])) < seen, f'{k} must drop observed frames and keep at least one')
@@ -460,6 +463,7 @@ def render(book, data, plan, quality):
     for i in range(n):
         times.append(i)
         if i < n - 1: times += [i + j / (plan['inserts'][i] + 1) for j in range(1, plan['inserts'][i] + 1)]
+    times += [n - 1 + j / (plan.get('tail', 0) + 1) for j in range(1, plan.get('tail', 0) + 1)]          # what happens after the last picture, all of it hypothesis
     tracks = []
     for t in data['tracks']:
         k = t['id']; frames = []
@@ -530,10 +534,10 @@ if __name__ == '__main__':
             d = book.need('motion'); check(d.get('space'), 'The Motion step has no 3D motion. Add space to its plan and render again.')
             a.plan.write_text(json.dumps(dict(title=d['title'], files=d['files'], note='time 0 is image 1, metres, y up, floor y = 0', **d['space']), ensure_ascii=False), 'utf-8')
             print(a.plan, len(d['space']['items']), 'items,', len(d['space']['components']), 'components'); c = d['space'].get('clock')
-            if c: print('Seconds of each picture, for form3d.py:  --clock ' + ','.join(f'{i:g}:{s:g}' for i, s in c))
+            if c: print('Seconds of each picture, for form3d.py:  --clock ' + ','.join(f'{i:g}:{s:g}' for i, s in c if i == int(i)))
         else:
             data = book.need('bbox')
-            check(len(data['files']) >= 2, 'Need two or more source images')
+            check(len(data['files']) >= 1, 'Need a source image')
             if a.command == 'init':
                 check(a.step > 0, 'Use a positive step'); init(data, a.plan, a.step)
             else: render(book, data, json.loads(a.plan.read_text('utf-8-sig')), a.quality)

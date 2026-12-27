@@ -1,5 +1,9 @@
 # Nguyên tố
 
+**Loại:** Kiến thức.
+
+Đọc khi effect mang một nguyên tố (lửa, băng, sét, nước…) hoặc khi đổi nguyên tố.
+
 Nguyên tố đổi màu, texture và thêm một hai motion phụ; tình huống vẫn giữ motion chính. Chém lửa là `sweep` của [slash](situations/slash.md) cộng phần cháy của dòng "Lửa" bên dưới.
 
 Dải màu ghi tối → thân → lõi, RGB tuyến tính, HDR. Đây là tỉ lệ để bắt đầu; nhân lại theo tonemap của game và lấy màu ref nếu có.
@@ -24,4 +28,17 @@ Một nguyên tố giữ thân, nguyên tố kia chỉ lấy tàn dư hoặc đ�
 ## Đổi màu nhanh
 Texture xám nên đổi nguyên tố trong cùng một hệ thường chỉ cần đổi dải màu, trừ ba cặp phải đổi cả hình: lửa ↔ băng (mềm ↔ góc cạnh), sét ↔ nước (gấp khúc ↔ cong), thánh ↔ bóng tối (lõi sáng ↔ lõi đen).
 
-Tấm nước liền khối và vương miện nước bắn không có sẵn trong kho: dùng `flip-misc-11`, `flip-misc-12` cho bản nhỏ, còn bản lớn thì mô phỏng hoặc vẽ riêng.
+Tấm nước liền khối và nước bắn không có sẵn trong kho. Bản nhỏ dùng `flip-misc-11`, `flip-misc-12`. Bản lớn sinh bằng `scripts/water.py` rồi dựng bằng họ `water` và `splash`.
+
+## Nước trông thật ở đâu
+
+- **Trong mờ.** Thấy được cảnh phía sau, hơi cong đi. Đục đều là sơn, là nhựa.
+- **Sợi rất dài chạy dọc dòng**, dày mỏng lẫn lộn, bắt chéo nhau vài độ, chỗ đậm chỗ nhạt theo mảng lớn.
+- **Trắng ở viền và chỗ xé**, dưới một phần mười lòng nước, trừ lúc vừa chạm.
+- **Nhiều dòng bện nhau, không phải một tấm.** Giữa các dòng là lỗ dài hình hạt thóc nhìn xuyên ra nền, mỗi dòng có viền trắng riêng.
+- **Mép ngoài gọn, mép trong rách**, thủng lỗ dài theo dòng.
+- **Văng theo ba bước**: màng mỏng, dây có cổ hẹp, giọt. Mảnh văng trắng, có gai, cạnh lõm.
+- **Bọt là vài mảng lớn liền khối cộng nhiều vụn**, không phải nhiều mảnh bằng nhau. Mảng nằm ở chỗ nước đổi hướng: đầu lưỡi lúc hãm, chỗ dải chạm sàn, dưới chân, quanh tay cầm. Có video thì lấy đúng mảng đó bằng `foam.py`. Mỗi mảng là nhiều tia mảnh có khe hở, không phải một miếng trắng; sợi giữa chỉ chừng 1,5 điểm ảnh của video gốc (KN: chém nước).
+- **Hết lực thì mỏng đi rồi đứt**, đuôi rút trước, còn một nét trắng sau cùng. Không mờ đều cả tấm.
+
+Công thức và thông số: [liquid.md](liquid.md). Có ảnh hoặc video ref: [from-ref.md](from-ref.md). Số và lỗi của lần dựng nước trước: [experience/water.md](experience/water.md).

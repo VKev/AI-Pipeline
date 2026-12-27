@@ -1,12 +1,16 @@
 # Chỗ nào cần texture, chỗ nào để shader
 
+**Loại:** Kiến thức.
+
+Đọc khi chọn `need` cho từng part và khi phân việc giữa texture với shader.
+
 **Texture chỉ giữ hình và bậc xám. Màu và mọi thứ mờ do shader tính.**
 
 ## Ba câu hỏi
 
 Phóng ref 4–8 lần rồi hỏi từng part, dừng ở câu đầu tiên quyết được.
 
-1. **Che màu đi, mắt có còn nhớ hình của nó không?** Có mép, có nét trong, có bậc tông thì `draw`. Cùng họ nét **và cùng đường bao** với part khác thì `shared`, kèm `same` nói giống ở chỗ nào. Cùng chất liệu (đều là khói, đều là băng) chưa đủ.
+1. **Che màu đi, mắt có còn nhớ hình của nó không?** Có mép, có nét trong, có bậc tông thì `draw`. Cùng họ nét **và cùng đường bao** với part khác thì `shared`, kèm `same` nói giống ở chỗ nào. Cùng chất liệu (đều là khói, đều là băng) chưa đủ. Bản dùng lại của một hình thì hay bị xoay, lật, đổi cỡ, đổi màu, sinh trễ: xoay về cùng trục, bỏ màu, lật thử rồi mới kết luận là hình khác.
 2. **Nó chỉ cần chảy, tan, gợn?** Mù nền, bụi lót không có dáng: `stock`. Luồng khói có gốc, có chỗ vặn, có ngọn xé thì **không** thuộc loại này: đó là hình mắt nhớ đầu tiên, phải `draw`, mỗi luồng một dáng. Nhầm chỗ này là khói ra cục bông.
 3. **Bỏ texture, thay bằng công thức có mất gì không?** Loang tròn, quầng, cột sáng mềm, viền dày theo góc nhìn: không mất gì, `shader`. Vật rắn có mặt sáng mặt tối nhờ đèn: `none`.
 
@@ -27,6 +31,10 @@ Thứ người chơi nhìn vào thì vẽ, thứ đỡ phía sau thì shader ho�
 | viền khối trong dày lên, mặt khuất tối đi | shader theo góc nhìn. Vẽ vào là sai ngay khi xoay | `fresnel` |
 | vỡ ra, lan ra | shader, cần thêm một ô nhiễu | `dissolve` |
 | ruột cuộn, chảy dọc | shader | `flow` |
+| sợi, vân trượt bên trong một dáng đứng yên | **hai ảnh**: dáng (khoảng cách tới mép) và vân lặp được; shader cắt vân theo dáng | `flow` |
+| một mảng bọt, khói vẫn là hình cũ nhưng uốn và rách dần | texture nhiều bước, thêm **hướng trôi** ở kênh G B | `flow` |
+| màng thủng lỗ, một dải tách thành nhiều dòng | thêm **ảnh mask cắt**: ô dài theo dòng chảy, ghi khoảng cách tới vách và giờ mở riêng | `flow` |
+| nhìn xuyên qua, nền phía sau cong đi | shader lấy ảnh nền. Texture chỉ cho độ đặc | `fresnel` hoặc ghi chữ |
 | gợn, uốn | shader, cần nhiễu mềm | `warp` |
 | nhân vật, sàn được chiếu sáng | đèn của cảnh | `light` |
 
@@ -44,6 +52,7 @@ Texture có quầng nướng sẵn thì phóng to là bệt, đổi màu không 
 - Import tuyến tính, không sRGB.
 - Mép mờ nằm ở alpha, không ở độ xám. Điểm trong suốt vẫn mang độ xám của nét bên cạnh, không để đen, vì lọc và mip kéo đen vào mép.
 - Dải xám dùng đủ từ gần 0 tới 255. Cả hình chỉ nằm trong 180–255 thì tô màu gì cũng phẳng.
+- Dải màu pha từ hai ba màu gốc: `python scripts/ramp.py mix` (không xỉn ở giữa), `heat` cho lửa theo nhiệt độ, `check effect.json` để soát dải đã có.
 - Đổi sắc theo độ sáng (lam đậm → lam nhạt → trắng) nằm trong `ramp`. Xoay sắc 15–25° mỗi bậc thì ra tranh, cùng một sắc chỉ khác độ sáng thì ra nhựa.
 - **Hai sắc ở cùng độ sáng** thì một dải không tả được. Tách hai lớp xám, hoặc cho hai sắc nằm ở hai khoảng xám khác nhau, hoặc bỏ sắc phụ. `check` báo khi lệch sắc quá 50°.
 

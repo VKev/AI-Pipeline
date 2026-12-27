@@ -1,5 +1,9 @@
 # Phong cách khác
 
+**Loại:** Kiến thức.
+
+Đọc khi phong cách là pixel, hologram, sci-fi sạch hoặc casual.
+
 Cùng cách làm: lấy mẫu của tình huống, giữ motion và nhịp, thay hình theo bảng. Đây là hướng dẫn chung, không đo từ dữ liệu.
 
 ## Semi-real, nửa thực nửa vẽ

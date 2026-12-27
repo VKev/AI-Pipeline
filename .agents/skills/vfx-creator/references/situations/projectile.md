@@ -1,5 +1,7 @@
 # projectile: vật bay
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Mắt đọc **đường bay**, không đọc thân: ở 30 m/s thân nhảy 1 m mỗi khung 30 fps. Motion chính: `trail`.
 Mẫu: `projectile-realistic`, `projectile-stylized`.
 

@@ -1,8 +1,12 @@
 # Mesh
 
-35 file OBJ trong `vfx-creator/assets/meshes/` (skill nằm cạnh), hình ở `sheet.png` (đỏ tăng theo u, xanh lá tăng theo v). `index.csv` ghi số đỉnh, kích thước mét, tâm so với pivot, trục UV và góc quét của cung. Trục Y hướng lên. OBJ đã đảo trục X để Unity nhập vào ra đúng chiều.
+**Loại:** Cách làm (kho mesh, chiều UV, công cụ).
 
-Cột `file` tính từ `vfx-creator/assets/`.
+Đọc khi dạng là mesh: chọn mesh có sẵn, chiều UV, dựng mesh mới, cung chém, `band`.
+
+35 file OBJ trong `../vfx-creator/assets/meshes/`, hình ở `sheet.png` (đỏ tăng theo u, xanh lá tăng theo v). `index.csv` ghi số đỉnh, kích thước mét, tâm so với pivot, trục UV và góc quét của cung. Trục Y hướng lên. OBJ đã đảo trục X để Unity nhập vào ra đúng chiều.
+
+Cột `file` tính từ `../vfx-creator/assets/`.
 
 ## Quad và pivot
 
@@ -43,9 +47,43 @@ Mesh dùng chung cho mọi phong cách: đổi phong cách là đổi texture tr
 
 1. Tâm quay trùng pivot, bán kính ngoài khoảng 1.7 m hoặc 0.5 m; scale bằng hạt.
 2. Cung: 32–72 đoạn theo u, 4–8 đoạn theo v. Ít hơn thì mép ngoài gãy khúc khi phóng to.
-3. Xoắn nhẹ theo chiều cao (`arc-twist`) để nhìn ngang vẫn thấy bề mặt.
+3. Cung chém để **phẳng tuyệt đối**, bán kính ngoài không đổi, như `arc-flat`. Các cung dùng nhiều nhất trong thư viện vênh 0–0,1%. Muốn nhìn ngang vẫn thấy mặt thì nghiêng cả mặt phẳng, hoặc chồng cung thứ hai lệch 10–20°, đừng xoắn.
 4. Hở 50–120° ở cung để đầu và đuôi không chạm nhau; dùng `flat-ring` khi muốn quét trọn vòng.
 5. Dome và vòng đứng có mặt trong: chọn ẩn mặt trước hoặc sau ở material, giữ mesh hai mặt.
+
+## Cung chém riêng cho effect
+
+Khi dải phải đi đúng đường kiếm của ref, cắt cung từ vòng tròn đã tìm ở bước Motion, không nối các điểm có độ sâu đoán:
+
+```sh
+python ../vfx-motion/scripts/arc.py fit  TAM/arc.json                 # đường mũi kiếm trên ảnh -> tâm, bán kính, mặt phẳng
+python ../vfx-motion/scripts/arc.py mesh TAM/arc.json TAM/mesh/dai.obj --from 0 --to 6.9 --out -0.5 --in 1.1
+python ../vfx-motion/scripts/arc.py check TAM/mesh/dai.obj            # vênh dưới 4%, bán kính lệch dưới 6%
+```
+
+- Hai nhát nối nhau là hai đoạn của cùng một vành, gối lên nhau 1–3 m. Lót lớp trên lớp dưới bằng `order` và `bias`, không bằng một mặt cong khác.
+- u theo chiều chém, 0 ở chỗ bắt đầu, 1 ở lưỡi kiếm. v = 1 ở mép ngoài. Ngược chiều u với `arc-*` trong kho.
+- `--out` âm chừa chỗ cho sợi văng ngoài mũi kiếm. Bề rộng nhìn thấy do texture quyết định, mesh chỉ là vành rộng đều.
+- Dải ở bước 3D ghi `form: arc`, `turn` nói rõ góc nào thì dải mảnh lại.
+
+## Dải có bản: `band`
+
+Dải dọc đường đi mà **không** quay về camera, mặt cắt khum như máng úp. Trang dựng lấy từ `mesh: path` cộng `band: {lean, curl}`, đường đi là chỗ cong, texture thì thẳng.
+
+- `lean`: độ nghiêng của mặt dải quanh hướng đi. 0 nằm như trên sàn, 90 dựng đứng như vành nón, trên 90 là ngả theo vách phễu (90 cộng độ dốc của vách). Mép ngoài luôn thấp hơn mép trong.
+- `curl`: tổng góc cong của mặt cắt. Dưới 40 còn thấy là tấm giấy, 50–90 là dải gió, 140–170 là cuộn bụi tròn.
+- Nhiều dải trong một vòng thì **mỗi dải một `lean`**, chênh 15–60°. Cùng một góc thì tới đúng một hướng nhìn cả đám cùng dẹt.
+- UV: u dọc đường, 0 ở đuôi, 1 ở đầu; v ngang bản dải. Ô dài gấp 3–8 lần rộng, vẽ thẳng, `turn.py --form strip` phải báo chịu được.
+
+## Lỗi hình học hay gặp
+
+| Thấy | Vì sao | Làm |
+|---|---|---|
+| Texture gãy theo đường chéo ở chỗ dải thon | ô hình thang bị chia hai tam giác, UV nội suy riêng từng tam giác | giữ mesh bề rộng đều, để texture thon; hoặc từ 4 cột và 3 lần số hàng đỉnh |
+| Tối sáng ngược sau khi lật mesh | scale âm quay pháp tuyến vào trong | lật UV, hoặc xuất bản lật riêng |
+| Vỏ mềm lộ từng miếng, băng lại nhìn như thạch | sai kiểu pháp tuyến | mềm thì pháp tuyến theo đỉnh, đẽo thì theo mặt |
+| Tấm sàn nhấp nháy sọc vằn | trùng độ sâu với sàn | nhấc 1–2 cm, mỗi tấm một cao độ, tấm rộng nằm dưới |
+| Mép trong của dải cong bị gấp | nửa bề rộng lớn hơn bán kính cong | `python ../vfx-motion/scripts/curve.py even duong.json --width .5` chỉ ra chỗ gấp |
 
 ## Mesh riêng của effect
 

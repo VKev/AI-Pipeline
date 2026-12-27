@@ -60,7 +60,7 @@ const lifelong=t=>t.boxes.every(Boolean)
 const find=id=>tracks.find(t=>t.id===id)
 function match(t){
  const q=$('query').value.toLowerCase().trim()
- return (!$('type').value||t.type===$('type').value)&&(!q||(t.id+' '+t.name+' '+t.type+' '+(t.look||'')+' '+(t.in||'')+' '+((D.families||[]).find(f=>f.ids.includes(t.id))?.name||'')).toLowerCase().includes(q))
+ return (!$('type').value||t.type===$('type').value)&&(!q||(t.id+' '+t.name+' '+t.type+' '+(t.look||'')+' '+(t.in||'')+' '+((data.families||[]).find(f=>f.ids.includes(t.id))?.name||'')).toLowerCase().includes(q))
 }
 function visible(t,k=statusKey){
  if(k==='visible')return !!t.boxes[frame]
@@ -160,7 +160,7 @@ function film(){
  $('tip').textContent=chosen?chosen.id+' · Các ảnh có mặt được phóng theo khung riêng.':'Chọn một ID để đối chiếu trên tất cả ảnh.'
 }
 const FAMP={root:'Gốc',body:'Thân',kink:'Chỗ gập',branch:'Nhánh',tip:'Đầu mút',halo:'Quầng',twist:'Chỗ xoắn',holes:'Lỗ thủng',films:'Lớp màng',grain:'Hạt bên trong',extent:'Phạm vi',density:'Độ dày',edge:'Mép',arms:'Số cánh',pitch:'Độ xoáy',centre:'Tâm',gaps:'Khoảng trống',outline:'Đường bao',cells:'Ô',rim:'Viền',joint:'Chỗ giao',window:'Lòng ô',thick:'Chỗ dày',bare:'Phần còn hở',facets:'Mặt cắt',clusters:'Cụm',lengths:'Độ dài',ridges:'Gân lớn',join:'Chỗ nối',layers:'Lớp gần xa',carrier:'Trôi theo',hold:'Cách ôm',glow:'Ánh sáng'}
-function famText(t){const f=(D.families||[]).find(f=>f.ids.includes(t.id));return f?'<br><b>Họ: '+esc(f.name)+'</b>'+(f.width?' · dày '+f.width.join('–')+' px':'')+(f.colours?' '+f.colours.map(c=>'<i title="'+esc(c)+'" style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+esc(c)+'"></i>').join(' '):'')+Object.keys(f.anatomy).filter(k=>f.anatomy[k]).map(k=>'<br>'+(FAMP[k]||k)+': '+esc(f.anatomy[k])).join('')+(f.count?'<br>Số hình: '+f.count+(f.rhythm?' · '+esc(f.rhythm):''):'')+(f.joins||[]).map(j=>'<br>Nối với '+esc(j.to)+': '+esc(j.how)).join(''):''}
+function famText(t){const f=(data.families||[]).find(f=>f.ids.includes(t.id));return f?'<br><b>Họ: '+esc(f.name)+'</b>'+(f.width?' · dày '+f.width.join('–')+' px':'')+(f.colours?' '+f.colours.map(c=>'<i title="'+esc(c)+'" style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+esc(c)+'"></i>').join(' '):'')+Object.keys(f.anatomy).filter(k=>f.anatomy[k]).map(k=>'<br>'+(FAMP[k]||k)+': '+esc(f.anatomy[k])).join('')+(f.count?'<br>Số hình: '+f.count+(f.rhythm?' · '+esc(f.rhythm):''):'')+(f.joins||[]).map(j=>'<br>Nối với '+esc(j.to)+': '+esc(j.how)).join(''):''}
 function details(){
  const t=chosen
  $('detail').innerHTML=''

@@ -1,5 +1,7 @@
 # Đưa sang engine (chỉ khi được yêu cầu)
 
+**Loại:** Cách làm.
+
 Đích mặc định của skill là trang web: shader GLSL và cách đặt hình trong `assets/web/runtime.js` là bản chạy thật. Chỉ đọc file này khi người dùng nói rõ là cần mang effect vào Unity hoặc Niagara. Không tự thêm mục engine vào trang, vào báo cáo hay vào lời kết.
 
 ## Loại nào thành renderer nào
@@ -8,6 +10,7 @@
 |---|---|---|---|---|
 | sprite | `quad` · `billboard` | Particle System, Billboard | Sprite Renderer | rẻ nhất; tốn ở diện tích phủ màn hình |
 | sprite theo hướng bay | `quad` · `velocity` | Stretched Billboard | Sprite, Alignment Velocity | như trên |
+| mảnh nằm yên trong một mặt | `quad` · `velocity` + `points[].nrm` | Particle System, Mesh = Quad, Render Alignment World, 3D Start Rotation | Mesh Renderer | như trên |
 | sprite có chân | `quad` · `radial` + `pivot` | Stretched Billboard, dời Pivot về chân | Sprite, Custom Alignment | như trên |
 | dải 3D | `path` | mesh dải sinh bằng script, hoặc Line Renderer Alignment View | Ribbon Renderer | mỗi Line Renderer là một lần vẽ; nhiều dải thì gộp một mesh |
 | vệt đuôi | `ribbon` | Trails, Trail Renderer | Ribbon theo Particle ID | rẻ |
@@ -33,6 +36,10 @@ Lệnh in luôn danh sách "Phải làm khác trang HTML". Bốn việc gần nh
 Bớt cho máy yếu theo thứ tự ít ai nhận ra trước: hạt bụi và spark xa, sợi mảnh đi kèm dải lớn, vòng thứ hai trở đi, khói đệm. Giữ tới cùng: lóe lúc bắn, thân beam và lõi, lóe trúng đòn, vết để lại. Số trong bảng là đếm từ thông số, chưa phải đo trên máy: chưa chạy thử trong engine thì nói rõ như vậy.
 
 Cách làm từng motion trong Unity và Niagara: tra theo id trong `assets/motion/motions.json`. Nhân vật thật thay cho khối thì chỉ đổi điểm gắn: nòng thành xương tay, `stick` thành xương ngực.
+
+## Hậu kỳ
+
+`post`, `shake`, `bloom` của `effect.json` thành Volume, Post Process Material hay Camera Shake: bảng ở [safety-and-cost.md](../../vfx-post/references/safety-and-cost.md#sang-engine).
 
 ## Shader
 

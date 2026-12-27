@@ -5,7 +5,7 @@ LIMITS = {
     'bolt':    dict(grow=(0, .035), life=(.08, .45), hold=('redraw', 'crawl'), why='lightning is there or it is not: it never slides or stretches slowly'),
     'bend':    dict(grow=(0, .06),  life=(.1, .5),   hold=('redraw', 'crawl', 'flow'), why='soft lightning still strikes in one or two frames'),
     'thread':  dict(grow=(0, .035), life=(.06, .5),  hold=('redraw', 'still'), why='a hairline flickers once'),
-    'fork':    dict(grow=(0, .08),  life=(.14, .5),  hold=('cool', 'stab'), why='it stabs out of the source, then cools'),
+    'fork':    dict(grow=(0, .08),  life=(.14, 1.1),  hold=('cool', 'stab'), why='it stabs out of the source, then cools'),
     'thorn':   dict(grow=(0, .08),  life=(.12, .8),  hold=('cool', 'stab', 'breathe'), why='a spike is thrown out and keeps its root on the source'),
     'ray':     dict(grow=(.05, .5), life=(.35, 3.5), hold=('breathe', 'drift', 'open'), why='a soft ray has no edge that may pop: it swells and fades'),
     'silk':    dict(grow=(.05, 1.5), life=(.3, 6),   hold=('flow', 'drift'), why='a ribbon is matter that flows along its curve'),
@@ -14,6 +14,7 @@ LIMITS = {
     # masses
     'plume':   dict(grow=(.1, 1.5), life=(.6, 8),    hold=('curl', 'drift', 'seep'), why='a wisp is pushed out, curls, is torn and dissolves: its outline never stays the same'),
     'haze':    dict(grow=(.2, 3),   life=(.8, 10),   hold=('drift', 'seep', 'breathe'), why='a veil has no edge that may pop'),
+    'spray':   dict(grow=(0, .15),  life=(.04, 1.2), hold=('fly', 'fall', 'drift', 'ride'), why='it is torn off at the speed of the edge, thins, snaps at the necks and ends as crumbs'),
     'swirl':   dict(grow=(.05, 1),  life=(.3, 4),    hold=('wind', 'flow'), why='arms wind into the centre and keep their number'),
     'shell':   dict(grow=(.1, 6),   life=(.5, 12),   hold=('creep', 'still'), why='a coat advances from the contact and then stands'),
     'crystal': dict(grow=(.02, 1.5), life=(.3, 12),  hold=('stab', 'still', 'fly', 'fall'), why='a block shoots up or is thrown, it does not swell'),
@@ -22,7 +23,7 @@ LIMITS = {
     'dust':    dict(grow=(0, 1),    life=(.4, 8),    hold=('drift', 'fall', 'fly'), why='specks ride the air of the mass that carries them'),
     'prop':    dict(grow=(0, 1),    life=(.1, 60),   hold=('still', 'ride'), why='an object is there before the effect and stays'),
 }
-MORPH = ('plume', 'haze', 'swirl')          # masses whose outline must change while they live
+MORPH = ('plume', 'haze', 'swirl', 'spray')          # masses whose outline must change while they live
 DIE = ('thin', 'tip', 'gap', 'cool', 'open', 'shrink', 'fade', 'break')
 num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
 
@@ -54,6 +55,7 @@ def audit(sp, families):
         if f['kind'] in MORPH:
             if not (isinstance(q.get('change'), list) and len(q['change']) >= 3): bad.append('thiếu change: ít nhất ba dáng từ lúc sinh tới lúc tan, dáng sau khác dáng trước')
             if not str(q.get('vary', '')).strip(): bad.append('thiếu vary: hai hình cạnh nhau khác nhau ở đời, tốc độ, cỡ, chiều cuộn thế nào')
+        if f['kind'] == 'fork' and life[1] > .5 and not (isinstance(q.get('change'), list) and len(q['change']) >= 3): bad.append('sống quá 0,5 s thì cần change: ít nhất ba dáng, ví dụ khép kín, bung, mỏng, gãy')
         a = q.get('after')
         if a and a not in known: bad.append(f'after: không có họ {a}')
         if a and not num(q.get('lag')): bad.append('có after thì cần lag, giây trễ sau nét chính')

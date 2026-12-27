@@ -4,6 +4,7 @@
       --vanish 5146 --person 560,682,393,1.75 --origin 841,450 -o camera.json
   python camera.py lift BBOX.html camera.json --mode air --ids S01,S02 --centre 0.62 -o diem.json
   python camera.py lift BBOX.html camera.json --mode ground --ids D01,D02
+  python camera.py fall roi.json --size 1280 678 --fps 30 --start 160 --origin 635,391 --ring 561,342,150,98 -o camera.json
 
 solve  Góc cúi lấy từ hộp bao của các vòng tròn nằm trên sàn (x,y,rộng,cao; mỗi --ring một vòng, coi như đồng tâm).
        Vòng bị che một phần: thêm các cạnh dùng được sau dấu hai chấm, T trên, B dưới, L trái, R phải. Ví dụ 558,391,651,193:TRB
@@ -11,6 +12,10 @@ solve  Góc cúi lấy từ hộp bao của các vòng tròn nằm trên sàn (x
        --person x,y_chân,y_đầu,cao_mét cho tỉ lệ mét. --origin x,y là điểm chạm trên sàn, thành gốc tọa độ.
 lift   Đổi hộp trong báo cáo vfx-bbox thành emit.points. air: hạt bay, đặt ở độ sâu của tâm nổ rồi trải ra trước sau
        một cách cố định theo id, vì một ảnh không cho biết độ sâu. ground: vật nằm trên sàn, độ sâu là thật.
+fall   Video không có thước đo (không người, không cạnh đứng) mà có đá, mảnh vỡ văng ra rồi rơi: trọng lực 9,8 m/s² chính là thước.
+       roi.json: {"da1": [[khung, x, y], …], …}, đọc tâm từng viên bằng mắt ở 5 khung trở lên, từ 4 viên trở lên, cả trái lẫn phải, gần lẫn xa.
+       --start khung vật bắt đầu văng, --origin điểm chúng văng ra trên sàn. Thêm --ring (vòng nằm sàn quanh gốc) thì chắc hơn nhiều.
+       Tin được khi sai số dưới 1% bề ngang ảnh. Đá có hãm, có nảy sớm thì bỏ viên đó.
 Cần numpy và scipy.
 """
 import argparse, json, re, sys
@@ -102,6 +107,56 @@ def solve(a):
     save(d, a.out)
 
 
+def fall(a):
+    from scipy.optimize import least_squares
+    W, H = a.size
+    T, (ox, oy) = json.loads(Path(a.tracks).read_text(encoding="utf-8")), nums(a.origin)
+    rocks = {k: np.array(sorted(v), float) for k, v in T.items() if len(v) >= 3}
+    if len(rocks) < 3:
+        sys.exit("cần ít nhất 3 vật, mỗi vật 3 khung")
+    rings = [nums(q.split(":")[0]) for q in a.ring or []]
+    k = lambda q: Camera(dict(size=(W, H), focal_px=H / 2 / np.tan(np.radians(q[0] / 2)), pitch_deg=q[1], height_m=q[2], origin_px=(ox, oy)))
+
+    def res(q):
+        c, out = k(q), []
+        for i, v in enumerate(rocks.values()):                                   # mỗi vật: chỗ rơi, khung chạm sàn, khung và độ cao lúc văng
+            x, z, end, t0, y0 = q[3 + 5 * i:8 + 5 * i]
+            P0, P1, D = np.array([0, y0, 0]), np.array([x, .1, z]), max(.05, (end - t0) / a.fps)
+            t = np.clip((v[:, 0] - t0) / a.fps, 0, D)[:, None]
+            P = P0 + ((P1 - P0) / D + np.array([0, 4.905 * D, 0])) * t - np.array([0, 4.905, 0]) * t * t
+            out.append((c.px(P)[:, :2] - v[:, 1:3]).ravel())
+        for x, y, w, h in rings:
+            d = c.px([0, 0, 0])[0, 2]
+            m = w / 2 * d / c.F
+            out.append([(c.px([0, 0, m])[0, 1] - c.px([0, 0, -m])[0, 1] - h) * 1.5])
+        return np.concatenate(out)
+
+    lo, hi = [20, 12, 1.5], [85, 60, 25]
+    for v in rocks.values():
+        lo, hi = lo + [-15, -15, v[:, 0].min() + 2, a.start - 3, 0], hi + [15, 15, v[:, 0].max() + 25, a.start + 6, 3]
+    best = None
+    for fov in (32, 45, 62):
+        for h in (4, 8):
+            q = [fov, 35, h]
+            for v in rocks.values():
+                m = h / (H * .8)
+                q += [(v[-1, 1] - ox) * m, (v[-1, 2] - oy) * m * 1.6, v[-1, 0], a.start, 1]
+            s = least_squares(res, np.clip(q, np.array(lo) + 1e-3, np.array(hi) - 1e-3), bounds=(lo, hi), loss="soft_l1", f_scale=6, max_nfev=100)
+            best = s if best is None or s.cost < best.cost else best
+    c, q = k(best.x), best.x
+    err = np.hypot(*res(q)[:2 * sum(map(len, rocks.values()))].reshape(-1, 2).T)
+    look = c.pos + np.array([0, -c.s, -c.c]) * 10
+    d = dict(size=[W, H], focal_px=round(float(c.F), 2), pitch_deg=round(float(q[1]), 3), height_m=round(float(q[2]), 3), origin_px=[ox, oy], fall_error_px=round(float(err.mean()), 1),
+             camera=dict(pos=[round(float(v), 4) for v in c.pos], target=[round(float(v), 4) for v in look], vfov=round(float(q[0]), 3), aspect=W / H))
+    i = 0
+    for n, v in rocks.items():
+        e = err[i:i + len(v)].mean()
+        i += len(v)
+        print(f"{n}: lệch trung bình {e:.1f} px" + ("  ← kiểm lại số đọc hoặc bỏ vật này" if e > 2 * err.mean() else ""), file=sys.stderr)
+    print(f"sai số trung bình {err.mean():.1f} px ({err.mean() / W:.1%} bề ngang)" + ("" if err.mean() < .012 * W else ": CHƯA TIN ĐƯỢC"), file=sys.stderr)
+    save(d, a.out)
+
+
 def spread(i):
     n = 0
     for ch in i:
@@ -166,6 +221,14 @@ def main():
     p.add_argument("--height", type=float, default=3.0, help="độ cao camera (m) khi không có --person")
     p.add_argument("--origin", required=True)
     p.add_argument("-o", "--out")
+    p = sub.add_parser("fall")
+    p.add_argument("tracks")
+    p.add_argument("--size", type=int, nargs=2, required=True)
+    p.add_argument("--fps", type=float, default=30)
+    p.add_argument("--start", type=float, required=True)
+    p.add_argument("--ring", action="append")
+    p.add_argument("--origin", required=True)
+    p.add_argument("-o", "--out")
     p = sub.add_parser("lift")
     p.add_argument("page")
     p.add_argument("camera")
@@ -177,7 +240,7 @@ def main():
     a = ap.parse_args()
     if a.cmd == "solve" and len(a.ring) < 2 and not (a.vanish or a.vfov):
         ap.error("một vòng thì cần thêm --vanish hoặc --vfov")
-    solve(a) if a.cmd == "solve" else lift(a)
+    dict(solve=solve, lift=lift, fall=fall)[a.cmd](a)
 
 
 if __name__ == "__main__":

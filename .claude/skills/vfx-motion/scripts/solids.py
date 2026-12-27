@@ -170,5 +170,5 @@ def audit(sp, SO, V, A, items):
         out.append(dict(id=s.id, name=q['name'], shape=s.shape, matter=WORD[q['matter']], hold=HOLD[q['hold']], gives=[GIVES[g] for g in s.gives], why=q['why'], anchor=s.anchor, jolt=q.get('jolt', []), forces=sorted({m['force'] for m in mine}), look={k: [round(x, 3) for x in v] if isinstance(v, list) else v for k, v in s.look.items()}, bad=bad, say=say))
     main = next((v for v in V.values() if v['main']), None)
     if main and main['kind'] == 'push' and not any(m['force'] == main['id'] and m['part'] == 'target' for m in meets): out[0]['bad'].append(f"lực chính {main['id']} không đập vào vật cứng nào: khai vật bị trúng, hoặc nói rõ nó bay vào khoảng không")
-    if main and main['kind'] == 'push' and not any(m['force'] == main['id'] and m['part'] == 'source' for m in meets): out[0]['bad'].append(f"chưa khai vật phóng {main['id']} (gậy, nòng, tay): không có nó thì phản lực giật không có chỗ bám")
+    if main and main['kind'] == 'push' and not main.get('offscreen') and not any(m['force'] == main['id'] and m['part'] == 'source' for m in meets): out[0]['bad'].append(f"chưa khai vật phóng {main['id']} (gậy, nòng, tay): không có nó thì phản lực giật không có chỗ bám")
     return out, meets

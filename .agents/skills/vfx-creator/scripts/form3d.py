@@ -208,11 +208,112 @@ def slab(P):
     return math.sqrt(w[0] / max(w[1], 1e-12)), math.sqrt(w[1] / max(w[2], 1e-12))
 
 
+def table(T, x, c):
+    return float(np.interp(x, [k[0] for k in T], [k[c] for k in T]))
+
+
+def windborne(d, l):
+    """mặt phễu (mesh "wind") và dải bám gió (points[].gust) không ghi tọa độ: lấy mẫu trên trường gió ở giây của ảnh ref, chưa tính trục uốn"""
+    W = next((w for w in d.get("winds") or [] if w["id"] == l.get("wind")), None)
+    if not W:
+        return []
+    deg, way = W.get("tilt") or [0, [0, 0, 1]]
+    lean = unit(np.cross([0, 1, 0], way)) if deg else np.array([1., 0, 0])
+    q0 = W.get("ref", 0)
+    big, tall = (table(W["keys"], q0, c) for c in (1, 2))
+
+    def at(h, r, w):
+        return list(np.array(W["at"], float) + [0, h * W["height"] * tall, 0] + spin(np.array([r * big * math.sin(w), 0, r * big * math.cos(w)]), lean, math.radians(deg) * min(1.1, max(0, h)) ** 2))
+
+    def face(on, f):
+        return (table(W["dish"], f, 1), table(W["dish"], f, 2)) if on == "dish" else (f, table(W["profile"], f, 1))
+    P = []
+    if l.get("mesh") == "wind":
+        q = l.get("shell") or {}
+        a, b = q.get("f") or [0, 1]
+        for v in np.linspace(0, 1, 9):
+            h, r = [table([[k[0], *k[1]] for k in q["path"]], v, c) for c in (1, 2)] if q.get("path") else face(q.get("on"), a + (b - a) * v)
+            P += [at(h, r, w) for w in np.linspace(0, TAU, 16, endpoint=False)]
+    three = lambda v: (list(v) + [0, 0])[:3] if isinstance(v, list) else [v or 0, 0, 0]
+    for q in (l.get("emit") or {}).get("points") or []:
+        g = q.get("gust")
+        if not g:
+            continue
+        A, R, Y, F, O = (three(g.get(k)) for k in ("a", "r", "y", "f", "off"))
+        for u in np.linspace(0, 1, 7):
+            to = lambda v: v[0] + v[1] * u + v[2] * 4 * u * (1 - u)
+            h, r = face(g["on"], to(F)) if g.get("on") in ("wall", "dish") else (to(Y) / W["height"], to(R))
+            P.append(at(h, r + (to(O) if g.get("on") in ("wall", "dish") else 0), math.radians(to(A))))
+    return P
+
+
+def ages(l):
+    """đời dài nhất của một hạt trong lớp, giây"""
+    top = lambda v: max(v) if isinstance(v, list) and v and all(isinstance(q, (int, float)) for q in v) else v if isinstance(v, (int, float)) else 0
+    pts = [q for q in (l.get("emit") or {}).get("points") or [] if isinstance(q, dict)]
+    size = top(l.get("size")) or 1
+    pts = [dict(q, size=q.get("size") or max(top(q.get("len")), top(q.get("wid")))) for q in pts]
+    return max([top(l.get("life"))] + [top(q.get("life")) for q in pts]), len(pts), max([top(q.get("size")) * size for q in pts if q.get("size")] or [size])
+
+
+def facing(d, base):
+    """Tấm và dải luôn quay mặt về camera: ô vẽ sẵn chỗ cong, đuôi, phối cảnh thì đổi góc là sai. Trả về [(mức, lớp, lý do)]."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "vfx-3d" / "scripts"))
+    try:
+        import pack, turn
+    except ImportError as e:
+        print("Bỏ qua phép xoay thử texture:", e)
+        return []
+    T, out, seen = pack.textures(base), [], {}
+    winds = {w["id"]: w for w in d.get("winds") or []}
+    for l in d["layers"]:
+        if l.get("rig") or l.get("todo"):          # rig: cả khối quay theo camera ở đúng góc ref. turnNote nói về độ dẹt, không tha được chỗ này
+            continue
+        life, n, big = ages(l)
+        o, m, F = l.get("orient") or "billboard", l.get("mesh") or "quad", l.get("frame") or {}
+        grid = tuple(F.get("grid") or (1, 1))
+        if m == "path" and not any(l.get(k) for k in ("lay", "tube", "band", "fold")):      # dải phẳng quấn quanh trục
+            for q in (l.get("emit") or {}).get("points") or []:
+                g = q.get("gust") or {}
+                if g.get("on") not in ("wall", "floor", "dish", "free"):
+                    continue
+                w = winds.get(l.get("wind")) or next(iter(winds.values()), None)
+                a = g.get("a") or [0, 0]
+                if not w or abs(a[1] if len(a) > 1 else 0) < 60:
+                    continue
+                f = lambda v: v[0] if isinstance(v, list) else v or 0
+                r = f(g.get("r")) if g["on"] in ("floor", "free") or not g.get("f") else table(w["dish"], f(g["f"]), 2) if g["on"] == "dish" else table(w["profile"], f(g["f"]), 1)
+                if r and (q.get("wid") or l.get("wid") or 0) > .15 * r:
+                    out.append((1, l, f"dải rộng {(q.get('wid') or l.get('wid')):.2f} m ôm vòng bán kính {r:.2f} m mà luôn quay mặt về camera: chỗ quành bị xoắn. Dùng `band` để dải nằm theo mặt thật"))
+                    break
+            continue
+        if m not in ("quad", "ribbon") or o not in ("billboard", "velocity", "radial", "upright") or life < .45 or big < .45:       # vụn nhỏ (lá, tàn, mảnh) tự lộn nhào, không ai thấy nó quay theo camera
+            continue
+        k = (l.get("tex") or {}).get("main")
+        if k not in T or k == "white":
+            continue
+        use = None
+        if F.get("pick") or F.get("hold") is not None:
+            use = {q["frame"] for q in (l.get("emit") or {}).get("points") or [] if isinstance(q, dict) and isinstance(q.get("frame"), int)} or ({F["hold"]} if isinstance(F.get("hold"), int) else None)
+        elif F.get("run"):
+            use = {i for q in (l.get("emit") or {}).get("points") or [] if isinstance(q, dict) for i in range((q.get("frame") or 0) * F["run"], ((q.get("frame") or 0) + 1) * F["run"])}
+        P = [q for q in (l.get("emit") or {}).get("points") or [] if isinstance(q, dict)]
+        still = o == "billboard" and not l.get("spin") and max([abs(q.get("rot") or 0) for q in P] + [abs(v) for v in (l["rot"] if isinstance(l.get("rot"), list) else [l.get("rot") or 0])]) <= 25
+        form, flip = "stand" if still else "sprite" if o == "billboard" else o, bool(l.get("mirror")) or .25 < sum(bool(q.get("flip") or q.get("mirror")) for q in P) / max(1, len(P)) < .75
+        key = (k, grid, form, flip, tuple(sorted(use or ())))
+        if key not in seen:
+            seen[key] = turn.judge(T[k]["path"], grid, form, use=use, mirror=flip)
+        bad, why = seen[key]
+        if bad > turn.SHARE:
+            out.append((1 if life >= .8 and n != 1 or life >= 1.5 else 0, l, f"{k} có {bad * 100:.0f}% số ô mang sẵn hướng nhìn: {'; '.join(why)}. Đổi góc camera là sai. Khối tròn thì để quay về camera, chỗ cong và đuôi vẽ thẳng rồi chạy trên `band` hoặc `path`"))
+    return out
+
+
 def check(src):
     d, by, bad = json.loads(Path(src).read_text(encoding="utf-8")), {}, 0
     names = {c["id"]: c for c in d.get("components") or []}
     for l in d["layers"]:
-        P = []
+        P = windborne(d, l)
         for q in (l.get("emit") or {}).get("points") or []:
             P += q.get("path") or [k[1] for k in q.get("track") or []] or [q[k] for k in ("at", "to") if q.get(k)]
         if len(P) < 6:
@@ -223,6 +324,10 @@ def check(src):
         if f < .3 and n > .2 and not on_floor:
             bad += 1
             print(f"PHẲNG  {l['id']} {l.get('name', '')}: dày {f * 100:.0f}% bề rộng")
+    for hard, l, why in facing(d, Path(src).parent):
+        hard = hard and not l.get("faceNote")
+        bad += hard
+        print("XOAY SAI" if hard else "XEM LẠI ", l["id"], l.get("name", ""), "|", why)
     for k, P in by.items():
         f, n = slab(P)
         flat = f < .3 and n > .2 and not (names.get(k) or {}).get("flat")

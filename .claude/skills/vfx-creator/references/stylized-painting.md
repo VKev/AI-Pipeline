@@ -1,8 +1,12 @@
 # Vẽ texture stylized
 
+**Loại:** Cách làm. Số đo trên tranh là Kinh nghiệm.
+
 Đọc trước: nét stylized trông thế nào và lỗi hay gặp ở `../vfx-texture/references/styles.md`, quyết định của từng part ở `page.py brief INPUT_DIR GOM`. Có ref thì khai vùng để chấm: [match-ref.md](match-ref.md). File này là bộ cọ và các loại vẽ sẵn. Số đo trên tranh hiệu ứng vẽ tay của game fantasy, phong cách khác thì đo lại bằng `look.py`.
 
 **Vẽ bằng nhiều sắc, lưu ra xám.** Bộ cọ làm việc với bảng năm màu vì bậc tông có đổi sắc thì dễ nhìn hơn khi vẽ. Lúc lưu, `paint.py make` tự đổi: độ sáng thành vị trí trên dải màu (R), độ phủ giữ ở A, dải màu ghi vào `tex/ramps.json` theo id texture. Lớp dùng nó chỉ cần `"params": {"ramp": "<id>"}`. Muốn đổi hệ màu thì sửa dải, không vẽ lại. `make` báo tên hình có hai sắc khác nhau ở cùng độ sáng: tách thành hai texture, mỗi cái một dải.
+
+Mục: [Một ô ảnh là một nét trọn](#một-ô-ảnh-là-một-nét-trọn) · [Đo trước khi vẽ](#đo-trước-khi-vẽ) · [Vẽ](#vẽ) · [Tia điện và tia năng lượng](#tia-điện-và-tia-năng-lượng) · [Soát](#soát)
 
 ## Một ô ảnh là một nét trọn
 
@@ -56,7 +60,7 @@ def icetongue(g, i, N):
 - `lay`: một mảng đơn. `sharp` ±1 một mép sắc, 2 cả hai, 0 không mép nào; `lost` là mép kia mất trên bao xa; `form` là dày mỏng.
 - `swell(...)` đặt dày mỏng bằng tay, `anyswell(g, thin)` lấy ngẫu nhiên. `web` là màng, `shine` loang rất nhẹ, chỉ dùng trong lòng hình.
 - Hàm trả ảnh màu `(N, N, 3)` hay ảnh xám `(N, N)` đều được, ảnh màu tự đổi sang xám.
-- `halo`, `shine` bán kính lớn không gọi: quầng và nhòe đặt ở lớp bằng `params.halo`, `params.blur`, xem [web.md](web.md).
+- `halo`, `shine` bán kính lớn không gọi: quầng và nhòe đặt ở lớp bằng `params.halo`, `params.blur`, xem [effect-json.md](effect-json.md#params-màu-quầng-nhòe-ánh-xoáy).
 
 Lớp dùng nó ghi `ramp`, thêm `"paint": 0.5` tới `0.8` khi muốn riêng phần sáng của nét vượt lên HDR cho bloom bắt. Cao hơn thì mọi bậc tông cháy trắng và công vẽ mất hết.
 

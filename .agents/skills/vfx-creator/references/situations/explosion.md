@@ -1,5 +1,7 @@
 # explosion: nổ
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Một lượng lớn năng lượng thoát ra **từ một điểm**. Motion chính: khối `billow` bung 90% trong 3 khung rồi cuộn và bốc; `expand` cho sóng; `ballistic` cho mảnh.
 Mẫu: `explosion-realistic` (sheet lửa và khói mô phỏng), `assets/web/example.json` (stylized, 23 lớp vẽ tay).
 

@@ -2,13 +2,16 @@
 
   python likeness.py plan    effect.json INPUT_DIR                 số đếm, biên độ, nhịp sinh: phân tích nói một đằng, dựng một nẻo thì báo
   python likeness.py regions effect.json INPUT_DIR                 ghi khung `regions` vào effect.json từ các part hero (ảnh nào, hộp nào)
-  python likeness.py sheet   effect.json RA.html INPUT_DIR SO.png  mỗi vùng một hàng: ref | bản dựng | hình ref | hình dựng, kèm số đo
+  python likeness.py sheet   effect.json RA.html INPUT_DIR SO.png  mỗi vùng ba lúc (sinh, đỉnh, tan), mỗi lúc một hàng: ref | bản dựng | nét ref | nét dựng, kèm lời phán của máy
+  python likeness.py frames  effect.json RA.html INPUT_DIR SO.png  cả khung hình ở MỌI ảnh ref: khung nào chưa giống, vì sao; tờ ảnh là tám khung tệ nhất
   python likeness.py layers  effect.json RA.html INPUT_DIR SO.png --only VÙNG   mỗi vùng một hàng: ref | từng lớp của vùng chụp riêng | cả vùng
 
-`regions` trong effect.json: {"id", "name", "ref": ảnh từ 1, "box": [x, y, w, h], "parts": [...], "same": "giống ở đâu", "off": "còn khác ở đâu", "ok": true|false}
-publish từ chối khi một vùng chưa chấm. Vùng ok false hiện trên trang là "chưa đạt", không được giấu trong note.
+`regions` trong effect.json: {"id", "name", "ref": ảnh từ 1, "box": [x, y, w, h], "at": [các ảnh ref để đo, bỏ trống thì tự chọn ba lúc], "scatter": true khi là hạt rải,
+"parts": [...], "same": "giống ở đâu", "off": "còn khác ở đâu", "ok": true|false}
+Số đo và ngưỡng nằm ở alike.py. Người chấm chỉ được hạ điểm: máy nói trượt thì không ghi ok true được, sửa hình hoặc ghi ok false và trang hiện "chưa đạt".
+publish từ chối khi: vùng chưa đo hoặc chưa chấm, bản dựng đổi sau lần đo, máy trượt mà ghi ok, `off` còn nói thiếu mà ghi ok, chưa chạy frames, chưa chạy feel.py power.
 """
-import argparse, base64, io, json, sys
+import argparse, base64, csv, hashlib, io, json, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
@@ -16,12 +19,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from book import Book, layers_of
 
 SOFT = ("plume", "haze", "swirl")
-MASS = ("plume", "swirl", "crystal", "hang", "plate", "shell", "prop")
+MASS = ("plume", "swirl", "spray", "crystal", "hang", "plate", "shell", "prop")
 
 
 def pct(v, k):
     v = sorted(v)
     return v[min(len(v) - 1, int(k * len(v)))] if v else 0
+
+
+def gust_size(p):
+    """cỡ của dải bám gió: cung quét nhân bán kính, rồi trung bình với bề rộng"""
+    g = p["gust"]
+    one = lambda v, k: v[k] if isinstance(v, list) and len(v) > k else 0
+    r = one(g.get("r"), 0) if isinstance(g.get("r"), list) else g.get("r") or 1
+    return (abs(one(g.get("a"), 1)) * .01745 * r * abs(p.get("wid") or .1)) ** .5
 
 
 def points(L):
@@ -32,7 +43,7 @@ def points(L):
         if len(K) > 1:
             (a, x), (b, y) = K[0], K[1]
             v = sum((i - j) ** 2 for i, j in zip(x, y)) ** .5 / max(b - a, 1e-3)
-        out.append(((L.get("delay") or 0) + (p.get("delay") or 0), p.get("life") or L.get("life") or 0, v, (abs(p.get("len") or 0) * abs(p.get("wid") or 1)) ** .5 if p.get("path") else p.get("size") or p.get("len") or L.get("size") or 0, p.get("frame", 0)))
+        out.append(((L.get("delay") or 0) + (p.get("delay") or 0), p.get("life") or L.get("life") or 0, v, gust_size(p) if p.get("gust") else (abs(p.get("len") or 0) * abs(p.get("wid") or 1)) ** .5 if p.get("path") else p.get("size") or p.get("len") or L.get("size") or 0, p.get("frame", 0)))
     return out
 
 
@@ -40,7 +51,23 @@ def families(b):
     return {f["id"]: f for f in (b.get("bbox") or {}).get("families") or []}
 
 
-def plan(spec, folder):
+def runs(L):
+    """trong lòng dải có gì chảy không: sợi trượt, UV cuộn, hoặc nét tự chạy dọc đường"""
+    P, go = L.get("params") or {}, lambda c: isinstance(c, list) and len({json.dumps(k[1]) for k in c if isinstance(k, list) and len(k) > 1}) > 1
+    pan = [abs(v) for k in ("panWarpMain", "panErodeMask") for v in (P.get(k) or [])]
+    pts = [q for q in (L.get("emit") or {}).get("points") or [] if isinstance(q, dict)]
+    if any({"gust", "track"} & set(q) for q in pts) or L.get("spinCurve") or isinstance(L.get("head"), list) and L["head"][-1][1] > 1.15:      # cả nét tự chạy hoặc tự quay
+        return True
+    return go(L.get("flowCurve")) or go(L.get("dpz")) or max(pan, default=0) > .05 or bool((L.get("shell") or {}).get("flow"))
+
+
+def own_tex(src):
+    """id các texture vẽ riêng cho effect này, đọc từ tex/index.csv cạnh effect.json"""
+    f = Path(src).parent / "tex" / "index.csv"
+    return {r["id"] for r in csv.DictReader(open(f, encoding="utf-8-sig"))} if f.exists() else set()
+
+
+def plan(spec, folder, drawn=()):
     b = Book(folder)
     fam, parts = families(b), b.need("parts")["parts"]
     anim = {q["id"]: q for q in (b.get("animation") or {}).get("parts", [])}
@@ -60,14 +87,27 @@ def plan(spec, folder):
                 bad.append(f"{q['id']} {q['name']}: ref đếm được {F['count']}, bản dựng có lúc {peak}. Bớt lại, hoặc ghi rhythm nói cách thêm mà vẫn giữ cụm và khoảng trống")
         if q.get("hero") and tex.get(q["id"], {}).get("need") == "draw":
             own = {(L.get("tex") or {}).get("main") for L in mine}
-            if not any(str(k or "").startswith(q["id"].lower()) for k in own):
+            if not any(str(k or "").startswith(q["id"].lower()) or k in drawn for k in own):
                 bad.append(f"{q['id']} {q['name']}: hình chính phải có texture riêng, đang dùng {', '.join(sorted(map(str, own)))}")
+        band = [L for L in mine if L.get("mesh") == "path" and (L["life"] if isinstance(L.get("life"), (int, float)) else max(L.get("life") or [0])) >= .25]
+        if q.get("hero") and band and not any(map(runs, mine)):
+            bad.append(f"{q['id']} {q['name']}: dải chính mà lòng dải không có gì chảy (flowCurve, dpz, panWarpMain đều đứng yên), nhìn ra tấm dán. Tách ảnh hình khỏi ảnh vân: references/techniques.md, mục Mask chồng")
         for x in anim.get(q["id"], {}).get("tech", []):
             k = x["id"]
+            if k == "masked" and not any(L.get("family") == "water" or runs(L) for L in mine):
+                bad.append(f"{q['id']}: bước Animation ghi vân trượt trong mask mà bản dựng không có lớp nào trượt")
+            if k == "drain" and not any(L.get("gone") or isinstance(L.get("tail"), list) or isinstance(L.get("head"), list) for L in mine):
+                bad.append(f"{q['id']}: bước Animation ghi đuôi rút dần mà bản dựng tắt cả tấm một lúc")
             if k in ("flow", "warp") and x.get("amount"):
                 got = max((((L.get("params") or {}).get(k) or [0])[0] for L in mine), default=0)
                 if got < .6 * x["amount"]:
                     bad.append(f"{q['id']}: {k} dựng {got:g} mà bước Animation ghi {x['amount']:g}. Lấy đúng số, hoặc sửa lại bước đó")
+            if k == "strata":
+                run = sorted({round(abs(v), 3) for L in mine for v in [(L.get("shell") or {}).get("flow") or max(((L.get("params") or {}).get("panWarpMain") or [0]), key=abs)] if v})
+                if len(run) < len(x["layers"]):
+                    bad.append(f"{q['id']} {q['name']}: bước Animation ghi {len(x['layers'])} tầng lệch tốc mà bản dựng chỉ có {len(run)} tốc độ khác nhau ({', '.join(map(str, run)) or 'đứng yên'})")
+            if k == "vectors" and not any((L.get("params") or {}).get("drift") for L in mine):
+                bad.append(f"{q['id']}: bước Animation ghi trôi theo vector mà không lớp nào có params.drift. Trộn hai ô không có hướng trôi thì ra hai hình chồng nhau")
             if k in ("flipbook", "morph") and not any(L.get("morph") or any(p.get("path2") for p in (L.get("emit") or {}).get("points") or [] if isinstance(p, dict)) or (L.get("frame") and not {"pick", "hold"} & set(L["frame"])) for L in mine):
                 bad.append(f"{q['id']}: bước Animation ghi {k} mà không lớp nào đổi khung, đường bao đứng yên")
         if kind in SOFT and len(pts) >= 5:
@@ -84,6 +124,11 @@ def plan(spec, folder):
                 if cv < .55:
                     bad.append(f"{q['id']} {q['name']}: sinh cách nhau gần đều (lệch {cv:.0%}), đọc ra băng chuyền. Sinh theo cơn")
             crowd.append((q["id"], len({p[4] for p in pts}), len(pts)))
+    tie, mains = b.need("parts").get("links") or [], lambda i: {str((L.get("tex") or {}).get("main")) for L in layers_of(i, spec["layers"])} - {"None", "white"}
+    for a, s, k, level in tie:
+        x, y = mains(a), mains(s)
+        if level in ("component", "part", "drawing") and x and y and not x & y:
+            bad.append(f"{a}: bước Part ghi {k}, dùng lại hình của {s}, mà bản dựng vẽ hai texture ({', '.join(sorted(x))} và {', '.join(sorted(y))}). Dùng chung một nguồn, hoặc bỏ mục đó ở bước Part")
     known = {q["id"] for q in parts}
     extra = [L["id"] for L in spec["layers"] if L["id"] not in known and not any(L["id"] in [x["id"] for x in layers_of(k, spec["layers"])] for k in known)]
     if extra:
@@ -110,61 +155,178 @@ def regions(spec, folder):
     return list(old.values())
 
 
-def ungraded(spec):
+def seal(spec, base=None):
+    """dấu của bản dựng: lớp, hậu kỳ, và cả nội dung texture, mesh vẽ riêng"""
+    h = hashlib.sha1(json.dumps([spec.get(k) for k in ("layers", "groups", "lamp", "bloom", "fire", "lights", "post", "stage")], sort_keys=True).encode())
+    if base:
+        for f in sorted([*Path(base).glob("tex/*"), *Path(base).glob("mesh/*")]):
+            if f.suffix in (".png", ".webp", ".obj"):
+                h.update(f.name.encode() + hashlib.sha1(f.read_bytes()).digest())
+    return h.hexdigest()[:12]
+
+
+LACK = re.compile(r"(không|chưa) (dựng|vẽ|có|thấy)|thiếu|bỏ qua|mất hẳn", re.I)
+
+
+def ungraded(spec, base=None):
     """lý do chưa đưa lên trang được"""
     if not spec.get("refs"):
         return []
-    R = spec.get("regions") or []
+    R, now, out = spec.get("regions") or [], seal(spec, base), []
     if not R:
         return ["chưa so từng vùng với ref: chạy likeness.py regions rồi likeness.py sheet, nhìn và chấm"]
-    return [f"vùng {r['id']} {r.get('name', '')}: chưa ghi same, off, ok" for r in R if not (str(r.get("same", "")).strip() and str(r.get("off", "")).strip() and isinstance(r.get("ok"), bool))]
+    for r in R:
+        w, m = f"vùng {r['id']} {r.get('name', '')}: ", r.get("machine") or {}
+        if not (str(r.get("same", "")).strip() and str(r.get("off", "")).strip() and isinstance(r.get("ok"), bool)):
+            out.append(w + "chưa ghi same, off, ok")
+        if not m:
+            out.append(w + "chưa đo bằng likeness.py sheet")
+        elif m["seal"] != now:
+            out.append(w + "bản dựng đã đổi sau lần đo, chạy lại likeness.py sheet")
+        elif r.get("ok") and not m["ok"]:
+            out.append(w + "ghi ok mà máy đo trượt (" + "; ".join(m["bad"]) + "). Sửa hình ở bước đầu tiên sai, hoặc ghi ok false")
+        if r.get("ok") and LACK.search(str(r.get("off"))):
+            out.append(w + f"ghi ok mà off nói còn thiếu: “{r['off']}”. Dựng nốt, hoặc ghi ok false")
+    F = spec.get("frames_vs_ref") or {}
+    if F.get("seal") != now:
+        out.append("chưa so mọi khung ref với bản dựng này: likeness.py frames")
+    if len(spec["refs"]) >= 4 and (spec.get("power") or {}).get("seal") != now:
+        out.append("chưa đo tổng sáng, quầng, độ gắt theo thời gian của bản dựng này: feel.py power")
+    return out
 
 
-def sheet(spec, page, folder, out, only=None):
-    import numpy as np
+def whole(spec):
+    """hai dòng máy ghi lên trang, người dựng không sửa được"""
+    out, F, P = [], spec.get("frames_vs_ref"), spec.get("power")
+    if F:
+        out.append({"line": "Mọi khung so với ref", "ok": F["pass"] >= .8 * F["of"], "text": f"{F['pass']}/{F['of']} khung ref đạt." + (f" Hay trượt nhất: {F['why']}. Tệ nhất: {F['worst']}." if F["pass"] < F["of"] else "")})
+    if P:
+        out.append({"line": "Tổng sáng, quầng, độ gắt theo thời gian", "ok": not P["bad"], "text": P["say"] + (" Lệch: " + "; ".join(P["bad"]) + "." if P["bad"] else "")})
+    return out
+
+
+def moments(spec, r, union):
+    """ba lúc của vùng: vừa sinh, đỉnh, đang tan. Chốt hình theo một khung sáng nhất là lý do hay gặp nhất khiến các khung khác sai"""
+    if r.get("at"):
+        return r["at"]
+    on = [i + 1 for i in range(len(spec["refs"])) if any(u[i] for u in union)] if union else []
+    if len(on) < 3:
+        return [r["ref"]]
+    return sorted({on[len(on) // 6], r["ref"], on[-1 - len(on) // 5]})
+
+
+class Pair:
+    """ref và bản dựng ở cùng giây, cùng camera"""
+    def __init__(self, spec, page, folder):
+        import numpy as np
+        from PIL import Image
+        from page import Browser
+        self.spec, self.b, self.np = spec, Book(folder), np
+        self.refs = [Image.open(io.BytesIO(base64.b64decode(q["src"].split(",", 1)[1]))).convert("RGB") for q in self.b.need("bbox")["images"]]
+        self.size, self.br, self.kept = self.refs[0].size, Browser(page), {}
+        n = len(self.refs)
+        e = spec.get("empty")  # ảnh ref chưa có effect: nền thật; không có thì lấy trung vị các ảnh, dễ dính màu của effect
+        self.base = np.asarray(self.refs[e - 1]) if e else np.median(np.stack([np.asarray(q) for q in self.refs[:: max(1, n // 12)]]), 0).astype(np.uint8)
+
+    def got(self, t, on=True):
+        from PIL import Image
+        k = (round(t, 4) if on else None)
+        if k not in self.kept:
+            d = self.br.p.evaluate("([t,on,w,h])=>{lab.resize(w,h);lab.draw(t,{cam:lab.view(S.cameras.game||Object.values(S.cameras)[0],t),bg:'stage',person:true,post:on?null:false,show:on?undefined:()=>false});return $lab.toDataURL('image/png')}", [t, on, *self.size])
+            self.kept[k] = Image.open(io.BytesIO(base64.b64decode(d.split(",")[1]))).convert("RGB")
+        return self.kept[k]
+
+    def near(self, i):
+        """khung ref kế bên nếu cách không quá 0,07 giây"""
+        T = [q["t"] for q in self.spec["refs"]]
+        k = min((j for j in range(len(T)) if j != i - 1), key=lambda j: abs(T[j] - T[i - 1]), default=None)
+        return self.refs[k] if k is not None and abs(T[k] - T[i - 1]) <= .07 else None
+
+    def judge(self, i, box, scatter=False, small=1):
+        from alike import judge
+        from PIL import Image
+        x, y, w, h = box
+        cut = lambda im: self.np.asarray((im if isinstance(im, Image.Image) else Image.fromarray(im)).crop((x, y, x + w, y + h)).resize((max(8, round(w * small)), max(8, round(h * small))), Image.BOX))
+        t, n = self.spec["refs"][i - 1]["t"], self.near(i)
+        return judge(cut(self.refs[i - 1]), cut(self.got(t)), cut(self.base), cut(self.got(t, False)), cut(n) if n is not None else None, scatter, self.size[0] * small)
+
+
+def sheet(spec, page, folder, out, only=None, base=None):
+    from alike import NAME
     from PIL import Image, ImageDraw, ImageFilter
-    from page import Browser
-    b = Book(folder)
-    refs = [Image.open(io.BytesIO(base64.b64decode(q["src"].split(",", 1)[1]))).convert("RGB") for q in b.need("bbox")["images"]]
-    W, H = refs[0].size
-    rows, S = [], 380
-    br = Browser(page)
+    P, S, rows = Pair(spec, page, folder), 380, []
+    np, W = P.np, P.size[0]
+    union = {q["id"]: q["union"] for q in P.b.need("parts")["parts"]}
     A = lambda im: np.asarray(im, np.float32)
+    line = lambda im: A(im.convert("L")) - A(im.convert("L").filter(ImageFilter.GaussianBlur(4 * W / 1280)))
     try:
         for r in spec.get("regions") or []:
             if only and r["id"] not in only:
                 continue
-            x, y, w, h = r["box"]
-            t = spec["refs"][r["ref"] - 1]["t"]
-            snap = lambda show: Image.open(io.BytesIO(base64.b64decode(br.p.evaluate("([t,on,w,h])=>{lab.resize(w,h);lab.draw(t,{cam:S.cameras.game||Object.values(S.cameras)[0],bg:'stage',person:true,show:on?undefined:()=>false});return $lab.toDataURL('image/png')}", [t, show, W, H]).split(",")[1]))).convert("RGB").crop((x, y, x + w, y + h))
-            ref, got, bare = refs[r["ref"] - 1].crop((x, y, x + w, y + h)), snap(True), snap(False)
-            low = refs[r.get("base", 0)].crop((x, y, x + w, y + h)) if r.get("base", 1 if r["ref"] > 1 else None) is not None and r["ref"] > 1 else None
-            soft = lambda im: im.filter(ImageFilter.GaussianBlur(max(1.2, min(w, h) / 90)))
-            line = lambda im: A(im.convert("L")) - A(im.convert("L").filter(ImageFilter.GaussianBlur(max(2, min(w, h) / 40))))
-            m1 = np.abs(A(soft(ref)) - A(soft(low))).max(-1) > 22 if low is not None else line(ref) > 5
-            m2 = np.abs(A(soft(got)) - A(soft(bare))).max(-1) > 22
-            share = lambda m: float(m.mean())
-            iou = float((m1 & m2).sum() / max(1, (m1 | m2).sum()))
-            e1, e2 = float(np.abs(line(ref)).mean()), float(np.abs(line(got)).mean())
-            say = f"phủ {share(m1):.0%} / {share(m2):.0%}, trùng hình {iou:.0%}, nét {e1:.1f} / {e2:.1f}, sáng {A(ref).mean():.0f} / {A(got).mean():.0f}"
-            r["measured"] = say
-            k = S / max(w, h)
-            fit = lambda im: im.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
-            rows.append((r, say, [fit(ref), fit(got), fit(Image.fromarray(np.uint8(np.clip(line(ref) * 5 + 90, 0, 255)))).convert("RGB"), fit(Image.fromarray(np.uint8(np.clip(line(got) * 5 + 90, 0, 255)))).convert("RGB")]))
-            print(f"{r['id']:8} {r.get('name', '')[:34]:34} ref / dựng: {say}")
+            say, bad, x, y, w, h = [], {}, *r["box"]
+            for i in moments(spec, r, [union[k] for k in r["parts"] if k in union]):
+                q = P.judge(i, r["box"], r.get("scatter", False))
+                say.append(f"ảnh {i} {'đạt' if q['ok'] else 'TRƯỢT'}: {q['say']}")
+                for c, why in q["bad"]:
+                    bad.setdefault(c, (why, []))[1].append(i)
+                k = S / max(w, h)
+                fit = lambda im: im.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+                a, c = (im.crop((x, y, x + w, y + h)) for im in (P.refs[i - 1], P.got(spec["refs"][i - 1]["t"])))
+                rows.append((f"{r['id']} ref {i} {'dat' if q['ok'] else 'TRUOT'}", [fit(a), fit(c)] + [fit(Image.fromarray(np.uint8(np.clip(line(z) * 5 + 90, 0, 255)))).convert("RGB") for z in (a, c)]))
+            r["measured"] = " | ".join(say)
+            r["machine"] = {"seal": seal(spec, base), "ok": not bad, "bad": [f"{NAME[c]} ở ảnh {', '.join(map(str, v))}: {why}" for c, (why, v) in bad.items()]}
+            print(f"{'ĐẠT  ' if not bad else 'TRƯỢT'} {r['id']} {r.get('name', '')}\n    " + "\n    ".join(say) + "".join(f"\n    → {t}" for t in r["machine"]["bad"]))
     finally:
-        br.close()
+        P.br.close()
     if not rows:
         sys.exit("chưa có regions để so")
-    im = Image.new("RGB", (4 * (S + 6), sum(q[2][0].height + 24 for q in rows)), (30, 34, 40))
+    im = Image.new("RGB", (4 * (S + 6), sum(q[1][0].height + 24 for q in rows)), (30, 34, 40))
     g, y = ImageDraw.Draw(im), 0
-    for r, say, cells in rows:
-        g.text((6, y + 5), f"{r['id']} ref {r['ref']} | dung | net ref | net dung", fill=(255, 226, 130))
+    for name, cells in rows:
+        g.text((6, y + 5), name + " | dung | net ref | net dung", fill=(255, 226, 130))
         for j, c in enumerate(cells):
             im.paste(c, (j * (S + 6), y + 22))
         y += cells[0].height + 24
     im.save(out)
     print(out, im.size)
+
+
+def frames(spec, page, folder, out, base=None):
+    """cả khung hình ở mọi ảnh ref, trong hộp mà effect có mặt"""
+    from collections import Counter
+    from alike import NAME
+    from PIL import Image, ImageDraw
+    P, rows, why = Pair(spec, page, folder), [], Counter()
+    np, (W, H) = P.np, P.size
+    z = 640 / W
+    try:
+        for i in range(1, len(P.refs) + 1):
+            a, c, bare = (np.asarray(im if isinstance(im, Image.Image) else Image.fromarray(im), np.float32) for im in (P.refs[i - 1], P.got(spec["refs"][i - 1]["t"]), P.base))
+            on = (np.abs(a - bare).max(-1) > 24) | (np.abs(c - np.asarray(P.got(0, False), np.float32)).max(-1) > 24)
+            if on.mean() < .002:                                     # khung chưa có gì hoặc đã tan hết
+                continue
+            ys, xs = np.where(on)
+            (x0, x1), (y0, y1) = np.percentile(xs, [1, 99]), np.percentile(ys, [1, 99])
+            box = [max(0, int(x0) - 20), max(0, int(y0) - 20)]
+            box += [max(120, min(W, int(x1) + 20) - box[0]), max(120, min(H, int(y1) + 20) - box[1])]
+            q = P.judge(i, box, small=z)
+            why.update(c for c, _ in q["bad"])
+            rows.append((len(q["bad"]), -q["num"]["shape"], i, box, q))
+            print(f"ảnh {i:2d} {spec['refs'][i - 1]['t']:6.3f} s {'đạt  ' if q['ok'] else 'TRƯỢT'} {q['say']}" + (" → " + "; ".join(NAME[c] for c, _ in q["bad"]) if q["bad"] else ""))
+        worst = sorted(rows, key=lambda q: q[:2], reverse=True)[:8]
+        spec["frames_vs_ref"] = {"seal": seal(spec, base), "of": len(rows), "pass": sum(not q[0] for q in rows), "why": ", ".join(f"{NAME[c]} ({n} khung)" for c, n in why.most_common(3)), "worst": ", ".join(f"ảnh {q[2]}" for q in worst if q[0])}
+        im = Image.new("RGB", (4 * 480 + 18, 2 * (2 * round(480 * H / W) + 26)), (30, 34, 40))
+        g, h = ImageDraw.Draw(im), round(480 * H / W)
+        for k, (_, _, i, _, q) in enumerate(worst):
+            x, y = k % 4 * 486, k // 4 * (2 * h + 26)
+            for j, c in enumerate((P.refs[i - 1], P.got(spec["refs"][i - 1]["t"]))):
+                im.paste(c.resize((480, h), Image.LANCZOS), (x, y + 20 + j * h))
+            g.text((x + 4, y + 4), f"ref {i} (tren) / dung (duoi)", fill=(255, 226, 130))
+        im.save(out)
+    finally:
+        P.br.close()
+    F = spec["frames_vs_ref"]
+    print(f"{F['pass']}/{F['of']} khung đạt. Hay trượt: {F['why'] or 'không'}\n{out}")
 
 
 def layers(spec, page, folder, out, only=None):
@@ -184,7 +346,7 @@ def layers(spec, page, folder, out, only=None):
             ids = [L["id"] for q in r["parts"] for L in layers_of(q, spec["layers"])]
             k = S / max(w, h)
             fit = lambda im: im.crop((x, y, x + w, y + h)).resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
-            snap = lambda i: Image.open(io.BytesIO(base64.b64decode(br.p.evaluate("([t,i,w,h])=>{lab.resize(w,h);lab.draw(t,{cam:S.cameras.game||Object.values(S.cameras)[0],bg:'stage',person:true,show:i?(q=>q===i):undefined});return $lab.toDataURL('image/png')}", [t, i, W, H]).split(",")[1]))).convert("RGB")
+            snap = lambda i: Image.open(io.BytesIO(base64.b64decode(br.p.evaluate("([t,i,w,h])=>{lab.resize(w,h);lab.draw(t,{cam:lab.view(S.cameras.game||Object.values(S.cameras)[0],t),bg:'stage',person:true,show:i?(q=>q===i):undefined});return $lab.toDataURL('image/png')}", [t, i, W, H]).split(",")[1]))).convert("RGB")
             rows.append((r["id"], ["ref"] + ids + ["ca vung"], [fit(refs[r["ref"] - 1])] + [fit(snap(i)) for i in ids + [None]]))
     finally:
         br.close()
@@ -207,7 +369,7 @@ def main():
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("plan", "regions", "sheet", "layers"))
+    ap.add_argument("cmd", choices=("plan", "regions", "sheet", "frames", "layers"))
     ap.add_argument("src")
     ap.add_argument("rest", nargs="+")
     ap.add_argument("--only", help="chỉ các vùng này, cách nhau dấu phẩy")
@@ -215,7 +377,7 @@ def main():
     f = Path(a.src)
     spec = json.loads(f.read_text(encoding="utf-8"))
     if a.cmd == "plan":
-        bad = plan(spec, a.rest[0])
+        bad = plan(spec, a.rest[0], own_tex(f))
         for t in bad:
             print("LỆCH", t)
         sys.exit(1 if bad else 0)
@@ -224,8 +386,10 @@ def main():
         print(f"{len(spec['regions'])} vùng. Vùng nào hộp lệch thì sửa tay, thêm vùng cho chỗ mắt nhìn vào mà chưa có part hero")
     elif a.cmd == "layers":
         return layers(spec, a.rest[0], a.rest[1], a.rest[2], a.only.split(",") if a.only else None)
+    elif a.cmd == "frames":
+        frames(spec, a.rest[0], a.rest[1], a.rest[2], f.parent)
     else:
-        sheet(spec, a.rest[0], a.rest[1], a.rest[2], a.only.split(",") if a.only else None)
+        sheet(spec, a.rest[0], a.rest[1], a.rest[2], a.only.split(",") if a.only else None, f.parent)
     f.write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
 
 

@@ -1,5 +1,7 @@
 # charge: gồng, niệm, tích lực
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Năng lượng **đi vào**, càng gần xong càng gấp. Motion chính: `converge` và `implode` lặp nhanh dần, lõi `fill`; kết bằng một cú `pop`.
 Mẫu: `charge-realistic`, `charge-stylized`.
 

@@ -13,7 +13,7 @@
 Trang: INPUT_DIR/.output/vfx-pipeline-visualization.html. Các skill khác tự ghi vào đó, không cần build.
 check, shot cần Playwright và Chrome hoặc Edge có sẵn trên máy.
 """
-import argparse, json, os, sys
+import argparse, json, os, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -21,7 +21,8 @@ from book import HERE, LEGACY, RUNTIME, SKILL, SOURCE, Book, layers_of, package,
 
 # thứ tự chạy, và câu nói bước đó cho biết gì
 ORDER = [("bbox", "trong ảnh có gì"), ("motion", "lực và đường bay 3D"), ("parts", "gộp thành part và nhóm"), ("d3", "part nào là khối 3D, mesh, hay tấm quay về camera"),
-         ("texture", "part nào cần texture, kiểu gì, hình gì; phần nào để shader"), ("animation", "part nào động nhờ shader đổi texture"), ("creator", "dựng effect chạy được")]
+         ("texture", "part nào cần texture, kiểu gì, hình gì; phần nào để shader"), ("animation", "part nào động nhờ shader đổi texture"),
+         ("post", "hiệu ứng nào chạy trên cả khung hình: tách màu, chớp, rung, nhiễu rìa"), ("creator", "dựng effect chạy được")]
 
 
 def status(folder):
@@ -36,6 +37,33 @@ def status(folder):
     loose = [f.name for f in b.path.parent.glob("vfx-*.html") if f != b.path and ".v1" not in f.name] if b.path.parent.exists() else []
     if loose:
         print("Báo cáo rời của bản cũ:", ", ".join(loose) + ("" if b.has("bbox") else ". Gom vào trang bằng lệnh import"))
+
+
+def points(p, t, d):
+    """những điều bước phân tích đã nói về một hình chính và bước dựng phải trả lời từng điều: {khóa: nội dung}"""
+    out = {f"nối:{j['to']}": j["how"] for j in p.get("joins") or []}
+    out |= {f"lúc:{k}": v for k, v in (p.get("stages") or {}).items()}
+    out |= {f"lớp:{q[0]}": q[1] for q in t.get("layers") or [] if isinstance(q, list) and len(q) == 2}
+    if t.get("soft"):
+        out["mềm"] = f"mép {t['soft'].get('px')} px, do {t['soft'].get('by')}"
+    return out
+
+
+def handed(b):
+    """[(part, khóa, nội dung, lý do hở)] cho mọi hình chính. Bước dựng trả lời ở `carry` của effect.json: {part: {khóa: "id lớp và cách làm" hoặc "bỏ: lý do"}}"""
+    of = lambda k: {q["id"]: q for q in (b.get(k) or {}).get("parts", [])}
+    made, tx, d3, out = (b.get("creator") or {}).get("spec") or {}, of("texture"), of("d3"), []
+    live, carry = {x["id"] for x in made.get("layers") or []}, made.get("carry") or {}
+    for p in b.need("parts")["parts"]:
+        if not p.get("hero") or not made:
+            continue
+        for k, v in points(p, tx.get(p["id"], {}), d3.get(p["id"], {})).items():
+            said = str((carry.get(p["id"]) or {}).get(k) or "").strip()
+            if not said:
+                out.append((p["id"], k, v, "bước dựng chưa trả lời"))
+            elif not said.lower().startswith("bỏ:") and not live & set(re.findall(r"[\w-]+", said)):
+                out.append((p["id"], k, v, f"trả lời “{said}” mà không có lớp nào như vậy"))
+    return out
 
 
 def trace(folder, only=None):
@@ -68,6 +96,12 @@ def trace(folder, only=None):
             r = marks.get(i)
             cut += bool(miss) or bool(r and not r.get("ok"))
             print("   " + ("ĐỨT  " if miss else "     ") + " → ".join(say) + (f" | thiếu {', '.join(miss)}" if miss else "") + (f" | {'giống ref' if r['ok'] else 'CHƯA ĐẠT: ' + r['off']}" if r else ""))
+    lost = [q for q in handed(b) if not only or only == q[0]]
+    if lost:
+        print("\nĐã phân tích mà chưa thấy trong bản dựng (trả lời ở carry của effect.json):")
+        for i, k, v, why in lost:
+            print(f"   HỞ    {i} {k} | {str(v)[:110]} | {why}")
+        cut += len(lost)
     print(f"\n{cut} chỗ đứt hoặc chưa đạt" if cut else "\nkhông đứt chỗ nào")
 
 

@@ -1,6 +1,12 @@
 # Forces, impact and curves
 
-Read this before writing components or emitters. A viewer does not see a law or a number, they see a force: something pulls, something pushes back, something lands. The order never changes:
+**Kind:** Knowledge. Metres, degrees and seconds quoted for a 7 m beam are Experience from one effect: keep the relation, scale the number.
+
+Read this before writing `vectors`, `solids`, components or emitters. It decides **which** force acts, what it hits, what answers and which curve follows. The JSON keys are in [space.md](space.md).
+
+Contents: [1 overall vectors](#1-draw-the-overall-vectors-first) · [2 hard things](#2-name-the-hard-things) · [3 chain of events](#3-write-the-chain-of-events) · [4 pull](#4-pull-gathering) · [5 release and recoil](#5-release-and-recoil) · [6 impact](#6-impact) · [7 gravity, drag, bounce](#7-gravity-drag-bounce) · [8 curves](#8-curves) · [9 declared events](#9-declare-the-events-and-let-the-script-check-them)
+
+A viewer does not see a law or a number, they see a force: something pulls, something pushes back, something lands. The order never changes:
 
 **overall force vector → the hard things it meets → the forces that answer it → which component each force drives → path, curve and timing of the particles.**
 
@@ -12,6 +18,7 @@ All numbers here need `"clock": "seconds"` in `space`, so `time` and `life` are 
 
 Do this before naming components, on the picture itself.
 
+0. **Take the camera out first.** Run `python ../vfx-bbox/scripts/steady.py INPUT_DIR`. A camera that rushes in is a force of the shot, not of the effect: it gives the blow its punch, and it makes everything on screen grow and slide outwards. Write it as its own line in the notes (how many metres, from when to when) and subtract it before measuring any speed. Then hand the 3D camera path to the creator step (`steady.py --effect`, key `view`).
 1. **Find the main vector.** Ask what the attack does in one sentence: "the staff pushes a beam into the chest of the monster". That gives a start, an end, a direction and a peak. Evidence in the picture, in this order: the longest straight mass, the line between the source and what was hit, the lean of the character, the side the streaks thin out toward, the side of the target that is lit. If two readings are possible, write both and say which one was chosen.
 2. **Find what feeds it.** Something has to gather, wind up or load. Where does that energy go in? It is the same point where the main vector starts.
 3. **Find what answers it.** At the start: recoil against it. At the end: splash back from the surface. Around both: pressure in all directions.
@@ -37,6 +44,7 @@ Write them as `vectors`, the main one first:
 | `hit` | off the solid named in `on`, mirrored on its surface. Straight back when no solid is given | `burst` in a wide cone | full at once, then braked |
 | `spread` | along the surface of the solid named in `on`, away from the contact | `burst` in a flat ring, `floor: "none"` | full at once, then braked |
 | `blast` | out of `at`, all sides | `burst` | full at once, then braked |
+| `swirl` | round the axis through `at`, one way. `wind` names an entry of `space.winds` | `cyclone` | turns faster towards the axis, speeds up when it tightens |
 | `weight` | down | `burst` with gravity 9.8, bounce | falls |
 | `lift` | up | `rise` | climbs, slowing |
 
@@ -49,6 +57,8 @@ Write them as `vectors`, the main one first:
 ```
 
 A component that no force moves does not belong in the effect. A force that moves nothing was not seen by anyone.
+
+A push whose source is never in the picture (a meteor, a shot from above, a laser from orbit) gets `"offscreen": 1`: nobody sees the kick, so no source solid and no `react` are asked for.
 
 `render` measures the direction of every particle and compares it with its vector: the angle for `push`, `react`, `hit` and `lift`, in or out for `pull` and `blast`, the acceleration for `weight`, and births outside the time of the force. The page draws the vectors over the picture and in 3D (button "Vector lực"), so the reading of the force can be judged before any particle.
 
@@ -136,6 +146,7 @@ Not every effect has all eleven. None of them may be out of order.
 - Curve `u^p`, p 2.1–2.6. The last third covers more ground than the first two thirds. Constant speed looks like a conveyor belt.
 - **Look for arms first.** If the picture shows a few broad bands that wind into the sink, use law `vortex`: `arms` as counted, `turn` 150–260°, `depth` 0.3–0.6 of the radius. A spiral reads as pull as long as every point comes closer all the time and speeds up. It reads as idle orbiting only when the radius stays the same.
 - `converge` is for what has no structure: motes, chips, a few loose strands. There `turn` 25–60° bends the path. Over about 120° a loose piece reads as orbiting. A tight spiral with more turn is fine only inside 0.5 m of the sink. The turning speeds up near the sink by itself, like a skater pulling the arms in.
+- **Ribbons are stream lines of one field.** All ribbons of one force share the sense of twist, and the bend changes little from one ribbon to its neighbour. Vary length, width, start and speed. A random bend for each ribbon looks like tangled wire. Loose motes may differ freely.
 - Two or three layers with different reach: far ribbons, near ribbons, motes. Some must come from behind the character (`aim: "away"`).
 - Close with a squeeze: short, close, all at once, then the quiet beat. Every birth ends early enough that nothing is still outside when the shot leaves.
 
@@ -144,6 +155,7 @@ Not every effect has all eleven. None of them may be out of order.
 Action and reaction: the shot carries momentum forward, so the same instant carries momentum backward. Without it the beam looks switched on.
 
 - Matter: law `recoil`, a cone opening backwards. `hollow` 18–26° leaves room for the character to stand in it, `cone` 55–65°. Two bursts of it, at the release and at the last surge, plus a thin stream while the beam is on.
+- Recoil ribbons follow one field as well: the same sense of twist, neighbours nearly parallel, only length, width and start differ (see the ribbon rule in section 4).
 - Weapon: `kick` on what is mounted there (magic circle, muzzle flash). It is at full distance after 1/24 s and comes back damped. `hold` 0.3–0.4 keeps it pushed back while the thrust lasts, until `until`.
 - One pressure ring backwards per kick: law `along`, `aim: "away"`, `reach` 1.8–2.
 - Sparks around the muzzle lean backwards too: law `recoil`, `cone` 100–115.
@@ -187,6 +199,7 @@ Build it in layers, all born on the contact frame unless a delay is given:
 | Hot smoke, steam of fire | upward, law `rise` | – | – | hot, slows as it mixes |
 | Cold vapour: ice, dry ice, night fog | downward 0.1–0.5 m/s, law `seep` | 2 | creeps | heavier than air. It hugs the cold body, rolls over the edge, spreads on the floor and is torn at the rim |
 
+- Something thrown to a known place: `scripts/curve.py throw` gives velocity, peak and a `track` that lands on it at the right second. Do not tune a random `burst` until it happens to hit.
 - A fall takes `sqrt(2h/9.8)`: 0.45 s from 1 m, 0.62 s from 1.9 m. Check a landing against this.
 - `bounce` 0.3 gives 9 % of the height on the first rebound and under 1 % on the second. One visible hop, then rest. `slip` 0.5–0.6 is what is left of the sideways speed after each contact.
 - Lower gravity only to make the whole scene slow. Never for one stone.
@@ -204,6 +217,8 @@ Build it in layers, all born on the contact frame unless a delay is given:
 | `thrust` | full at 1/24 s, damped return | in seconds: .04 → 1, .1 → .48, .2 → -.06, .4 → 0 | recoil of a mass | weapon, circle, camera |
 | constant | `u` | .10 / .25 / .50 / .75 | nothing | beam flow, projectiles |
 | fall | `v·t - g·t²/2` | – | weight | stones |
+
+Exact keys for any of these, and for overshoot, spring, bounce, cooling: `scripts/curve.py ease`. Paths through points and throws at a target: [curves.md](curves.md).
 
 Three questions settle a curve:
 
@@ -236,72 +251,9 @@ Common wrong choices: ease-in-out on a burst (takes the hit away), linear on spa
 |---|---|
 | `gather` | 93 % of the way goes inward, the last third is over 1.4 times faster than the first, under 3 % is still outside at the end, nothing uses `orbit` |
 | `fire` | the shot starts within one frame of `time`. The recoil starts there too, points backwards (mean cosine under -0.5) and is over 2.5 times faster early than late. With `again` the shot is already on and must carry over 1.6 times the usual matter |
+| `spin` | at least 95 % of what `comp` shows goes round the same way at every moment of `time`, it never thins below 60 % of its mean, it is over 1.15 times faster at the end than in the middle, and 0.6 s later under 35 % of the whirl is left |
 | `impact` | more than twice the usual births on that frame, over 2.5 times faster early than late. With `while` the shot is at the target on that frame and still on for `linger` seconds. `strongest` compares it with the other impacts |
 | `stop` | under 30 % of the shot is left after `within` (0.3 s), not counting `residue`. No impact comes later |
 | `fall` | the median acceleration is within 30 % of `g`, nothing goes through the floor |
 
 A BAD line names the force that is broken. Change the emitter, not the threshold. A green table does not prove that the motion is beautiful: play it at full speed and at quarter speed.
-
-## 10. Small strokes: lightning, rays, thorns, sparks
-
-The big components carry the force, the small strokes show that it is electric, hot or soft. They need their own timing. Read the families from the bbox report and write one entry each:
-
-```json
-"small": {
-  "bolt-blue": {"where": "Tay sau và vỏ beam, luôn nằm trước thứ nó bám", "force": "F2", "grow": 0.02, "life": [0.16, 0.28], "hold": "redraw", "die": "thin",
-                "every": "tia khác bật sau 0,1–0,2 s ở chỗ khác", "branch": "Ra cùng khung với thân, tắt trước một nhịp"},
-  "hairline":  {"where": "Mặt sau vòng phép", "force": "F3", "grow": 0.02, "life": [0.16, 0.34], "hold": "redraw", "die": "fade", "after": "bolt-blue", "lag": 0.05}
-}
-```
-
-| kind | grow (s) | life (s) | While visible (`hold`) | Never |
-|---|---|---|---|---|
-| `bolt`, `thread` | up to 0.035, whole in one or two frames | 0.08–0.45 | `redraw`: one flash, one weaker flash, then thinner. The next one has another shape and place | grow slowly from the root, slide sideways, scroll a texture |
-| `bend` | up to 0.06 | 0.1–0.5 | `redraw`, or `crawl` along its carrier | pulse in width as a whole |
-| `fork` | up to 0.08 | 0.14–0.5 | `cool`: white to rim colour, the width closes | fly off its root |
-| `thorn` | up to 0.08 | 0.12–0.8 | `stab` out, then shrink to the root | rotate around the source |
-| `ray` | 0.05–0.5 | 0.35–3.5 | `breathe`, `drift`, `open`; neighbours overlap by half | pop in or out |
-| `silk` | 0.05–1.5 | 0.3–6 | `flow` along the curve | stand still for more than 3 frames |
-| `spindle` | up to 0.05 | 0.1–2.5 | `fly` and brake, `fall` | constant speed |
-| `mark` | up to 0.6 | 0.1–6 | `ride` or `turn` with its carrier | a motion of its own that contradicts the carrier |
-
-- `where`: what the root hangs on, and whether the stroke lies in front of it or behind.
-- `branch`: branches come out on the same frame as the trunk and die one step earlier because they are thinner. Required when the anatomy has branches.
-- `after` and `lag`: small answers big. The trunk first, hairlines a few hundredths later.
-- `die`: `thin`, `tip`, `gap`, `cool`, `open`, `shrink`, `fade`, `break`.
-- Spread the births. Five bolts on one frame are one bolt. Use uneven gaps and let the strong beats of the main vector carry a cluster of two to four.
-- Strokes on a character are few and short. More than two at once on the body hides the pose.
-
-### Masses: smoke, ice, plates
-
-| kind | grow (s) | life (s) | While visible (`hold`) | Never |
-|---|---|---|---|---|
-| `plume` | 0.1–1.5 | 0.6–8 | `curl`, `seep`, `drift` | keep one outline for its whole life, leave at the same speed as its neighbour, be a ball |
-| `haze` | 0.2–3 | 0.8–10 | `drift`, `seep`, `breathe` | show an edge |
-| `swirl` | 0.05–1 | 0.3–4 | `wind` | lose or gain arms, turn both ways |
-| `shell`, `plate` | 0.1–6 | up to 12 | `creep` until the push ends, then `still` | appear everywhere at once |
-| `hang` | 0.1–3 | up to 12 | `creep`: longer from the root | all grow together, all end at one length |
-| `crystal` | 0.02–1.5 | up to 12 | `stab`, then `still`, or `fly` | swell like a balloon |
-| `dust` | up to 1 | 0.4–8 | `drift`, `fall` | move against the mass that carries it |
-| `prop` | – | whole scene | `still`, `ride` | appear with the effect |
-
-**A wisp has a biography.** Write it in `change` as outlines, because the build makes them one after another:
-
-1. *Birth*: a thick short root on the surface, bright, one crisp side.
-2. *Curl*: the end runs ahead and rolls over, the body narrows behind it, a second film slides past the first.
-3. *Tear*: holes open where the body is thinnest, the tip splits into fingers.
-4. *Dissolve*: root lets go, the remains spread, sink (cold) or climb (hot) and fade over at least a third of the life.
-
-Two neighbours never go through it in step. `vary` says how they differ: side of the curl, speed, life, size, moment of tearing. A row of wisps that all slide outwards at one speed with one frozen drawing is a sheet of stickers, and it is the most common reason why smoke looks flat.
-
-## 11. Look for these by eye
-
-- Hide the particles in your mind and look only at the arrows. Do they tell the attack?
-- Freeze the contact frame. Can you tell where the blow came from?
-- Turn on "Vật cứng". Does every solid that is hit throw something back, and does nothing come out behind it?
-- Freeze two frames before the release. Is it quiet?
-- Cover the beam with your hand. Does the muzzle still show which way it fired?
-- Turn to 90° and to the top. Is the recoil a cone behind the weapon, or a fan facing the camera?
-- Follow one stone from birth to rest.
-- Follow one wisp from birth to death. Name its outline at a quarter, half and three quarters of its life. Three times the same word is a sticker.
-- Cover the picture and count: arms, wisps, points. Then count in the picture.

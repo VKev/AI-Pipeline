@@ -1,5 +1,7 @@
 # slam: dậm đất, giáng xuống
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Lực **đi xuống rồi tỏa ngang**, đất phản lại bằng vật chất. Motion chính: `expand` sát đất, `ballistic` cho đá, `billow` cho bụi.
 Mẫu: `slam-realistic`, `slam-stylized`.
 

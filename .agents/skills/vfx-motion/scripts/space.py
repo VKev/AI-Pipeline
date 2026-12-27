@@ -7,11 +7,11 @@ places every big component on one anchor in metres, and then either
 Everything ends as items with keys [sourceTime, x, y, z, size, opacity]. Metres, y up, floor at y = 0.
 """
 import fnmatch, math, random, zlib
-import forces, solids, vectors
+import cyclone, forces, solids, vectors
 
-LAWS = {'burst', 'converge', 'vortex', 'orbit', 'wrap', 'along', 'ring', 'rise', 'seep', 'ball', 'bolt', 'fixed', 'ground', 'recoil', 'coat'}
+LAWS = {'burst', 'converge', 'vortex', 'orbit', 'wrap', 'along', 'ring', 'rise', 'seep', 'ball', 'bolt', 'fixed', 'ground', 'recoil', 'coat', 'cyclone'}
 BY_ROLE = {'burst': 'burst', 'debris': 'burst', 'drift': 'burst', 'ray': 'burst', 'ring': 'ring', 'smoke': 'burst', 'mass': 'ball', 'static': 'fixed'}
-VOLUME = {'burst', 'converge', 'orbit', 'wrap', 'bolt', 'rise', 'recoil', 'seep'}   # laws that must fill space, not a sheet. A vortex is a dish on purpose: its depth is checked on its own
+VOLUME = {'burst', 'converge', 'orbit', 'wrap', 'bolt', 'rise', 'recoil', 'seep'}   # laws that must fill space, not a sheet. A vortex is a dish and a cyclone a wall round an axis on purpose: both are checked on their own
 GOLD = .6180339887
 
 def check(ok, msg):
@@ -114,11 +114,11 @@ def validate(data, plan):
         if c.get('mode') == 'remake':
             check(c.get('emitters') and str(c.get('why', '')).strip(), f'component {k}: remake needs emitters and why, saying what the picture got wrong'); check(str(c.get('keep', '')).strip(), f'component {k}: remake needs keep: which structure of the picture survives (number of arms, direction of turn, thick and thin, gaps, reach)')
             for e in c['emitters']:
-                w = f'component {k} emitter {e.get("id")}'; check(e.get('id') and e.get('law') in LAWS - {'fixed', 'ground', 'wrap'}, f'{w}: needs id and law')
+                w = f'component {k} emitter {e.get("id")}'; check(e.get('id') and e.get('law') in LAWS - {'fixed', 'ground', 'wrap'}, f'{w}: needs id and law'); check(e.get('at', c['anchor']) in A, f'{w}: at is a known anchor')
                 check(e.get('shape', 'dot') in ('dot', 'ribbon', 'ring', 'ball', 'bolt'), f'{w}: shape is dot, ribbon, ring, ball or bolt')
                 check(len(e.get('time', [])) == 2 and e['time'][0] <= e['time'][1] and 1 <= e.get('count', 1) <= 400 and num(e.get('radius', 1)), f'{w}: needs time [first birth, last birth], count 1..400, radius in metres')
                 check(e['law'] != 'along' or 'toward' in c, f'{w}: along needs toward on the component'); check(e['law'] not in ('vortex', 'seep') or sp.get('clock') == 'seconds', f'{w}: {e["law"]} needs "clock": "seconds"'); check(e['law'] != 'vortex' or type(e.get('arms')) == int and e['arms'] >= 1, f'{w}: vortex needs arms, the number of arms counted in the picture')
-    check(seen, 'space.components is empty'); forces.validate(sp, seen, num); vectors.validate(sp, seen, num); solids.validate(sp, seen, num)
+    check(seen, 'space.components is empty'); forces.validate(sp, seen, num); vectors.validate(sp, seen, num); solids.validate(sp, seen, num); cyclone.validate(sp, num)
     for k, t in sp.get('tracks', {}).items():
         check(k in ids, f'space.tracks: unknown ID {k}'); check(t.get('law') in LAWS | {None}, f'space.tracks.{k}: unknown law')
         for p in t.get('path', []): check(len(p) == 6 and all(map(num, p)), f'space.tracks.{k}: path keys are [time,x,y,z,size,opacity]')
@@ -192,7 +192,7 @@ def build(data, plan, model, times):
     def place(q): return cam.at(*q['px'], q['depth']) if 'depth' in q else cam.at(*q['px'], cam.depth(cam.floor(q['px'][0], q['ground_y'])))
     first = place(sp['anchors'][sp.get('origin', next(iter(sp['anchors'])))]); cam.shift = [first[0], 0, first[2]]
     for k, q in sp['anchors'].items(): A[k] = place(q)
-    SO = solids.resolve(sp, A); V = vectors.resolve(sp, A, SO); own = owners(data, plan); over = sp.get('tracks', {}); comps, items = [], []; clk = forces.Clock(times, sp.get('fps', 12)) if sp.get('clock') == 'seconds' else None
+    SO = solids.resolve(sp, A); winds = cyclone.resolve(sp, A); V = vectors.resolve(sp, A, SO, winds); own = owners(data, plan); over = sp.get('tracks', {}); comps, items = [], []; clk = forces.Clock(times, sp.get('fps', 12)) if sp.get('clock') == 'seconds' else None
     for c in sp['components']:
         P0 = A[c['anchor']]; B = A.get(c.get('toward')); axis = norm(sub(B, P0)) if B else norm(c['axis']) if isinstance(c.get('axis'), list) else [0, 1, 0]
         mode = c.get('mode', 'ref'); D = cam.depth(P0); pm = cam.F / D; o2 = cam.px(P0); mine = [t for t in data['tracks'] if own.get(t['id']) == c['id'] and model.role[t['id']] != 'ignore']; got, err, dirs = [], [], []
@@ -203,13 +203,14 @@ def build(data, plan, model, times):
             if not seen: continue
             mid = max(seen, key=lambda s: s[1][0][2] * s[1][0][3])[1][0]; ctr = lambda b: (b[0] + b[2] / 2, b[1] + b[3] / 2); off = lambda b: [(ctr(b)[0] - o2[0]) / pm, (o2[1] - ctr(b)[1]) / pm]
             w = off(mid); rr = math.hypot(*w); dirs += [(math.atan2(w[1], w[0]), law)] if rr > .05 else []
-            if q.get('path'): got.append(dict(id=k, comp=c['id'], src=k, law=law, shape='dot', path=q['path'], remade=1)); continue
+            if q.get('path'): got.append(dict(id=k, comp=c['id'], src=k, law=law, shape=q.get('shape', 'dot'), path=q['path'], remade=1, **({'n': [0, 1, 0] if q.get('normal', 'up') == 'up' else [round(v, 4) for v in norm(axis if q['normal'] == 'axis' else q['normal'])]} if q.get('shape') == 'ring' else {}))); continue
             jet = q.get('fly') or next((v for m, v in c.get('fly', {}).items() if fnmatch.fnmatchcase(k, m)), None)
             if mode == 'remake' and not q.get('law') and not jet: continue
             side = norm(add(mul(cam.r, w[0]), mul(cam.u, w[1]))) if rr > .02 else cam.r; ct = cot(i, side, axis, c.get('cone', 180), cam.f); top = max(math.hypot(*off(r[0])) for _, r in seen); R = q.get('radius') or c.get('radius') or max(top * 1.12, .1)
             if jet: # a force drives it, and it still passes through its box
-                j = next(j for j, b in enumerate(t['boxes']) if b); b = t['boxes'][j]; v = off(b); P = cam.at(*ctr(b), max(D * .25, D + ct * math.hypot(*v)))
+                whirl = jet.get('kind') == 'swirl'; j = next(j for j, b in enumerate(t['boxes']) if b); b = t['boxes'][j]; v = off(b); P = cam.at(*ctr(b), max(D * .25, D + (slot(i) * jet.get('depth', 1.6) if whirl else ct * math.hypot(*v))))
                 if P[1] < .03 and cam.ray(*ctr(b))[1] < 0: P = cam.at(*ctr(b), cam.depth(cam.floor(*ctr(b))) * .97)
+                if whirl: got.append(dict(id=k, comp=c['id'], src=k, law='cyclone', shape='dot', remade=1, path=cyclone.fly(P, clk.sec(j), jet, winds[jet['wind']], clk, min(max(b[2:4]) / 2, 9) / cam.F * cam.depth(P), k))); continue
                 got.append(dict(id=k, comp=c['id'], src=k, law='converge' if jet.get('kind') == 'pull' else 'burst', shape='dot', remade=1, path=forces.fly(P0, P, clk.sec(j), jet, clk, min(max(b[2:4]) / 2, 6) / cam.F * cam.depth(P), k))); continue
             it = dict(id=k, comp=c['id'], src=k, law=law, shape={'ring': 'ring', 'ball': 'ball'}.get(law, 'ribbon' if model.role[k] == 'ray' else 'dot'))
             n = None
@@ -219,7 +220,7 @@ def build(data, plan, model, times):
             for x, (b, op, _) in seen:
                 cx, cy = ctr(b); v = off(b); r = math.hypot(*v); m = max(b[2:4]) / 2 / pm
                 if law == 'ring': big = max(b[2:4]); P = list(P0) if math.hypot(cx - o2[0], cy - o2[1]) < .35 * big else cam.at(cx, cy, D)
-                elif law == 'ground': P = cam.floor(cx, max(cy, cam.H / 2 - cam.F * math.tan(-cam.pitch) + 2))
+                elif law == 'ground': P = cam.floor(cx, max(cy, cam.H / 2 - cam.F * math.tan(cam.pitch) + 2))
                 elif law == 'along' and B: # nearest point of the pixel ray to the axis
                     d = cam.ray(cx, cy); g = sub(cam.pos, P0); a, e, h = dot(d, d), dot(d, axis), dot(g, axis); P = add(cam.pos, mul(d, max(.2, (e * h - dot(d, g)) / max(a - e * e, 1e-6))))
                 else:
@@ -235,13 +236,13 @@ def build(data, plan, model, times):
             it['path'] = keys; got.append(it)
         if mode == 'remake':
             for e in c['emitters']:
-                for it in forces.emit(c, vectors.point(c, e, V), P0, B, axis, clk, SO) if clk else emit(c, e, P0, B, axis): got.append(dict(it, comp=c['id'], emitter=e['id'], remade=1))
+                for it in cyclone.emit(c, e, winds[e['wind']], clk) if e.get('wind') else forces.emit(c, vectors.point(c, e, V), A[e['at']] if e.get('at') else P0, B, axis, clk, SO) if clk else emit(c, e, P0, B, axis): got.append(dict(it, comp=c['id'], emitter=e['id'], remade=1))
         if c.get('kick'): forces.kick(got, c, axis, clk, [i for i in range(len(data['images'])) if times[0] <= i <= times[-1]])
         # ---- does it hold up from another angle?
         cloud = [p[1:4] for it in got if it['law'] in VOLUME for p in it['path'] if p[5] > .05] + [p for it in got for p in it.get('line', [])]; s = spread(cloud) if len(cloud) > 3 else None; bad, hint = [], []
         sheet = s and s['flat'] < .4 and s['line'] > .2
         if sheet: bad.append(f'phẳng: dày chỉ bằng {s["flat"] * 100:.0f}% bề rộng')
-        far = [it['id'] for it in got if it['shape'] == 'ring' and it['path'] and size(cross(sub(it['path'][0][1:4], P0), axis)) > .35 * max(p[4] for p in it['path'])] if len(got) > 1 else []
+        far = [it['id'] for it in got if it['shape'] == 'ring' and it['path'] and size(cross(sub(it['path'][-1 if over.get(it['id'], {}).get('path') else 0][1:4], P0), axis)) > .35 * max(p[4] for p in it['path'])] if len(got) > 1 else []
         if far: bad.append('lệch khỏi tâm neo: ' + ', '.join(far[:6]))
         off = max((e for e in err), default=(0, ''))
         if off[0] > .12 * H: bad.append(f'{off[1]} lệch ref {off[0]:.0f} px')
@@ -256,11 +257,18 @@ def build(data, plan, model, times):
             if e['law'] == 'vortex': # seen along the axis the arms must still be countable, seen from the side the dish must not be a line
                 z = [abs(dot(sub(p[1:4], P0), basis(e['axis'] if isinstance(e.get('axis'), list) else axis)[0])) for it in q for p in it['path'] if p[5] > .05]; r = max((size(sub(p[1:4], P0)) for it in q for p in it['path']), default=1)
                 if z and max(z) < .18 * r: bad.append(f'{e["id"]}: xoáy dẹt như đĩa giấy, thêm depth')
+            if e['law'] == 'cyclone' and len(q) >= 40 and e.get('arms', 9) > 3 and (hole := cyclone.gap(e, q, winds[e['wind']], clk)) > 175: bad.append(f'{e["id"]}: có lúc hở {hole:.0f}° quanh trục, nhìn từ trên không thành vòng')
             if (w := even(e, q, clk)): hint.append(f'{e["id"]} đều như máy: {w}')
-        comps.append(dict(id=c['id'], name=c['name'], mode=mode, keep=c.get('keep', ''), anchor=c['anchor'], at=[round(v, 3) for v in P0], axis=[round(v, 4) for v in axis], toward=c.get('toward'), why=c.get('why', ''), emitters=c.get('emitters', []) if mode == 'remake' else [],
+        rows, E = [], c.get('emitters', []) if mode == 'remake' else []
+        for w in {e['wind'] for e in E if e.get('layer')}: # the body in layers: they must slide over each other, and the eye must be able to follow
+            b, h, rows = cyclone.strata(winds[w]); bad += b; hint += h; idle = [l['id'] for l in winds[w].q['layers'] if l['id'] not in {e.get('layer') for e in E}]
+            if idle: bad.append(f'tầng {", ".join(idle)} khai trong gió {w} mà không emitter nào chạy theo')
+        for e in E: # a wall that turns in one piece
+            if e['law'] == 'cyclone' and not e.get('dish') and e.get('count', 0) >= 90 and max(map(abs, forces.pair(e.get('off', 0)))) < .12 and not winds[e['wind']].q.get('layers'): hint.append(f'{e["id"]}: vách của {e["wind"]} quay một tốc độ như nón sơn. Khai layers cho gió: nền chậm, lọn lớn vừa, sợi mảnh nhanh')
+        comps.append(dict(id=c['id'], name=c['name'], mode=mode, strata=rows, keep=c.get('keep', ''), anchor=c['anchor'], at=[round(v, 3) for v in P0], axis=[round(v, 4) for v in axis], toward=c.get('toward'), why=c.get('why', ''), emitters=c.get('emitters', []) if mode == 'remake' else [],
                           members=[t['id'] for t in data['tracks'] if own.get(t['id']) == c['id']], count=len(got), replaced=len(mine) if mode == 'remake' else 0, flat=round(s['flat'], 2) if s else None, radius=round(s['rms'], 2) if s else None, err=off[0], bad=bad, hint=hint))
         items += got
-    hard, meets = solids.audit(sp, SO, V, A, items); look = add(cam.pos, mul(cam.f, 10)); more = dict(clock=[[i, round(max(0, clk.sec(i)), 4) + 0.] for i in ([-1] if times[0] < 0 else []) + [t for t in times if t == int(t)]], fps=clk.fps, end=round(len(times) / clk.fps, 3), vectors=vectors.audit(sp, V, comps, items, clk, cam, forces.Track), forces=forces.audit(sp, items, A, clk) if sp.get('forces') else [], curves=forces.curves(comps, items, clk, len(times) / clk.fps)) if clk else {}
+    hard, meets = solids.audit(sp, SO, V, A, items); look = add(cam.pos, mul(cam.f, 10)); more = dict(clock=[[i, round(max(0, clk.sec(i)), 4) + 0.] for i in ([-1] if times[0] < 0 else []) + [t for t in times if t == int(t)] + ([times[-1]] if times[-1] > len(data['images']) - 1 else [])], fps=clk.fps, end=round(len(times) / clk.fps, 3), vectors=vectors.audit(sp, V, comps, items, clk, cam, forces.Track), forces=forces.audit(sp, items, A, clk) if sp.get('forces') else [], curves=forces.curves(comps, items, clk, len(times) / clk.fps)) if clk else {}
     return dict(camera=dict(pos=[round(v, 4) for v in cam.pos], target=[round(v, 4) for v in look], vfov=round(2 * math.degrees(math.atan(H / 2 / cam.F)), 3), focal_px=round(cam.F, 2), pitch_deg=round(math.degrees(cam.pitch), 3), height_m=round(cam.h, 3), f=cam.f, r=cam.r, u=cam.u, size=[W, H], why=sp['camera'].get('why', '')),
                 anchors={k: [round(v, 3) for v in p] for k, p in A.items()}, components=comps, items=items, solids=hard, contacts=meets, **more)
 

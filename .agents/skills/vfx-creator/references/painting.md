@@ -1,8 +1,14 @@
 # Vẽ texture cho effect
 
+**Loại:** Cách làm.
+
+Đọc khi vẽ texture cho part được giao `draw`.
+
 Bước Texture của trang chung đã nói part nào vẽ (`draw`), dùng chung, lấy trong kho hay để shader. File này là cách vẽ. Làm **chủ động**, không đợi người dùng nhắc: hình người xem nhận ra thì phải vẽ cho đúng effect đang làm. Lớp vẫn mượn hình chính trong kho thì ghi `note` là vì sao, `page.py check` hỏi mục này.
 
 **Texture luôn xám**: R là vị trí trên dải màu, A là độ phủ, import tuyến tính. Màu nằm ở `params.ramp` của lớp. Phong cách stylized thì đọc [stylized-painting.md](stylized-painting.md) trước mục dưới.
+
+Mục: [Cách làm](#cách-làm) · [Các loại có sẵn](#các-loại-có-sẵn) · [Tự viết một hình](#tự-viết-một-hình) · [Luật của hình vẽ riêng](#luật-của-hình-vẽ-riêng)
 
 ## Cách làm
 

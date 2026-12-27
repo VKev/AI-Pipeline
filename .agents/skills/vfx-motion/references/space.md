@@ -1,31 +1,10 @@
-# Motion in 3D
+# The `space` section: motion in 3D as JSON
 
-Read this before writing the `space` section of a plan. Overall force vectors, impact and curves are in `physics.md`. Read that one first: the vectors decide the components, not the other way round. The 2D boxes say where something was on the screen. They never say how far away it was, and a drawn or generated picture can also be wrong about direction. So the 3D motion is designed, using the picture as evidence.
+**Kind:** Method (keys of the plan).
 
-## What the picture decides
+Read this when writing the `space` section of a plan. Which force, which reaction and which curve to choose is decided first, in [physics.md](physics.md): the vectors decide the components, not the other way round. This file gives the keys.
 
-| Keep from the picture | Free to change |
-|---|---|
-| Which components exist and what each one means | Depth, always. It is never in the picture |
-| Silhouette, line quality, colour, texture character | Direction and path of travel |
-| Relative size and where each component is attached | Which way a ring or disc faces |
-| Which moment is the strongest | How many particles, their timing and spacing |
-
-The effect must still look like the picture. Its motion does not have to copy it. Change the motion when it makes the effect better in 3D, and write down what changed and why.
-
-## Judge every component before using its motion
-
-Ask these for each component. A "yes" says **what** to rebuild, not that everything may go. Prefer the smallest change that answers it: add depth, change the timing, turn the plane. Use `remake` when the path itself is wrong, and write in `keep` which structure of the picture survives it.
-
-1. **Flat?** All of it lies on one plane facing the camera, or everything comes from one side, although the event happens in a volume. First ask whether the flatness **is** the shape: a spiral, a magic circle, a shock ring and a frost plate are dishes. They get depth (a funnel, a bowl, a second layer), they are not blown up into a sphere.
-2. **Contradicts its meaning?** A gathering whose particles move outward, an impact whose sparks fall back in, a ring that does not surround the thing it belongs to.
-3. **Impossible from another side?** A ring drawn as a perfect circle although the shot travels sideways, a glow that sits beside the muzzle once the view turns.
-4. **Too little evidence?** Two or three pictures with nothing matched between them. A measured path from that is noise.
-5. **Dull?** Everything moves the same way at the same time, with no curve, lead or follow-through.
-
-Example. A mage gathers energy at the staff. The picture shows three broad spiral arms that wind into the tip, like a galaxy. Copied flat, they collapse to a line at 90°. Replaced by ribbons from every direction on a sphere, the depth is right and the picture is gone: thirty thin arcs at random tilts read as a tangle of wire. Right: law `vortex` with `arms: 3`, the same direction of turn, the same thick and thin, opened into a funnel along the shot, with a few loose motes on other paths. Rule: **what the eye can count or trace in the picture (arms, wisps, panes, points of a star) keeps its number, direction and proportion. Depth is added to it, never in place of it.** Scattered pieces without structure (sparks, motes) may fill a sphere.
-
-`render` prints hints when a component leaves a large part of the circle empty or hardly moves between pictures. The hint is a question, not a verdict.
+Contents: [example](#plan-section) · [camera](#camera) · [anchors](#anchors) · [vectors](#vectors) · [solids](#solids) · [components](#components) · [laws](#laws) · [time](#time) · [emitter keys](#emitter-keys) · [measured particles, `fly`](#measured-particles-that-obey-a-force) · [mounted recoil, `kick`](#recoil-of-what-is-mounted) · [`small`](#small) · [`forces`](#forces)
 
 ## Plan section
 
@@ -65,12 +44,12 @@ Example. A mage gathers energy at the staff. The picture shows three broad spira
 One per attachment point: muzzle, impact, body, foot. `px` with `ground_y` (pixel row of the floor directly below) gives a real depth. Use `depth` in metres only when the floor below is not visible. `origin` names the anchor whose floor point becomes x = z = 0, normally the contact.
 
 ### vectors
-The overall forces, main one first. Section 1 of `physics.md`. A component lists the ones that move it in `force`, an emitter or a `tracks.ID` may name another with `force`.
+The overall forces, main one first: [physics.md section 1](physics.md#1-draw-the-overall-vectors-first). A component lists the ones that move it in `force`, an emitter or a `tracks.ID` may name another with `force`.
 
 An optional `field` with a `radius` in metres says how far the force is felt.
 
 ### solids
-The hard things that forces meet. Which ones, and what they give back, is in section 2 of `physics.md`.
+The hard things that forces meet. Which ones, and what they give back, is in [physics.md section 2](physics.md#2-name-the-hard-things).
 
 - `shape`: `plane` (`at`, `normal`, up by default), `capsule` (`at` with `height` and `radius` when it stands on the floor, or `from`, `to` and `radius` for a staff or barrel), `sphere` (`at`, `radius`), `box` (`at`, `size` as width, height, depth, `yaw`).
 - `at`, `from` and `to` take an anchor or `[x, y, z]` in metres. Standing shapes use the floor below the anchor. `offset` moves the shape.
@@ -102,6 +81,7 @@ Three to seven big components, each something a player would name: gathering at 
 | `seep` | slides off a surface, spreads, sinks and creeps along the floor, curling | **cold** vapour, mist, ground fog, dry ice |
 | `bolt` | kinked line, kinks in random directions around it | lightning |
 | `coat` | covers the solid of its `spread` force from the contact outwards, patch by patch, and stays | frost, fire, petrifying, corrosion |
+| `cyclone` | rides the wall of a standing whirl from `space.winds`, all pieces the same way round | tornado, water spout, spinning funnel. See [whirl.md](whirl.md) |
 | `ball`, `fixed`, `ground` | body at the anchor, something that stays, something on the floor | core, marks |
 
 Choose the law of smoke by its temperature: hot climbs, cold sinks. `burst` is right only for smoke torn off by a blow, for its first tenths of a second.
@@ -110,11 +90,13 @@ In `ref` mode each role has a default law (burst, debris, ray, smoke and drift �
 
 A ring takes its `normal` from `axis`, `up`, `view`, a vector, or `auto`, which reads the tilt from the box. `auto` is only as good as the drawing. A ring around a beam faces the beam axis, whatever the box says.
 
-`tracks.ID.path` with keys `[time, x, y, z, size, opacity]` in metres and a `why` replaces one track, for a hero piece with its own choreography.
+`tracks.ID.path` with keys `[time, x, y, z, size, opacity]` in metres and a `why` replaces one track, for a hero piece with its own choreography. Add `"shape": "ring"` when the piece is a circle (`size` is then its radius) and `normal`: `up`, `axis` or a vector. This is how a target marker that slides over the floor before it settles is written.
 
 ### Time
 
 Write `"clock": "seconds"`. Then `time` (first and last birth), `life`, `born`, `end` and every force are seconds as shown on the page, at `fps` frames per second (12 by default). A picture that is frame number n of the page, counted from 1, sits at n / 12 s. Life and speed then mean the same thing in every part of the effect, whatever the number of inserted frames. `poses` and `path` keep the image clock: 0 is image 1, 1 is image 2, negative is preroll.
+
+`"tail": 54` next to `preroll` in the plan adds 0–60 frames after the last picture, so an effect whose pictures stop at its peak can still end. `poses` may then use image times up to n (n pictures, the last one is n - 1). A single picture is enough: it needs `preroll` and `tail`, `inserts` stays `[]`, and nothing about its movement is measured. Say so in the report.
 
 Without `clock` an older plan keeps the image clock everywhere and renders as it did before. The keys below need the seconds clock.
 
@@ -139,6 +121,11 @@ Without `clock` an older plan keeps the image clock everywhere and renders as it
 | `grow`, `until` | `coat` only. Seconds one patch needs, and when the layer goes. `time` is the first and last patch, `radius` how far over the surface it runs |
 | `through` | solids these pieces may pass, also possible on the component |
 | `like` | tracks whose look these pieces borrow |
+| `at` | another anchor for this emitter alone, for example the squeeze at the waist of a whirl whose component hangs on its foot |
+
+`size` is a number, or `[smallest, largest]`.
+
+A tornado or any standing whirl adds `winds`, `layers` and the `cyclone` keys: [whirl.md](whirl.md).
 
 ### Measured particles that obey a force
 
@@ -160,29 +147,8 @@ Measured pieces ignore the solids, because their place in the picture is evidenc
 `"kick": [{"time": 2.5, "dist": 0.14, "settle": 0.35, "hold": 0.35, "until": 5.5}]` on a component pushes its measured rings, balls and fixed marks back along the shot, then lets them return. Needs `toward` or `axis`. At the pictures they stay exactly where they were measured.
 
 ### small
-One entry per family of the bbox report, masses included: `where`, `force`, `grow`, `life`, `hold`, `die`, optional `every`, `branch`, `after` with `lag`. `plume`, `haze` and `swirl` also need `change`, at least three outlines from birth to death, and `vary`, how two neighbours differ. Limits per kind are in section 10 of `physics.md`.
+One entry per family of the bbox report, masses included. Keys and limits per kind: [small-strokes.md](small-strokes.md).
 
 ### forces
 
-The list of events that the script checks. See section 9 of `physics.md`.
-
-## Make the motion good, not only correct
-
-- **Lead and follow.** Something small moves before the big event and something lingers after. Gathering tightens and stops for a beat before the release. The last impact lands while the beam is still on and outlives its peak.
-- **Curves differ.** Never one shared arc. Vary tilt, turn, radius and life per particle. Inside one structure (the arms of a swirl) they agree in direction and differ in length, width and start.
-- **Not a metronome.** Even births, one life, one speed and one size make a crowd read as a flat stamp, however good the drawing is. Smoke needs `gusts`, a life range of at least 1:2, a speed range of 1:2 and sizes of 1:2. `render` prints `đều như máy` with the property that is too even.
-- **Overlap.** Components hand over: the core is still collapsing while the muzzle flash opens, the beam arrives a moment before the impact peaks.
-- **Depth on purpose.** Send a few pieces past the camera side and a few behind the target. That is what makes a turn of the camera rewarding.
-- **One main direction per component**, with 15–25% of the pieces breaking it.
-
-## Reading the check
-
-`render` prints one line per component and the page shows each one from five angles.
-
-- `flat` is thickness against width. Under 40% on a volume law is a sheet: add depth, widen `cone`, or remake. A number near 100% is no praise either: a dish in the picture that comes out as a ball has lost its shape. `vortex` is judged by the depth of its funnel, not by `flat`.
-- A ring off its anchor axis slides away from its centre when the view turns. Fix the anchor or the depth.
-- `ref error px` in `ref` mode should be near zero except for rings and `along`. A large ring error means the drawn tilt and the chosen normal disagree. Decide which one is right and say so.
-- `vector` lines compare the direction of the built motion with the force that should drive it. The main one carries a star.
-- `solid` lines report which forces reach each hard thing, at what angle, what answers, and how many pieces go through it.
-- `force` lines report whether the pull, the recoil, the impacts, the stop and the falls do what the plan says. Each BAD names the broken force.
-- Look at 90° and at the top view yourself. A number can pass while the shape is ugly.
+The list of events that the script checks: [physics.md section 9](physics.md#9-declare-the-events-and-let-the-script-check-them).

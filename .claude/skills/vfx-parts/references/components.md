@@ -1,6 +1,8 @@
 # From one effect to components, from components to details
 
-Do this before grouping single particles. An effect with several attachment points that is split in one go ends up shallow everywhere, and the mistakes of one place hide behind the next.
+**Kind:** Method.
+
+Read this first, before editing the draft: it covers components, their inventory, own part or painted, heroes, joins and stacking. Do it before grouping single particles. An effect with several attachment points that is split in one go ends up shallow everywhere, and the mistakes of one place hide behind the next.
 
 ## 1. Big components
 
@@ -49,3 +51,7 @@ Every line of the inventory needs one home: its own part, `painted` on the part 
 - **Stack.** Several parts on one object (the shell on the body, the plate under the blocks) need a map on the group: `"stack": [{"name": "Vỏ băng", "layers": ["P56", "P57", "P60"], "how": "Sương trong lòng ô ở sau, viền ở giữa, khe tối nằm đúng giữa viền"}]`, back to front. Without it each part is drawn alone and their lines miss each other.
 
 Two stroke families never share a line, a part or a drawing, even when both are called lightning.
+
+## 5. New, or used again
+
+Before a component gets its own inventory, ask whether an earlier one already is this component at another place, angle, size or moment. Then it needs a placement, not a second analysis. Signs and levels: [reuse.md](reuse.md).

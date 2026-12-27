@@ -46,9 +46,11 @@ def image_uri(path, size=None, quality=None):
         return uri(Path(path).read_bytes(), "image/webp")
     if size and max(im.size) > size:
         k = size / max(im.size)
-        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        q = (round(im.width * k), round(im.height * k))
+        # thu từng kênh riêng: thu cả khối RGBA thì Pillow nhân màu với alpha, chỗ gần trong suốt ra độ xám rác và lộ viền răng cưa khi trộn hai ô
+        im = Image.merge(im.mode, [c.resize(q, Image.LANCZOS) for c in im.split()]) if im.mode in ("RGBA", "LA") else im.resize(q, Image.LANCZOS)
     im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
-    key = Path(tempfile.gettempdir()) / "vfx-webp" / (hashlib.sha1(Path(path).read_bytes() + f"|{size}|{quality}|5".encode()).hexdigest() + ".webp")   # nén lại đúng ảnh cũ thì lấy bản đã nén
+    key = Path(tempfile.gettempdir()) / "vfx-webp" / (hashlib.sha1(Path(path).read_bytes() + f"|{size}|{quality}|6".encode()).hexdigest() + ".webp")   # nén lại đúng ảnh cũ thì lấy bản đã nén
     if key.exists():
         return uri(key.read_bytes(), "image/webp")
     out = io.BytesIO()
@@ -81,8 +83,9 @@ def used(spec):
     tex, mesh = set(), set()
     for layer in spec["layers"]:
         tex |= {v for k, v in (layer.get("tex") or {}).items() if v and v != "white"}
-        if layer["mesh"] not in ("quad", "ribbon", "path"):
+        if layer["mesh"] not in ("quad", "ribbon", "path", "wind"):
             mesh.add(layer["mesh"])
+    tex |= {q["tex"] for q in spec.get("post") or [] if q.get("tex")}                       # phim nhiễu rìa của hiệu ứng màn hình
     return sorted(tex), sorted(mesh)
 
 

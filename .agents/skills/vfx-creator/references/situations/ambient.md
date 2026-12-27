@@ -1,5 +1,7 @@
 # ambient: nền, lửa, khói, thời tiết
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Cảnh **đang sống** mà không đòi được nhìn. Motion chính: lặp khít, chậm, mỗi hạt lệch pha. Không `pop`, không lóe.
 Mẫu: `ambient-realistic`, `ambient-stylized` (lửa trại).
 

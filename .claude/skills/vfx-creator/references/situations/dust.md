@@ -1,5 +1,7 @@
 # dust: bụi, đáp đất, bước chân
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Cho nhân vật **có trọng lượng**; người chơi cảm thấy chứ không nhìn vào. Motion chính: `billow` thấp, dẹt, tỏa ngang rồi `fade`.
 Mẫu: `dust-realistic`, `dust-stylized`.
 

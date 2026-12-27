@@ -7,7 +7,7 @@
 
 Để anim.json trong thư mục tạm, ngoài .output. Chỉ cần thư viện chuẩn của Python.
 """
-import json, re, sys
+import base64, json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,10 +19,32 @@ except ImportError:
 
 TECH = json.loads((ROOT / "vfx-animation" / "assets" / "techniques.json").read_text(encoding="utf-8"))
 FORMS = json.loads((ROOT / "vfx-3d" / "assets" / "forms.json").read_text(encoding="utf-8"))["forms"]
-NOISE = ("cloud", "cell", "vein", "streak", "bubble", "blob", "pixel", "zigzag")
-FAMILY = ("erosion", "flipbook", "gradient", "simple", "trail", "energy", "toon", "solid")
-SLOTS = ("main", "erode", "mask", "warp")
+NOISE = ("cloud", "cell", "vein", "streak", "bubble", "blob", "pixel", "zigzag", "ink", "fire", "ridge", "bands", "shard", "crack", "wisp")
+FAMILY = ("erosion", "flipbook", "gradient", "simple", "trail", "energy", "toon", "solid", "wind", "water", "splash")
+BODY = ("vortex", "tube", "dome", "wall", "helix", "disc", "ring")   # mặt ôm kín: vân chạy tới đâu cũng không lộ mép
+WHOLE = ("vortex", "tube", "dome", "wall")                          # thân: quay một tấm là nhìn ra nón sơn
+SLOTS = ("main", "erode", "mask", "warp", "foam", "clip")
 SOFT = {"plume", "haze", "swirl"}                          # họ khối mà đường bao phải đổi trong lúc sống
+
+
+def rush(b, p, fps=30):
+    """(quãng đường một khung ÷ bề ngang của nó, ảnh nào) khi vật rời chạy nhanh hơn nửa bề ngang mỗi khung"""
+    clock = ((b.get("motion") or {}).get("space") or {}).get("clock")
+    if not clock or len(clock) < 2:
+        return None
+    t = dict((int(q[0]), q[1]) for q in clock if float(q[0]).is_integer())
+    boxes, top = {q["id"]: q["boxes"] for q in b.need("bbox")["tracks"]}, None
+    for k, _ in p.get("members") or []:
+        B = boxes.get(k) or []
+        for i in range(len(B) - 1):
+            if B[i] and B[i + 1] and i in t and i + 1 in t and 0 < t[i + 1] - t[i] <= .1:
+                (x, y, w, h), (X, Y, W, H) = B[i][:4], B[i + 1][:4]
+                if max(w / W, W / w, h / H, H / h) > 2:                    # đang nở, tâm hộp dời không phải là bay
+                    continue
+                v = float(((X + W / 2 - x - w / 2) ** 2 + (Y + H / 2 - y - h / 2) ** 2) ** .5) / ((t[i + 1] - t[i]) * fps) / max(1, min(w, h, W, H))
+                if v > .5 and (top is None or v > top[0]):
+                    top = (v, i + 1)
+    return top
 
 
 def seconds(b, p):
@@ -85,6 +107,8 @@ def draft(b):
             e.update(tech=[{"id": "pan", "slot": "main", "dir": "u+", "speed": 1.0}, {"id": "warp", "amount": .15}] if long else [{"id": "sweep", "dir": "u+", "from": -1, "to": 1, "curve": [[0, 0], [1, 1]]}], noise="streak", family="energy", loop=long)
         elif form in ("ring", "ground", "arc", "wall"):
             e.update(tech=[{"id": "sweep", "dir": "v+", "from": -.7, "to": .7, "curve": [[0, 0], [.5, .85], [1, 1]]}, {"id": "dissolve", "slot": "erode", "curve": [[0, 1], [.4, 1], [1, 0]]}], noise="cloud", family="erosion")
+        elif stroke == "spray" or shape == "splash":
+            e.update(tech=[{"id": "vectors", "slot": "main", "grid": T.get("sheet") or T.get("grid") or [8, 8]}, {"id": "dissolve", "slot": "erode", "curve": [[0, .6], [.12, 1], [1, 1]]}], noise="bubble", family="flipbook", vary={"life": [.1, .3], "speed": [.6, 1.5], "size": [.4, 1.6], "shape": ""})
         elif shape == "plume" or stroke == "plume":
             e.update(tech=[{"id": "flipbook", "grid": T.get("grid") or [4, 4], "fps": 10}, {"id": "dissolve", "slot": "erode", "curve": [[0, 1], [.55, 1], [1, 0]]}], noise="cloud", family="flipbook", stages=[], vary={"life": [1, 2], "speed": [.6, 1.4], "size": [.6, 1.4], "shape": ""})
         elif shape == "blob" or T.get("style") == "soft":
@@ -98,13 +122,104 @@ def draft(b):
     return {"title": p["title"], "notes": "", "parts": out}
 
 
+def masked(w, t):
+    """Vân trượt trong một hình đứng yên: hai lớp trở lên, lệch tốc, cùng chiều. speed là mét mỗi giây dọc đường."""
+    L, num = t.get("layers"), lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    if not (isinstance(L, list) and 2 <= len(L) <= 4 and all(isinstance(q, dict) and str(q.get("name", "")).strip() and str(q.get("look", "")).strip() and num(q.get("speed")) and q["speed"] for q in L)):
+        return [f"{w}: cần layers, 2 tới 4 lớp vân {{name, speed, look}}; speed là mét mỗi giây dọc đường. Một lớp trôi một mình thì nhìn ra tấm ảnh trượt"]
+    v = [q["speed"] for q in L]
+    if min(v) * max(v) < 0:
+        return [f"{w}: có lớp vân chạy ngược dòng"]
+    v = sorted(abs(x) for x in v)
+    return [] if v[-1] / v[0] >= 1.25 else [f"{w}: các lớp vân gần bằng tốc độ, nhìn ra một ảnh. Nhanh nhất từ 1,3 lần chậm nhất"]
+
+
+def strata(w, t, F):
+    """Các tầng vân của một thân: cùng chiều, khác tốc độ, tầng ngoài mảnh và nhanh."""
+    L, num = t.get("layers"), lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    if not (isinstance(L, list) and 2 <= len(L) <= 5 and all(isinstance(q, dict) and str(q.get("name", "")).strip() and num(q.get("speed")) and q["speed"] for q in L)):
+        return [f"{w}: cần layers, 2 tới 5 tầng từ trong ra ngoài, mỗi tầng {{name, speed, look}}; speed là số lần tốc độ gió hoặc UV mỗi giây"]
+    out = [f"{w}: tầng không có mục {k}" for q in L for k in sorted(set(q) - {"name", "speed", "climb", "lift", "look", "cover", "texture"})]
+    v = [q["speed"] for q in L]
+    if min(v) * max(v) < 0:
+        return out + [f"{w}: có tầng chạy ngược chiều. Trong một thân mọi lọn đi cùng chiều gió"]
+    v = [abs(x) for x in v]
+    if max(v) / min(v) < 1.6:
+        out.append(f"{w}: nhanh nhất chỉ gấp {max(v) / min(v):.2f} lần chậm nhất, mắt đọc ra một tấm. Từ 1,6 lần")
+    for p, q, a, c in zip(L, L[1:], v, v[1:]):
+        if .85 < c / a < 1.18:
+            out.append(f"{w}: {p['name']} và {q['name']} gần bằng tốc độ, không thấy trượt qua nhau. Chênh từ 20%")
+    for n in (2, 3):
+        if any(abs(c / a - n) < .04 for a, c in zip(v, v[1:])):
+            out.append(f"{w}: hai tầng chênh đúng {n} lần thì cứ vài nhịp lại trùng hình, thấy lặp. Lấy số lẻ như 1,45")
+    if F and FORMS.get(F.get("form"), {}).get("kind") == "facing" and F.get("form") not in ("strip", "trail"):
+        out.append(f"{w}: trượt tầng trên tấm quay về camera thì mép đứng mà ruột trôi, nhìn ra tấm kính. Chỉ dùng cho mặt ôm kín: {', '.join(BODY)}")
+    if any(not str(q.get("look", "")).strip() for q in L):
+        out.append(f"{w}: mỗi tầng cần look: lọn to hay mảnh, tối hay sáng, hở bao nhiêu")
+    return out
+
+
+LIFE = ("unit", "texture", "stages", "build", "measured", "pieces", "moves", "strips")
+TURN = ("move", "shift", "dissolve", "mask", "tone")
+
+
+def evolve(i, q, base, old):
+    """đời của một mảnh: hạt là gì, hình trong ô là gì, mỗi mốc tuổi thì dời, trôi, thủng, bị mask cắt, nhạt ở đâu"""
+    e, bad = q["evolve"], []
+    if not isinstance(e, dict):
+        return [f"{i}: evolve là một nhóm {{unit, texture, stages, build}}"]
+    bad += [f"{i}, evolve: không có mục {k}" for k in sorted(set(e) - set(LIFE))]
+    for k, w in (("unit", "một hạt là gì (một mảng bọt, một lọn khói), cả part có mấy hạt"), ("texture", "hình trong ô là gì: sợi mảnh nhất, lỗ, màng trong hay đặc, mép")):
+        if not str(e.get(k) or "").strip():
+            bad.append(f"{i}, evolve: chưa viết {k}: {w}")
+    S = e.get("stages")
+    if not (isinstance(S, list) and len(S) >= 3 and all(isinstance(s, dict) and isinstance(s.get("age"), (int, float)) and str(s.get("look") or "").strip() for s in S) and all(y["age"] > x["age"] for x, y in zip(S, S[1:]))):
+        bad.append(f"{i}, evolve: stages cần ít nhất ba mốc {{age 0–1 tăng dần, look, {', '.join(TURN)}}}: sinh, giữa, tan")
+    else:
+        for s in S:
+            bad += [f"{i}, evolve, mốc {s['age']:g}: không có mục {k}" for k in sorted(set(s) - {"age", "look", "frame", *TURN})]
+            if not any(str(s.get(k) or "").strip() for k in TURN):
+                bad.append(f"{i}, evolve, mốc {s['age']:g}: chỉ tả dáng, chưa nói cái gì đổi. Ghi ít nhất một trong {', '.join(TURN)}")
+        if len({str(s["look"]).strip().lower() for s in S}) < len(S):
+            bad.append(f"{i}, evolve: hai mốc cùng một dáng")
+        for k, w in (("shift", "chỗ nào trôi, về đâu"), ("dissolve", "chỗ nào mất trước")):
+            if not any(str(s.get(k) or "").strip() for s in S):
+                bad.append(f"{i}, evolve: cả đời không mốc nào nói {k} ({w}). Không có thật thì ghi \"không\"")
+    B = e.get("build")
+    if not (isinstance(B, dict) and all(str(B.get(k) or "").strip() for k in ("shift", "dissolve", "mask"))):
+        bad.append(f"{i}, evolve: build cần đủ shift, dissolve, mask: shader làm từng việc bằng kênh nào, nhiễu nào. Không dùng thì ghi \"không\"")
+    ids, m = {t.get("id") for t in q.get("tech") or [] if isinstance(t, dict)}, e.get("measured") or {}
+    if m.get("blink", 0) > .04:
+        bad.append(f"{i}, evolve: mảng mất rồi hiện lại ở {100 * m['blink']:.0f}% số bước nên số đo không dùng được. Xóa measured, pieces, moves, viết lại bằng mắt")
+    if "vectors" in (m.get("need") or []) and not ids & {"vectors", "none"} and not q.get("note"):
+        bad.append(f"{i}: đo trên ref thấy {100 * m.get('kept', 0):.0f}% bước vẫn là hình cũ (dời, uốn, mòn) mà chọn {', '.join(sorted(ids))}. Dùng vectors, hoặc ghi note vì sao cần dáng mới mỗi khung")
+    for s in e.get("strips") or []:
+        for a, z in (("src", "img"), ("reel", "roll")):
+            f = base / str(s.get(a) or "")
+            if s.get(a) and f.is_file():
+                s[z] = f"data:image/{'webp' if f.suffix == '.webp' else 'png'};base64,{base64.b64encode(f.read_bytes()).decode()}"
+            elif not s.get(z) and (i, s.get("piece")) in old and old[i, s["piece"]].get(z):
+                s[z] = old[i, s["piece"]][z]
+    return bad
+
+
+def alive(b, part):
+    """part có mảng sống qua hai ảnh liền nhau của một chuỗi ảnh đủ dày thì đọc được nó đổi thế nào"""
+    box = b.get("bbox") or {}
+    if len(box.get("files") or []) < 8:
+        return 0
+    T = {t["id"]: t["boxes"] for t in box["tracks"]}
+    return sum(any(x and y for x, y in zip(T[m], T[m][1:])) for m, _ in part.get("members") or [] if m in T)
+
+
 def audit(b, plan, base):
     p, bad, doubt = b.need("parts"), [], []
+    old = {(q["id"], s.get("piece")): s for q in (b.get("animation") or {}).get("parts", []) for s in (q.get("evolve") or {}).get("strips") or []}
     d3 = {q["id"]: q for q in (b.get("d3") or {}).get("parts", [])}
     tx = {q["id"]: q for q in (b.get("texture") or {}).get("parts", [])}
     fam = {i: f["kind"] for f in (b.get("bbox") or {}).get("families") or [] for i in f["ids"]}
     part = {q["id"]: q for q in p["parts"]}
-    keep = {"id", "tech", "noise", "noiseScale", "family", "life", "loop", "body", "why", "confidence", "note", "like", "shape", "stages", "vary"}
+    keep = {"id", "tech", "noise", "noiseScale", "family", "life", "loop", "body", "why", "confidence", "note", "like", "shape", "stages", "vary", "evolve", "crisp"}
     homes = {f["id"]: f for f in p.get("families", [])}
     swarm = {i: v[3] for i, v in seconds(b, p).items()}
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
@@ -126,12 +241,18 @@ def audit(b, plan, base):
         if q.get("confidence", "medium") not in ("high", "medium", "low"):
             bad.append(f"{i}: confidence là high, medium hoặc low")
         ids = [t.get("id") for t in T]
+        if q.get("evolve") is not None:
+            bad += evolve(i, q, base, old)
+        elif {"flipbook", "vectors", "morph"} & set(ids) and alive(b, part.get(i, {})):
+            (bad if (d3.get(i) or {}).get("place") == "particles" else doubt).append(f"{i}: hình tự đổi trong lúc sống và ref là chuỗi ảnh liền nhau, mà chưa có evolve. Chạy `python life.py read INPUT_DIR anim.json --part {i}`, nhìn băng hình rồi viết unit, texture, stages, build")
+        if q.get("evolve") is None and "spray" in {homes[k]["kind"] for k in part.get(i, {}).get("family") or [] if k in homes} and not ({"flipbook", "vectors", "morph"} & set(ids) and alive(b, part.get(i, {}))):
+            bad.append(f"{i}: mảng nước văng, bọt xé ra trong lúc bay nên đường bao phải đổi (vectors, flipbook) và phải có evolve tả từng mốc. Chỉ co, xoay, mờ thì đọc ra giấy vụn")
         for t in T:
             w = f"{i}, {t.get('id')}"
             if t.get("id") not in TECH:
                 bad.append(f"{w}: kỹ thuật là một trong {', '.join(TECH)}")
                 continue
-            bad += [f"{w}: không có mục {k}" for k in sorted(set(t) - {"id", "how", "slot", "dir", "speed", "from", "to", "curve", "amount", "grid", "frames", "fps", "hard", "order", "set"})]
+            bad += [f"{w}: không có mục {k}" for k in sorted(set(t) - {"id", "how", "slot", "dir", "speed", "from", "to", "curve", "amount", "grid", "frames", "fps", "hard", "order", "set", "layers", "swirl"})]
             if t["id"] != "none" and not str(t.get("how", "")).strip():
                 bad.append(f"{w}: chưa viết how (nhìn vào thấy gì)")
             if t.get("dir") and t["dir"] not in ("u+", "u-", "v+", "v-"):
@@ -144,9 +265,15 @@ def audit(b, plan, base):
                 bad.append(f"{w}: curve là [[tuổi 0–1 tăng dần, giá trị], …]")
             if t["id"] == "pan" and not (num(t.get("speed")) and t["speed"]):
                 bad.append(f"{w}: cần speed, UV mỗi giây")
-            if t["id"] in ("sweep", "dissolve", "wipe", "morph") and not t.get("curve"):
+            if t["id"] == "strata":
+                bad += strata(w, t, d3.get(i) or {})
+            elif t["id"] == "masked":
+                bad += masked(w, t)
+            elif t.get("layers"):
+                bad.append(f"{w}: layers chỉ dùng cho strata và masked")
+            if t["id"] in ("sweep", "dissolve", "wipe", "drain", "morph") and not t.get("curve"):
                 bad.append(f"{w}: cần curve theo tuổi hạt")
-            if t["id"] == "flipbook" and not (isinstance(t.get("grid"), list) and len(t["grid"]) == 2):
+            if t["id"] in ("flipbook", "vectors") and not (isinstance(t.get("grid"), list) and len(t["grid"]) == 2):
                 bad.append(f"{w}: cần grid [ngang, dọc]")
         kinds = {homes[k]["kind"] for k in part.get(i, {}).get("family") or [] if k in homes}
         if kinds & SOFT:
@@ -155,8 +282,8 @@ def audit(b, plan, base):
                 bad.append(f"{i}: khói, hơi, xoáy cần stages: ít nhất ba mốc [tuổi 0–1, dáng ngoài lúc đó], dáng sau khác dáng trước")
             elif len({str(x[1]).strip().lower() for x in g}) < len(g):
                 bad.append(f"{i}: stages lặp lại cùng một dáng, vậy là hình đứng yên trôi đi")
-            if "plume" in kinds and not {"flipbook", "morph"} & set(ids):
-                bad.append(f"{i}: luồng khói phải đổi đường bao: flipbook hoặc morph. flow, warp, dissolve chỉ khuấy bên trong và khoét mép, từ xa vẫn là một con dấu trôi")
+            if "plume" in kinds and not {"flipbook", "vectors", "morph"} & set(ids):
+                bad.append(f"{i}: luồng khói phải đổi đường bao: flipbook, vectors hoặc morph. flow, warp, dissolve chỉ khuấy bên trong và khoét mép, từ xa vẫn là một con dấu trôi")
         many = max(swarm.get(i, 1), (d3.get(i) or {}).get("count", 1) or 1)
         if many >= 6 and (d3.get(i) or {}).get("place") == "particles" or kinds & SOFT:
             v = q.get("vary")
@@ -178,6 +305,29 @@ def audit(b, plan, base):
     if bad:
         return bad, [], None
     count, warm = {}, 0
+    winds = {c["id"]: c["strata"] for c in ((b.get("motion") or {}).get("space") or {}).get("components", []) if c.get("strata")}
+    inside = {q["id"] for q in plan["parts"] for m in plan["parts"] if any(t["id"] == "strata" for t in m["tech"]) and d3.get(q["id"], {}).get("anchor") == d3.get(m["id"], {}).get("anchor") and part[q["id"]]["group"] == part[m["id"]]["group"]}   # part nằm cùng thân với một part đã chia tầng thì chính nó là một tầng
+    for q in plan["parts"]:                                                   # chỗ nào chạy texture thì đẹp, chỗ nào thì xấu
+        i, ids, F, T = q["id"], {t["id"] for t in q["tech"]}, d3.get(q["id"], {}), tx.get(q["id"], {})
+        kind, form = FORMS.get(F.get("form"), {}).get("kind"), F.get("form")
+        s = next((t for t in q["tech"] if t["id"] == "strata"), None)
+        if form in WHOLE and q["life"] > 1.2 and part[i].get("hero") and not s and not q.get("note") and i not in inside:
+            bad.append(f"{i}: thân {FORMS[form]['name'].lower()} sống {q['life']:g} s mà vân chạy một tốc độ, nhìn ra nón sơn quay. Dùng strata: nền chậm, lọn lớn vừa, sợi mảnh nhanh. Có lý do giữ một tầng thì ghi note")
+        if part[i].get("hero") and form in ("strip", "arc") and re.search(r"nước|năng lượng|lửa|gió", part[i]["name"].lower()) and not ids & {"masked", "strata", "pan", "sweep", "flow"}:
+            doubt.append(f"{i}: dải chính mà trong lòng không có gì chảy, nhìn ra tấm dán. Thường cần masked, kèm drain để đuôi rút dần")
+        if s and kind == "mesh" and T.get("wrap") == "clamp" and form in WHOLE:
+            doubt.append(f"{i}: các tầng cuộn mãi mà ô để Clamp, chạy hết ô là mất hình")
+        w = winds.get(part[i]["group"])
+        if s and form == "vortex" and w and F.get("anchor") and len(s["layers"]) == len(w) and any(abs(abs(a["speed"]) / r[2] - 1) > .12 for a, r in zip(s["layers"], w)):
+            doubt.append(f"{i}: tốc độ các tầng {[a['speed'] for a in s['layers']]} khác bước Motion {[r[2] for r in w]}. Lực ở Motion là gốc, sửa cho khớp hoặc nói vì sao")
+        if "pan" in ids and kind == "facing" and form not in ("strip", "trail") and any(t["id"] == "pan" and (t.get("slot") or "main") == "main" for t in q["tech"]):
+            doubt.append(f"{i}: cuộn cả hình trên tấm quay về camera: mép đứng mà ruột trôi. Đổi flipbook, flow, hoặc chỉ cuộn ô nhiễu")
+        if ids & {"pan", "strata"} and kind == "model":
+            doubt.append(f"{i}: vân trôi trên vật rắn, đá thành thạch. Để yên, cho ánh sáng quét qua ở ô mask")
+        if "pan" in ids and (T.get("shape") in ("plate", "crack") or form == "ground") and any(t["id"] == "pan" and (t.get("slot") or "main") == "main" for t in q["tech"]):
+            doubt.append(f"{i}: hình nằm sàn mà trôi cả tấm thì như thảm kéo đi. Giữ hình đứng yên, chỉ cho ánh chạy trong khe (pan ở ô mask)")
+    if bad:
+        return bad, [], None
     for q in plan["parts"]:
         i = q["id"]
         ids = [t["id"] for t in q["tech"]]
@@ -189,6 +339,9 @@ def audit(b, plan, base):
         for k in ids:
             count[k] = count.get(k, 0) + 1
         warm += "warp" in ids or "flow" in ids
+        dash = rush(b, part.get(i, {}))
+        if dash and "smear" not in ids and not str(q.get("crisp") or "").strip():
+            bad.append(f"{i}: ở ảnh {dash[1]} nó đi {dash[0]:.1f} lần bề ngang của mình trong một khung. Vẽ sắc nguyên dáng thì gắt hơn ref: thêm kỹ thuật smear, hoặc ghi crisp nói vì sao trên ref nó vẫn sắc")
         if len(ids) > 3:
             doubt.append(f"{i}: {len(ids)} kỹ thuật chồng nhau. Bỏ bớt tới khi tắt cái nào cũng thấy thiếu")
         if {"dissolve", "warp", "flow"} & set(ids) and not q.get("noise"):
@@ -234,6 +387,11 @@ def audit(b, plan, base):
         doubt.append(f"{warm} trên {n} part đều méo hoặc cuộn: cả effect sôi như nhau, không còn chỗ nghỉ mắt")
     if n > 6 and not count.get("none"):
         doubt.append("part nào cũng cần shader đổi texture. Trong thư viện gần một nửa đứng yên, soát lại hạt nhỏ và lóe")
+    mine = {q["id"]: q for q in plan["parts"]}
+    for a, s, k, level in p.get("links") or []:                                        # part dùng lại: cùng kỹ thuật, khác giờ
+        x, y = (sorted(t["id"] for t in mine.get(i, {}).get("tech") or []) for i in (a, s))
+        if level in ("component", "part") and x != y:
+            doubt.append(f"{a}: bước Part ghi {k}, dùng lại {s}, mà kỹ thuật khác nhau ({', '.join(x) or 'đứng yên'} và {', '.join(y) or 'đứng yên'}). Cùng một nguồn thì tan, chảy như nhau, chỉ lệch giờ và nhiễu")
     return bad, doubt, {"title": plan.get("title") or p["title"], "notes": plan.get("notes", ""), "parts": plan["parts"]}
 
 

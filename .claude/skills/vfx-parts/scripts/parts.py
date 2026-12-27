@@ -155,6 +155,7 @@ def resolve(d, plan, facts):
         check(p.get('hero') in (None, True, False), f'{k}: hero is true or left out')
         check(p.get('shapes') is None or (isinstance(p['shapes'], list) and all(map(text, p['shapes']))), f'{k}: shapes is a list, one line per distinct silhouette')
         check(p.get('joins') is None or (isinstance(p['joins'], list) and all(isinstance(j, dict) and text(j.get('to')) and text(j.get('how')) for j in p['joins'])), f'{k}: joins is a list of {{"to": part ID, "how": ...}}')
+        check(p.get('stages') is None or (isinstance(p['stages'], dict) and set(p['stages']) <= {'birth', 'peak', 'fade'} and all(map(text, p['stages'].values()))), f'{k}: stages has birth, peak, fade, one line of silhouette each')
         for q in p.get('painted') or []:
             check(isinstance(q, dict) and q.get('ids') and text(q.get('how')) and set(q['ids']) <= inside, f'{k}: painted needs ids that are members of this part, and how')
         own = p.get('boxes') or [None] * n
@@ -169,9 +170,10 @@ def resolve(d, plan, facts):
             q = [boxes[m][i] for m, fr in mem if i in fr] + ([own[i]] if own[i] else [])
             union.append([min(b[0] for b in q), min(b[1] for b in q), max(b[0] + b[2] for b in q) - min(b[0] for b in q), max(b[1] + b[3] for b in q) - min(b[1] for b in q)] if q else None)
         lit = [i + 1 for i, b in enumerate(union) if b]
-        check(c[0] <= lit[0] and c[2] >= lit[-1], f'{k}: clock {c} does not cover images {lit}')
+        check(p.get('unseen') is None or (text(p['unseen']) and not mem), f'{k}: unseen is the reason why no picture shows this part, only for a part without members')
+        check(p.get('unseen') or (c[0] <= lit[0] and c[2] >= lit[-1]), f'{k}: clock {c} does not cover images {lit}')
         parts.append({**{f: p.get(f) for f in ('id', 'group', 'name', 'shape', 'texture', 'motion', 'blend', 'confidence', 'order', 'split', 'clock', 'boxes')},
-                      **{f: p[f] for f in ('form', 'surface', 'style', 'painted', 'pieces', 'hero', 'shapes', 'joins') if p.get(f)},
+                      **{f: p[f] for f in ('form', 'surface', 'style', 'painted', 'pieces', 'hero', 'shapes', 'joins', 'unseen', 'stages') if p.get(f)},
                       'merge': p.get('merge', ''), 'note': p.get('note', ''), 'like': p.get('like', []), 'members': mem, 'union': union})
     out = []
     for e in plan.get('exclude', []):
@@ -187,6 +189,57 @@ def resolve(d, plan, facts):
         for s in g.get('stack') or []: check(isinstance(s, dict) and text(s.get('name')) and text(s.get('how')) and len(s.get('layers', [])) > 1 and set(s['layers']) <= ids, f"group {g['id']}: stack is [{{name, layers: part IDs from back to front, how: what covers what and what shows through}}]")
     check(not left, 'Observations without a part: ' + ', '.join(f'{k}@{",".join(map(str, v))}' for k, v in left.items()))
     return parts, out
+
+# how much of a source is used again, from the whole arrangement down to the grain (see references/reuse.md)
+LEVELS = {'component': 'Cả component', 'part': 'Một part', 'drawing': 'Cùng hình vẽ', 'mesh': 'Cùng mesh', 'noise': 'Cùng nhiễu, mask'}
+CHANGES = {'rotate', 'scale', 'stretch', 'mirror', 'delay', 'speed', 'tint', 'crop', 'age'}
+
+def reuse(plan, parts, issues):
+    """One source, many places. Returns the checked list, and for every part that is a copy: [part, source part, reuse id, level]."""
+    rows, by, groups = plan.get('reuse'), {p['id']: p for p in parts}, {g['id'] for g in plan['groups']}
+    check(rows is None or isinstance(rows, list), 'reuse is a list, see references/reuse.md')
+    links, seen = [], set()
+    for r in rows or []:
+        k = r.get('id')
+        check(isinstance(k, str) and ID.fullmatch(k) and k not in seen, f'reuse: invalid or repeated id {k}')
+        seen.add(k)
+        check(r.get('level') in LEVELS, f'{k}: level is one of {", ".join(LEVELS)}')
+        whole = r['level'] == 'component'; field, home = ('group', groups) if whole else ('part', by)
+        check(text(r.get('name')) and text(r.get('same')), f'{k}: write name, and same: the odd marks that both places show')
+        check(r.get('confidence') in ('high', 'medium', 'low'), f'{k}: confidence is high, medium or low')
+        check(r.get('source') in home, f"{k}: source is the ID of a {field}, got {r.get('source')}")
+        uses = r.get('uses')
+        check(isinstance(uses, list) and uses and all(isinstance(u, dict) for u in uses), f'{k}: uses lists every place')
+        for u in uses:
+            check(u.get(field) in home and text(u.get('where')), f'{k}: every use needs {field} and where')
+            c = u.get('change') or {}
+            check(isinstance(c, dict) and set(c) <= CHANGES, f'{k}: change has the keys {", ".join(sorted(CHANGES))}')
+            for f in ('rotate', 'scale', 'delay', 'speed'): check(f not in c or isinstance(c[f], (int, float)) and not isinstance(c[f], bool), f'{k}: {f} is a number')
+            if whole:
+                m = u.get('map') or {}
+                check(isinstance(m, dict) and all(a in by and b in by and by[a]['group'] == u['group'] and by[b]['group'] == r['source'] for a, b in m.items()), f"{k}: map is {{part here: part of {r['source']}}}")
+                if u['group'] != r['source'] and not m: issues.append([u['group'], 'copy', f'{k}: chưa ghi map, bước sau không biết part nào ở đây là bản sao của part nào.'])
+                links += [[a, b, k, r['level']] for a, b in m.items() if a != b]
+            else:
+                own = {i for i, _ in by[u['part']]['members']}
+                check(set(u.get('ids') or []) <= own, f"{k}: ids must be members of {u['part']}")
+                if u['part'] != r['source']: links.append([u['part'], r['source'], k, r['level']])
+        places = {(u.get(field), tuple(u.get('ids') or []), u['where']) for u in uses} | ({(r['source'],)} if not any(u.get(field) == r['source'] for u in uses) else set())
+        if len(places) < 2: issues.append([r['source'], 'copy', f'{k}: chỉ có một chỗ dùng. Ghi đủ mọi chỗ, hoặc bỏ mục này.'])
+    if rows is None: issues.append(['-', 'copy', 'Chưa xét component nào được dùng lại. Đọc references/reuse.md rồi ghi reuse; không có thì ghi reuse [] kèm reuseNote.'])
+    elif not rows and not text(plan.get('reuseNote')): issues.append(['-', 'copy', 'reuse để trống mà chưa ghi reuseNote: đã so những cặp nào.'])
+    told = {q for a, b, *_ in links for q in (a, b)} | {u.get('part') for r in rows or [] for u in r['uses']}
+    note = str(plan.get('reuseNote') or '')
+    for p in parts:
+        if rows is not None and any(w[0] == 'copy' for w in p['split']) and p['id'] not in told: issues.append([p['id'], 'copy', 'Tách vì là bản sao mà chưa có trong reuse: bản gốc là part nào?'])
+    if rows is not None:
+        fam = {}
+        for p in parts:
+            for f in p.get('family') or []: fam.setdefault(f, []).append(p['id'])
+        for f, q in fam.items():
+            left = [i for i in q if i not in told and i not in note]
+            if len(q) > 1 and left: issues.append([left[0], 'copy', f'Họ {f} có {len(q)} part ({", ".join(q)}). Đã so {", ".join(left)} với part còn lại chưa? Trùng thì ghi reuse, khác thì nêu ID trong reuseNote.'])
+    return rows or [], links
 
 def review(parts, facts, role, n):
     """Doubts, not errors. Thresholds are what the library puts inside one part."""
@@ -268,12 +321,15 @@ def strokes(d, parts):
         lack = [q for q in need if not text((p.get('pieces') or {}).get(q))]
         if lack: res.append([p['id'], 'look', f'Họ {f["name"]}: chưa ghi cách làm {", ".join(lack)} trong pieces.'])
         if 'rhythm' not in f: continue
-        want = min(f['count'], 6) if f['kind'] in ('plume', 'swirl', 'plate', 'shell', 'hang') else 1; have = sum(len(q.get('shapes') or []) or 1 for q in parts if any(fam.get(k, {}).get('id') == f['id'] for k, _ in q['members']))
-        if f['kind'] == 'plume' and have < want: res.append([p['id'], 'lost', f'Họ {f["name"]} có {f["count"]} dáng khác nhau trong ref mà các part mới tả {have}. Ghi shapes, mỗi dáng một dòng. Cùng chất liệu không có nghĩa là cùng hình.'])
+        want = min(f['count'], 6) if f['kind'] in ('plume', 'swirl', 'plate', 'shell', 'hang', 'spray') else 1; have = sum(len(q.get('shapes') or []) or 1 for q in parts if any(fam.get(k, {}).get('id') == f['id'] for k, _ in q['members']))
+        if f['kind'] in ('plume', 'spray') and have < want: res.append([p['id'], 'lost', f'Họ {f["name"]} có {f["count"]} dáng khác nhau trong ref mà các part mới tả {have}. Ghi shapes, mỗi dáng một dòng. Cùng chất liệu không có nghĩa là cùng hình.'])
+        if p.get('hero') and sum(map(bool, p['union'])) >= 3:
+            S = p.get('stages') or {}; gone = [w for q, w in (('birth', 'lúc sinh'), ('peak', 'lúc đỉnh'), ('fade', 'lúc tan')) if not S.get(q)]
+            if gone or len(set(S.values())) < 3: res.append([p['id'], 'lost', 'Hình chính sống qua nhiều ảnh mà stages chưa tả đủ ba lúc khác nhau' + (f' (thiếu {", ".join(gone)})' if gone else '') + '. Chốt hình theo một khung thì các khung khác dựng ra sai.'])
         if f.get('joins') and not p.get('joins'): res.append([p['id'], 'lost', f'Họ {f["name"]} nối với {", ".join(j["to"] for j in f["joins"])} mà part chưa ghi joins: dựng rời ra sẽ hở.'])
     for f in d['families']:
         if 'rhythm' in f and not home.get(f['id']): res.append(['-', 'lost', f'Họ {f["name"]} không có part nào.'])
-        if f['kind'] in ('plume', 'swirl', 'shell', 'plate', 'prop') and home.get(f['id']) and not any(p.get('hero') for p in parts if p['id'] in home[f['id']]): res.append([sorted(home[f['id']])[0], 'lost', f'Họ {f["name"]} là hình mắt nhớ được mà chưa part nào của nó là hero.'])
+        if f['kind'] in ('plume', 'swirl', 'shell', 'plate', 'prop', 'spray') and home.get(f['id']) and not any(p.get('hero') for p in parts if p['id'] in home[f['id']]): res.append([sorted(home[f['id']])[0], 'lost', f'Họ {f["name"]} là hình mắt nhớ được mà chưa part nào của nó là hero.'])
     return res, [dict(id=f['id'], name=f['name'], kind=f['kind'], parts=sorted(home.get(f['id'], []))) for f in d['families']]
 
 def contact(d, pics, parts, path, side=80, cols=18):
@@ -394,6 +450,7 @@ def main():
     more, tally = details(d, parts, out)
     lines, homes = strokes(d, parts)
     issues += more + lines
+    again, links = reuse(plan, parts, issues)
     if a.library: analogues(parts, a.library)
     else:
         for p in parts: p['like'] = [dict(id=x) for x in p['like']]
@@ -401,12 +458,13 @@ def main():
     stuck = [i for i in issues if i[1] == 'lost']
     for i in issues: print('BAD   ' if i in stuck else 'REVIEW', *i)
     if tally: print('details inside containers:', tally['own'], 'own part,', tally['painted'], 'painted into a texture,', tally['out'], 'left out with a reason')
+    for r in again: print('reuse ', r['id'], r['level'], r['source'], '→', ', '.join(f"{u.get('part') or u.get('group')} ({u['where']})" for u in r['uses']))
     for f in homes: print('family', f['id'], f['kind'], '→', ', '.join(f['parts']) or 'NO PART')
     if a.do == 'check':
         if a.sheet: contact(d, pics, parts, a.sheet)
         return print(len(parts), 'parts valid,', len(issues), 'to review,', len(stuck), 'BAD: a mass was lost, render refuses until it is described')
     check(not stuck, f'{len(stuck)} masses are lost between the box and the part, see the BAD lines. A note does not replace them')
-    data = dict(title=plan['title'], notes=plan.get('notes', ''), files=d['files'], images=d['images'], origin=d['origin'], groups=plan['groups'], parts=parts, exclude=out,
+    data = dict(title=plan['title'], notes=plan.get('notes', ''), files=d['files'], images=d['images'], origin=d['origin'], groups=plan['groups'], parts=parts, exclude=out, reuse=again, reuseNote=plan.get('reuseNote', ''), links=links, levels=LEVELS,
                 tracks=[{k: t[k] for k in ('id', 'type', 'name', 'boxes', 'in', 'look') if k in t} for t in d['tracks']], rules=RULES, surfaces=SURFACE, families=d.get('families', []), homes=homes, issues=issues, plan=plan)
     json.dumps(data, allow_nan=False)
     book.put('parts', data)

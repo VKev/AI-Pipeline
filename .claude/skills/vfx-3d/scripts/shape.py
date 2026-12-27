@@ -18,7 +18,11 @@ except ImportError:
     sys.exit("Thiếu skill vfx-pipeline-visualization nằm cạnh vfx-3d: mọi skill VFX ghi chung vào trang của nó.")
 
 WORDS = json.loads((ROOT / "vfx-3d" / "assets" / "forms.json").read_text(encoding="utf-8"))
-FORMS, KINDS = WORDS["forms"], WORDS["kinds"]
+FORMS, KINDS, BAKE = WORDS["forms"], WORDS["kinds"], WORDS["bake"]
+AXIAL = ("streak", "spike", "upright", "plume", "strip", "trail")   # quay về camera nhưng trục dài đã khóa vào hướng thật
+SAFE = {"round", "axis"}
+CURE = {"bend": "vẽ hình THẲNG rồi cho chạy trên band hoặc path uốn theo đường thật", "tail": "tách khối tròn (sprite) khỏi đuôi (band, streak chỉ theo hướng gió)",
+        "view": "dùng ring, disc, ground: để camera tự làm dẹt", "wrap": "dùng band, vortex, tube, helix: nửa sau phải khuất thật", "contact": "chân nằm sàn thì ground hoặc band lean 0–25; dựng đứng tại chỗ thì upright"}
 VIEWS = ("0", "45", "90", "180", "top")
 # chữ trong mô tả part gợi ý dạng nào. Xét từ trên xuống, chỉ để nháp
 FACE = [("spike", r"gốc (ở|rộng|bám|chìm)|có chân|radial"), ("upright", r"trục đứng|đứng thẳng|upright"), ("strip", r"theo trục tia|dọc trục|dọc đường"), ("streak", r"kéo dài|stretch|hướng bay|vận tốc|velocity"), ("sprite", r"")]
@@ -134,7 +138,7 @@ def audit(b, plan, base):
     eye, bad, doubt = Lens(s), [], []
     part = {q["id"]: q for q in p["parts"]}
     homes = {f["id"]: f for f in p.get("families", [])}
-    keep = {"id", "form", "mesh", "orient", "anchor", "offset", "to", "toOffset", "axis", "size", "bend", "count", "spread", "place", "into", "arms", "foot", "views", "rhythm", "why", "turn", "uv", "confidence", "note"}
+    keep = {"id", "form", "mesh", "orient", "anchor", "offset", "to", "toOffset", "axis", "from", "sweep", "size", "bend", "count", "spread", "place", "into", "arms", "foot", "views", "rhythm", "why", "turn", "uv", "confidence", "note", "bake", "around", "lean", "curl", "stages"}
     vec = lambda v: isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) for x in v)
     for q in plan["parts"]:
         i, F = q["id"], FORMS.get(q.get("form"))
@@ -152,10 +156,31 @@ def audit(b, plan, base):
             continue
         if not str(q.get("turn", "")).strip():
             bad.append(f"{i}: chưa viết turn (xoay camera 90° thì nhìn thấy gì)")
+        k = q.get("bake")
+        if F["kind"] == "facing":                                             # tấm quay về camera: xoay có làm sai hình không
+            if not (isinstance(k, list) and k and all(x in BAKE for x in k)):
+                bad.append(f"{i}: quay về camera thì cần bake, hình vẽ mang sẵn những gì: {', '.join(f'{x} ({v[0].lower()})' for x, v in BAKE.items())}")
+            else:
+                for x in k:
+                    if x not in SAFE and not (x == "tail" and q["form"] in ("streak", "spike", "strip", "trail")) and not (x == "contact" and q["form"] in ("upright", "plume", "spike")):
+                        bad.append(f"{i}: {BAKE[x][0].lower()} mà để {q['form']}. {BAKE[x][1]} Sửa: {CURE[x]}")
+                if q["form"] == "sprite" and "axis" in k:
+                    bad.append(f"{i}: hình có trục mà để sprite, trục đó xoay theo camera. Khóa vào hướng thật: streak, spike, upright, strip")
+            r0 = q.get("around")
+            if q["form"] in ("strip", "trail") and isinstance(r0, (int, float)) and r0 > 0 and q.get("size") and q["size"][1] > .15 * r0:
+                bad.append(f"{i}: dải rộng {q['size'][1]:.2f} m ôm vòng bán kính {r0:.2f} m mà mặt quay về camera: nhìn từ trên hay từ sau nó tự lật như ruy băng. Dưới {.15 * r0:.2f} m mới coi là sợi, rộng hơn thì dùng band")
+        elif k is not None and not (isinstance(k, list) and all(x in BAKE for x in k)):
+            bad.append(f"{i}: bake là danh sách lấy trong {', '.join(BAKE)}")
+        for k in ("lean", "curl"):
+            v = q.get(k)
+            if v is not None and not (isinstance(v, (int, float)) or isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v)):
+                bad.append(f"{i}: {k} là độ, hoặc [nhỏ nhất, lớn nhất]")
+        if q["form"] == "band" and q.get("lean") is None:
+            bad.append(f"{i}: band cần lean: 0 nằm phẳng như trên sàn, 90 dựng đứng, trên 90 là áp vào vách phễu; thêm curl là độ khum của mặt cắt")
         for k in ("anchor", "to"):
             if q.get(k) is not None and q[k] not in s["anchors"]:
                 bad.append(f"{i}: {k} {q[k]} không phải điểm gắn. Có: {', '.join(s['anchors'])}")
-        for k in ("offset", "toOffset", "axis"):
+        for k in ("offset", "toOffset", "axis", "from"):
             if q.get(k) is not None and not vec(q[k]):
                 bad.append(f"{i}: {k} phải là [x, y, z]")
         z = q.get("size")
@@ -168,6 +193,8 @@ def audit(b, plan, base):
         r = part[i]
         fams = [homes[k] for k in r.get("family") or [] if k in homes]
         if r.get("hero"):
+            if r.get("stages") and not all(str((q.get("stages") or {}).get(k, "")).strip() for k in ("birth", "peak", "fade")):
+                bad.append(f"{i}: hình chính cần stages {{birth, peak, fade}}: mỗi lúc khối này to cỡ nào, đường bao ra sao, có còn là cùng một khối không. Bước Part đã tả ba lúc, dạng 3D phải đúng ở cả ba")
             v = q.get("views") or {}
             lack = [k for k in VIEWS if not str(v.get(k, "")).strip()]
             if lack:
@@ -177,11 +204,16 @@ def audit(b, plan, base):
         for f in fams:
             if f["kind"] == "swirl" and q["form"] != "vortex" and r.get("hero"):
                 bad.append(f"{i}: họ {f['name']} là xoáy đếm được {f['count']} cánh, dùng form vortex để giữ số cánh")
-            if q["form"] == "vortex" and f["kind"] == "swirl" and q.get("arms") != f["count"]:
+            mates = [o.get("arms") or 0 for o in plan["parts"] if o.get("form") == "vortex" and f["id"] in (part.get(o["id"], {}).get("family") or []) and o.get("arms") != f["count"]]  # một họ chia ra vài part thì cộng cánh lại
+            if q["form"] == "vortex" and f["kind"] == "swirl" and q.get("arms") != f["count"] and sum(mates) != f["count"]:
                 bad.append(f"{i}: arms {q.get('arms')} khác số cánh trong ref là {f['count']}")
             n = q.get("count", 1)
             if f.get("count") and f["kind"] in ("hang", "crystal", "plume", "plate") and n > 2.5 * f["count"] and not str(q.get("rhythm", "")).strip():
                 bad.append(f"{i}: ref có {f['count']} mà đặt {n}. Ghi rhythm: thêm ở phía nào, chỗ nào để trống, dài ngắn ra sao để mật độ nhìn từ góc nào cũng như ref")
+        wet = [f for f in fams if f["kind"] == "spray"]
+        got = len([m for m, _ in r.get("members") or [] if any(m in f["ids"] for f in wet)]) if wet and all("ids" in f for f in wet) else 0
+        if got > 3 and q.get("count", 1) < .5 * got and not str(q.get("rhythm", "")).strip():
+            bad.append(f"{i}: bước BBox theo dõi {got} mảng văng mà chỉ đặt {q.get('count', 1)} hạt. Một hạt là một mảng: gộp nhiều mảng vào một tấm thì chúng cùng trôi, cùng tan. Ghi count theo số mảng, hoặc rhythm vì sao bớt")
         if F["kind"] != "none" and q["form"] == "ground" and not bad:
             n, box = peak_box(r)
             g = eye.floor(box) if box else None
@@ -203,6 +235,11 @@ def audit(b, plan, base):
             continue
         text = " ".join(str(r.get(x) or "") for x in ("shape", "form", "name")).lower()
         a, c = q["size"]
+        say = " ".join(str(q.get(x) or "") for x in ("why", "turn")).lower()
+        if q["form"] in ("strip", "trail") and q.get("around") is None and re.search(r"quanh (trục|thân|chân|người)|quấn|\bôm\b", say):
+            doubt.append(f"{i}: dải quấn quanh trục mà mặt quay về camera. Ghi around (bán kính vòng ôm, mét) để so với bề rộng, dải có bản thì đổi sang band")
+        if k == "facing" and a * c > .5 and q.get("count", 1) < 3 and q["form"] == "sprite" and not re.search(r"quầng|lóe|sáng|glow|flash", text):
+            doubt.append(f"{i}: một tấm to {a:.1f} × {c:.1f} m đứng một mình quay theo camera thì đi vòng quanh vẫn thấy đúng một mặt. Chia thành vài tấm nhỏ lệch nhau trong 3D")
         if q["form"] == "sprite" and re.search(r"vòng|ring", text):
             doubt.append(f"{i}: vòng mà để sprite. Nghiêng camera thì vòng nghiêng theo, không còn ôm trục")
         if q["form"] == "sprite" and max(a, c) / min(a, c) > 3.5:
@@ -239,6 +276,10 @@ def audit(b, plan, base):
         z = [eye.depth(add(s["anchors"][q["anchor"]], q.get("offset") or [0, 0, 0])) for q in live if part[q["id"]]["group"] == g and q.get("place", "fixed") == "fixed"]
         if len(z) > 4 and max(z) - min(z) < .02:
             doubt.append(f"nhóm {g}: {len(z)} part cùng một độ sâu, nhìn ngang chỉ còn một dải mỏng. Lệch offset theo trục nhìn")
+    mine = {q["id"]: q.get("form") for q in plan["parts"]}
+    for a, s, k, level in p.get("links") or []:                                        # part dùng lại: cùng mesh thì cùng dạng
+        if level in ("component", "part", "mesh") and mine.get(a) != mine.get(s):
+            doubt.append(f"{a}: bước Part ghi {k}, dùng lại {s}, mà dạng ở đây là {mine.get(a)} còn kia là {mine.get(s)}. Cho cùng dạng, hoặc hạ mức reuse xuống drawing")
     return bad, doubt, {"title": plan.get("title") or p["title"], "notes": plan.get("notes", ""), "parts": plan["parts"]}
 
 

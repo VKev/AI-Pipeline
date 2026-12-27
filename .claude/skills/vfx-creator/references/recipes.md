@@ -1,6 +1,12 @@
 # Recipe và giải phẫu từng vai
 
+**Loại:** Kinh nghiệm từ thư viện của một game đấu trường anime.
+
+Đọc khi muốn biết effect cùng loại của một game thật gồm những lớp nào, thứ tự và nhịp ra sao.
+
 55 effect trích từng lớp từ **một game đấu trường anime**, tất cả là stylized. Phong cách khác thì đọc recipe để học bộ lớp, thứ tự và nhịp; hình, màu và cách tan lấy ở mẫu `realistic` và [styles/](styles/).
+
+Mục: [Chọn recipe](#chọn-recipe) · [Quy mô theo vai](#quy-mô-theo-vai) · [Giải phẫu](#giải-phẫu) · [Thứ tự vẽ](#thứ-tự-vẽ)
 
 ## Chọn recipe
 

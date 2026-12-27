@@ -3,6 +3,7 @@
 Real seconds are needed because gravity, drag and bounces are per second, while the source clock stretches between pictures.
   emit   particles of one emitter, integrated with drag, gravity and the floor
   fly    one measured particle: a physical path that passes exactly through its box
+  (cyclone.py carries what rides a whirl, for emitters with wind and fly entries of kind swirl)
   kick   recoil of whatever is mounted on an anchor
   audit  (vectors.py checks directions first) does each declared force really behave like one? Prints OK or BAD with numbers
 Curves follow references/physics.md.
@@ -12,7 +13,7 @@ import solids
 import space as S
 
 PLASTIC = .7548776662          # births must not follow the golden angle of the directions, or particles line up on a screw
-KINDS = {'gather', 'fire', 'impact', 'stop', 'fall'}
+KINDS = {'gather', 'fire', 'impact', 'stop', 'fall', 'spin'}
 AIMS = {'toward', 'away', 'up', 'down', 'reflect', 'force'}
 FLOORS = {'die', 'bounce', 'none'}
 
@@ -66,7 +67,7 @@ def cone(i, n, ax, hollow, wide, jitter):
 
 def simulate(P, v, life, k, g, floor='die', e=.3, slip=.6, r=.02, marks=(), turn=0., about=None, walls=()):
     """Drag and gravity in small steps, against the floor and the hard things in walls. Returns [(second, position)], the second of the first landing or None."""
-    n = max(48, math.ceil(life * 240)); h = life / n; P, v = list(P), list(v); out, hit, rest = [(0., list(P))], None, False; want = sorted({round(life * j / 16, 6) for j in range(1, 17)} | {round(m, 6) for m in marks if 0 < m < life}); w = 0; free = [q.sdf(P)[0] > r for q in walls]
+    n = max(48, math.ceil(life * 240)); h = life / n; P, v = list(P), list(v); out, hit, rest = [(0., list(P))], None, False; want = sorted({min(life, round(life * j / 16, 6)) for j in range(1, 17)} | {round(m, 6) for m in marks if 0 < m < life}); w = 0; free = [q.sdf(P)[0] > r for q in walls]
     for i in range(1, n + 1):
         s0, s1, P0 = h * (i - 1), h * i, list(P)
         if not rest:
@@ -101,7 +102,7 @@ def coat(c, e, clk, SO):
     def spot():
         for _ in range(4000):
             P = S.add(O, [rnd.uniform(-R, R) for _ in range(3)]); d, N, _ = q.near(P)
-            if abs(d) < .15 and N[1] > .03 and S.size(S.sub(N, O)) < R: return N
+            if abs(d) < .15 and (q.ground or N[1] > .03) and S.size(S.sub(N, O)) < R: return N
         S.check(False, f'component {c["id"]} emitter {e["id"]}: no surface within radius')
     while len(X) < n: X.append(max((spot() for _ in range(6)), key=lambda P: min((S.size(S.sub(P, Z)) for Z in X), default=0)))       # evenly scattered, not on a grid
     out = []; row = sorted((walk(P) for P in X), key=lambda w: w[1][-1])
@@ -125,12 +126,12 @@ def wander(key, u, k):
 def emit(c, e, A, B, axis, clk, SO=()):
     if e['law'] == 'coat': return coat(c, e, clk, SO)
     W = solids.walls(SO, c, e); land = next((q for q in SO if q.ground), None)
-    law, n, R, core = e['law'], e.get('count', 1), e.get('radius', 1.), e.get('core', .05); t0, t1 = e['time']; lf = pair(e.get('life', [.3, .5])); turn = math.radians(e.get('turn', 0)); sz = e.get('size', .06); wide, hollow = e.get('cone', 180), e.get('hollow', 0)
+    law, n, R, core = e['law'], e.get('count', 1), e.get('radius', 1.), e.get('core', .05); t0, t1 = e['time']; lf = pair(e.get('life', [.3, .5])); turn = math.radians(e.get('turn', 0)); sz = e.get('size', .06); span = sz if isinstance(sz, list) else None; sz = sum(sz) / 2 if span else sz; wide, hollow = e.get('cone', 180), e.get('hollow', 0)
     shape = e.get('shape', {'ring': 'ring', 'ball': 'ball', 'bolt': 'bolt'}.get(law, 'dot')); ax = aim(c, e, axis); out = []; soft = e.get('fade_in', 0 if law in ('burst', 'recoil') else .15); low = lambda P: P if e.get('floor') == 'none' else [P[0], max(P[1], .02), P[2]]
     if law == 'along' and e.get('aim') == 'away': B = S.add(A, S.mul(ax, e.get('reach', 2.)))
     for i in range(n):
         rnd = rnd_of(c['id'], e['id'], i); T = lf[0] + (lf[1] - lf[0]) * rnd.random(); b = t0 + (t1 - t0) * (0 if n < 2 else (i + rnd.uniform(0, .5)) / n if shape == 'ring' else gust(i, e, rnd) if e.get('gusts') else S.frac(i * PLASTIC + .3)); d = cone(i, n, ax, hollow, wide, rnd.uniform(-.25, .25))
-        far = R * rnd.uniform(.8, 1.12); s0 = sz * rnd.uniform(.75, 1.25); tilt = S.spin(ax, S.basis(d)[1], rnd.uniform(-.35, .35)); lane = rnd.uniform(.85, 1.1); it = dict(id=f'{e["id"]}.{i + 1}', shape=shape, law=law); K = []
+        far = R * rnd.uniform(.8, 1.12); s0 = rnd.uniform(*span) if span else sz * rnd.uniform(.75, 1.25); tilt = S.spin(ax, S.basis(d)[1], rnd.uniform(-.35, .35)); lane = rnd.uniform(.85, 1.1); it = dict(id=f'{e["id"]}.{i + 1}', shape=shape, law=law); K = []
         if shape == 'ring': it['n'] = [round(v, 4) for v in ax]
         fade = lambda u, a: a * (min(1, u / soft) if soft else 1)
         if law in ('burst', 'recoil'):
@@ -241,21 +242,21 @@ def curves(comps, items, clk, end):
             A.append(round(n, 1)); V.append(round(v / w, 2) if w > .5 else 0)
         out[c['id']] = dict(amount=A, speed=V)
     return out
-MOVE = {'burst', 'converge', 'vortex', 'orbit', 'along', 'rise', 'seep', 'recoil'}
+MOVE = {'burst', 'converge', 'vortex', 'orbit', 'along', 'rise', 'seep', 'recoil', 'cyclone'}
 
 def validate(sp, comps, num):
     check, A = S.check, sp.get('anchors', {}); check(sp.get('clock') in (None, 'seconds'), 'space.clock is "seconds" or left out'); check(num(sp.get('fps', 12)) and sp.get('fps', 12) > 0, 'space.fps is a positive number'); live = sp.get('clock') == 'seconds'
     for c in sp['components']:
         w = f'component {c["id"]}'; check(live or not (c.get('fly') or c.get('kick')), f'{w}: fly and kick need "clock": "seconds"'); check(not c.get('kick') or 'toward' in c or 'axis' in c, f'{w}: kick needs a direction')
         for q in c.get('kick', []): check(num(q.get('time')) and num(q.get('dist')), f'{w}: kick needs time and dist')
-        for k, q in c.get('fly', {}).items(): check(q.get('kind', 'burst') in ('burst', 'toss', 'pull') and num(q.get('born')) and (q.get('kind') != 'pull' or num(q.get('end'))), f'{w} fly {k}: kind burst, toss or pull, born in seconds, and end for a pull')
+        for k, q in c.get('fly', {}).items(): check(q.get('kind', 'burst') in ('burst', 'toss', 'pull', 'swirl') and num(q.get('born')) and (q.get('kind') != 'pull' or num(q.get('end'))), f'{w} fly {k}: kind burst, toss, pull or swirl, born in seconds, and end for a pull')
         for e in c.get('emitters', []) if c.get('mode') == 'remake' else []:
             v = f'{w} emitter {e["id"]}'; check(live or not (set(e) & {'gravity', 'floor', 'aim', 'hollow', 'drag', 'pull', 'swell', 'reach'} or e['law'] in ('recoil', 'coat')), f'{v}: forces need "clock": "seconds"')
             check(e.get('aim', 'away') in AIMS and e.get('floor', 'die') in FLOORS and 0 <= e.get('hollow', 0) < e.get('cone', 180), f'{v}: aim is one of {sorted(AIMS)}, floor one of {sorted(FLOORS)}, hollow smaller than cone'); check(e.get('aim') != 'reflect' or c.get('surface'), f'{v}: reflect needs surface, the normal of what was hit, on the component. With solids use aim force and a hit vector with on'); check(e['law'] != 'recoil' or 'toward' in c or 'axis' in c, f'{v}: recoil needs the direction of the shot, toward or axis')
     seen = set()
     for f in sp.get('forces', []):
         k = f.get('id'); check(live, 'space.forces needs "clock": "seconds"'); check(k and k not in seen and f.get('kind') in KINDS and f.get('at') in A, f'force {k}: needs a unique id, a kind ({", ".join(sorted(KINDS))}) and a known anchor'); seen.add(k)
-        t = f.get('time'); check(isinstance(t, list) and len(t) == 2 and all(map(num, t)) if f['kind'] in ('gather', 'fall') else num(t), f'force {k}: time is [from, to] for gather and fall, one second for the others')
+        t = f.get('time'); check(isinstance(t, list) and len(t) == 2 and all(map(num, t)) if f['kind'] in ('gather', 'fall', 'spin') else num(t), f'force {k}: time is [from, to] for gather, spin and fall, one second for the others')
         for n in (*f.get('comp', []), *f.get('recoil', []), *([f['while']] if 'while' in f else [])): check(n in comps, f'force {k}: unknown component {n}')
         check(f.get('comp'), f'force {k}: comp lists the components it drives'); check(f['kind'] != 'fire' or f.get('toward') in A, f'force {k}: fire needs toward')
 
@@ -290,6 +291,18 @@ def audit(sp, items, A, clk):
                 w = of([f['while']]); near = [k for k in w if k.it['law'] == 'along' and k.a <= t + fr and k.b >= t - 1.6 * fr and any((p := k.at(t + j * fr / 3)) and S.size(S.sub(p[1:4], P)) < .9 for j in range(-4, 5))]; need(bool(near), 'lực chạm tới đích đúng lúc', f'{f["while"]} chưa chạm đích lúc {t:.2f} s')
                 n0 = seen(w, t); hold = f.get('linger', 0); lo = min(seen(w, t + hold * j / 8) for j in range(9)); need(n0 > 1 and lo > .45 * n0, f'{f["while"]} vẫn còn {hold:.1f} s sau cú chạm'.replace('.', ',') if hold else f'{f["while"]} còn lúc chạm', f'{f["while"]} tắt quá sớm sau cú chạm')
             if f.get('strongest'): m = {g['id']: sum(1 for k in of(g['comp']) if g['time'] - 1.05 * fr <= k.a <= g['time'] + 1.05 * fr) for g in shots}; need(m[f['id']] >= max(m.values()), 'là cú mạnh nhất', 'yếu hơn cú khác: ' + ', '.join(f'{a} {b}' for a, b in m.items()))
+        elif f['kind'] == 'spin':
+            a, b = f['time']; w = [k for k in mv if k.it['law'] in ('cyclone', 'orbit')]
+            def turn(t):                                                       # degrees per second round the axis, weighted by what is visible, the share that turns the main way, and how much there is
+                L = []
+                for k in w:
+                    p = k.at(t)
+                    if not p or p[5] < .05: continue
+                    x, z = p[1] - P[0], p[3] - P[2]; r = x * x + z * z; v = k.vel(t)
+                    if r > .004: L.append((math.degrees((z * v[0] - x * v[2]) / r), p[5]))
+                m = sum(o for _, o in L); g = sum(d * o for d, o in L) / m if m else 0; return g, sum(o for d, o in L if d * g > 0) / m if m else 0, m
+            n = max(6, round((b - a) * 6)); Q = [turn(a + (b - a) * (j + .5) / n) for j in range(n)]; one = min(q[1] for q in Q); amount = [q[2] for q in Q]; need(one >= .95, f'xoáy một chiều, thấp nhất {100 * one:.0f}% cùng chiều', f'có lúc chỉ {100 * one:.0f}% cùng chiều'); need(min(amount) >= .6 * mean(amount), f'giữ đủ dày suốt {b - a:.1f} s', f'có lúc chỉ còn {100 * min(amount) / max(1e-6, mean(amount)):.0f}% lượng hạt')
+            mid, late, after = mean([abs(q[0]) for q in Q[n // 4:n * 2 // 3]]), abs(turn(b - fr)[0]), turn(min(b + .6, clk.sec(clk.t[-1]))); say.append(f'{mid:.0f}°/s giữa quãng'); need(late > 1.15 * mid, f'tăng tới {late:.0f}°/s trước khi nhả', f'không nhanh lên trước khi nhả: {late:.0f}°/s'); need(abs(after[0]) * after[2] < .35 * late * amount[-1], f'0,6 s sau chỉ còn {100 * abs(after[0]) * after[2] / max(1e-6, late * amount[-1]):.0f}% sức xoáy', 'vẫn xoáy như cũ sau khi đã nhả')
         elif f['kind'] == 'stop':
             t = f['time']; g = [k for k in q if k.it['law'] in ('along', 'bolt') and not k.it.get('emitter', '').startswith(tuple(f.get('residue', ['\0'])))]; before = mean([seen(g, t - x * fr) for x in (3, 5, 7, 9)]); after = seen(g, t + f.get('within', .3)); need(before > 0 and after < .3 * before, 'tắt gọn', f'còn {100 * after / max(before, 1e-6):.0f}% sau khi tắt'); late = [h['id'] for h in shots if h['time'] > t]; need(not late, 'mọi cú chạm xong trước khi tắt', 'cú chạm sau khi đã tắt: ' + ', '.join(late))
         else:
@@ -300,6 +313,6 @@ def audit(sp, items, A, clk):
                 for (a, p), (b, r), (c, s) in zip(y, y[1:], y[2:]):
                     if min(p, r, s) > .06 and b - a > .015 and c - b > .015: G.append(-2 * ((s - r) / (c - b) - (r - p) / (b - a)) / (c - a))
             G.sort(); m = G[len(G) // 2] if G else 0; want = f.get('g', 9.8); need(G and .7 * want < m < 1.3 * want, f'rơi với gia tốc {m:.1f} m/s²', f'gia tốc rơi {m:.1f} m/s², cần khoảng {want}')
-            low = [k.it['id'] for k in q if any(p[2] < -.03 and p[5] > .1 for _, p in k.K)]; need(not low, 'không xuyên sàn', f'{len(low)} hạt xuyên sàn')
+            low = [k.it['id'] for k in q if any(p[2] < -.03 and p[5] > .1 for _, p in k.K)]; need(not low, 'không xuyên sàn', f'{len(low)} hạt xuyên sàn: {", ".join(low[:4])}')
         out.append(dict(id=f['id'], kind=f['kind'], name=f.get('name', ''), at=f['at'], time=f['time'], comp=f['comp'], bad=bad, say=say))
     return out

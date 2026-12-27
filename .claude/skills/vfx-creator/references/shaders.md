@@ -1,6 +1,14 @@
 # Shader và material
 
+**Loại:** Cách làm.
+
+Đọc khi chọn họ shader, đặt dải màu, quầng, nhòe, loang, hoặc khi sửa `runtime.js`.
+
 Bản chạy thật là GLSL trong `assets/web/runtime.js`: một shader chung, mỗi họ một nhánh `FAMILY_…`, thông số lấy từ `params` của lớp. `assets/shaders/erosion-channels.jpg` cho thấy từng thông số làm gì, xem trước khi chỉnh. Bộ HLSL cùng thư mục là bản chuyển cho engine, chỉ dùng khi được yêu cầu: [engine-export.md](engine-export.md).
+
+Công thức nhỏ (nắn số, hình từ khoảng cách, lặp, pha màu, bóng, lỗi hiện hình): [shader-math.md](shader-math.md). Nhiễu: [noise.md](noise.md).
+
+Mục: [Chọn theo việc](#chọn-theo-việc) · [Lan dần theo thứ tự](#lan-dần-theo-thứ-tự) · [Màu nằm ở shader, không ở texture](#màu-nằm-ở-shader-không-ở-texture) · [Họ Erosion](#họ-erosion) · [Dải màu theo tuổi](#dải-màu-theo-tuổi) · [Họ Energy](#họ-energy) · [Nhòe, quầng, loang: shader làm, texture không vẽ](#nhòe-quầng-loang-shader-làm-texture-không-vẽ) · [Khối nổ toon](#khối-nổ-toon) · [Điểm dễ sai](#điểm-dễ-sai)
 
 ## Chọn theo việc
 
@@ -15,6 +23,8 @@ Bản chạy thật là GLSL trong `assets/web/runtime.js`: một shader chung, 
 | Vòng sóng, tường, vỏ khiên, vùng | Erosion | vân `scroll`, viền bằng mask hoặc `Rim` |
 | Beam, dòng | Erosion | hai lớp cuộn hai tốc độ |
 | Dải năng lượng cong, thân beam nhiều vỏ, sét 3D | Energy | mặt cắt dải × hai lớp vân, tô bằng `ramp`; chỉ có ở trang HTML, xem dưới |
+| Dải nước, dải lỏng có hình đổi theo khung, lòng chảy, trong mờ | Water | hình làm mask cho sợi đang trượt, mask `clip` khoét lỗ theo giờ; [liquid.md](liquid.md) |
+| Mảnh nước văng, vụn dính nhau rồi đứt | Splash | sheet khoảng cách tới mép, trộn ô rồi mới cắt |
 | Đuôi đạn, vệt lướt | Trail | |
 | Khối nổ đặc, đá | Toon blast; solid có đèn | opaque, ghi depth |
 | Vùng cảnh báo `fill` | Simple hoặc Erosion | cắt theo bán kính: `step(length(uv-.5)*2, fill)` |
@@ -103,6 +113,9 @@ Dùng cho họ `simple` và `energy`, mặc định tắt. Công thức ở `run
 - `blur`: lấy trung bình nhiều mẫu quanh điểm ảnh, bán kính tính theo bề cao ô nên nét to nhỏ nhòe như nhau. Nhân alpha trước khi cộng, chia lại sau, không thì mép ra viền đen.
 - `halo`: đọc độ phủ ở mip thấp quanh nét, trừ phần nét, nhân màu quầng. Tấm phải nới thêm lề đúng bằng tầm quầng cộng trọn bán kính nhòe, không thì mép bị cắt thẳng. `room(L)` trong runtime tự làm việc này.
 - `fall`: loang tính bằng công thức từ khoảng cách tới tâm, không cần texture.
+- **Quầng rộng của dải nước, lửa, gió: một lượt đèn riêng.** Vẽ phần đang phát sáng của dải vào ảnh khác, nhòe qua chuỗi mip trên màn hình, rồi cộng vào cảnh nhưng chừa thân dải. Khai `params.lamp:[r,g,b]`, `params.lampTime:[giây nguội còn 1/e, phần còn lại lúc nguội, tông xám từ đâu mới phát]` ở lớp, `lamp` ở effect ([effect-json.md](effect-json.md#cả-effect)). Hai cách trông có vẻ gọn hơn đều đã hỏng:
+  - vẽ sương rộng ngay trên mặt dải: lộ cạnh tấm ở chỗ hai dải giao nhau, quầng nghiêng theo mặt dải, xoay camera thì dẹt đi;
+  - tăng HDR của thân cho bloom tự loang: thân cháy trắng mất hết vân mà quầng vẫn mỏng.
 - Máy yếu: nướng bản nhòe thành **texture thứ hai** lúc xuất, giữ bản nét làm nguồn. Vẫn không vẽ quầng tay.
 
 **Không kéo giãn.** Thân ghép liền thì `uv:"even"`: số lần lặp = chiều dài ÷ (bề rộng × tỉ lệ ô). Nét trọn thì `uv:"stroke"`: mỗi nét một đoạn dài đúng bề rộng × tỉ lệ ô, trượt dọc đường. Đường dài ra thì thêm nét.
@@ -124,6 +137,7 @@ Nhìn đặc và rẻ hơn khói alpha chồng nhiều lớp vì có ZWrite. Hà
 - **Dải ở chỗ cong gắt.** Mép trong của dải bị thu lại để không gấp chồng. Cắt cụt ra mép cứng, dồn UV vào thì ra răng lược. Cách đúng là bốn cột đỉnh và để hai cột ngoài mờ dần đúng ở chỗ bị thu.
 - **Mặt nạ tan rã.** Nhiễu độ phân giải thấp tan ra bậc thang: dùng ảnh từ 512 trở lên và cộng nhiễu hạt một mức xám.
 
+- **Dải màu xỉn giữa, bậc sáng bị đảo**: `python ../vfx-texture/scripts/ramp.py check effect.json`. Chèn bậc giữa bằng `mix`, dải lửa bằng `heat`.
 - Hàm pow với nền âm hoặc 0 ra NaN trên mobile: dùng `SafePow`.
 - Cường độ HDR chỉ có nghĩa kèm tonemap và bloom đang dùng. Con số lấy từ recipe là để so bậc giữa các lớp, không chép thẳng.
 - Add-alpha trên nền sáng mất hình: lớp mang hình dạng luôn là alpha.

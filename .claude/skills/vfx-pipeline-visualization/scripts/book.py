@@ -18,11 +18,11 @@ HERE = Path(__file__).resolve().parent.parent
 NAME = "vfx-pipeline-visualization.html"
 MARK, OLD = "<!-- vfx-pipeline-visualization:2 -->", "<!-- vfx-pipeline-visualization:1 -->"
 SKILL = {"bbox": "vfx-bbox", "motion": "vfx-motion", "parts": "vfx-parts", "d3": "vfx-3d", "texture": "vfx-texture", "animation": "vfx-animation",
-         "creator": "vfx-creator", "story": "vfx-pipeline-visualization"}
+         "post": "vfx-post", "creator": "vfx-creator", "story": "vfx-pipeline-visualization"}
 KEYS = ("images", *SKILL)
 # mỗi bước đọc những bước nào: để biết bước nào đã cũ khi bước trước nó đổi
 READS = {"motion": ("bbox",), "parts": ("bbox", "motion"), "d3": ("parts", "motion"), "texture": ("parts",), "animation": ("parts", "d3", "texture"),
-         "creator": ("parts", "motion", "d3", "texture", "animation"), "story": ("creator",)}
+         "post": ("bbox", "motion"), "creator": ("parts", "motion", "d3", "texture", "animation", "post"), "story": ("creator",)}
 LEGACY = {"bbox": "<!-- vfx-bbox:1 -->", "motion": "<!-- vfx-motion:1 -->", "parts": "<!-- vfx-parts:1 -->", "creator": "<!-- vfx-creator:1 -->"}
 SOURCE = re.compile(r'<script type="application/json" id="source">(.*?)</script>', re.S)
 RUNTIME = re.compile(r"<script>(/\* VFX runtime.*?)</script>", re.S)
@@ -337,7 +337,7 @@ def respace(space, stand, parts):
         for e in c.get("emitters") or []:
             near = [owner[i] for i in e.get("like") or [] if i in owner]
             near = [i for i in near if any(q["id"] == i and q["group"] == c["id"] for q in parts["parts"])] if parts else near
-            like[c["id"], e["id"]] = max(set(near), key=near.count) if near else ""
+            like[c["id"], e["id"]] = max(near, key=near.count) if near else ""
     items = []
     for a in space["items"]:
         c = comp[a["comp"]]
@@ -348,7 +348,7 @@ def respace(space, stand, parts):
             path.append([round(t, 4), round(q[0], 3), round(max(0, q[1]) if y >= 0 else q[1], 3), round(q[2], 3), round(size * k, 4), round(alpha, 2)])
         em = str(a.get("emitter") or a["id"].rsplit(".", 1)[0])
         items.append({"c": a["comp"], "k": a["shape"], "p": owner.get(a.get("src")) or like.get((a["comp"], em), ""), "e": em, "q": path,
-                      **({"s": a["src"]} if a.get("src") else {}), **({"n": [round(x, 3) for x in r(a["n"])]} if a.get("n") else {})})
+                      **({"s": a["src"]} if a.get("src") else {}), **({"n": [round(x, 3) for x in r(a["n"])]} if a.get("n") else {}), **({"l": [[round(x, 3) for x in go(q)[0]] for q in a["line"]]} if a.get("line") else {})})
     first = next((c for c in space["components"] if c.get("toward")), None)
     main = mover(first, "")[1] if first else (lambda v: v)
     vectors = []
@@ -363,7 +363,7 @@ def respace(space, stand, parts):
             d = norm(d)
         elif d and abs(d[1]) < 0.95:
             d = main(d)
-        vectors.append({**{k: v.get(k) for k in ("id", "name", "kind", "time", "strength", "use", "word", "why", "main", "of", "on", "n", "field")}, "peaks": v.get("peaks") or [], "at": at, "dir": d, "span": span})
+        vectors.append({**{k: v.get(k) for k in ("id", "name", "kind", "time", "strength", "use", "word", "why", "main", "of", "on", "n", "field", "about", "loops", "way")}, "peaks": v.get("peaks") or [], "at": at, "dir": d, "span": span})
     solids = []
     for q in space.get("solids") or []:                          # vật cứng dời theo điểm gắn, giữ nguyên cỡ thật
         far = sub(new[q["anchor"]], old[q["anchor"]]) if q.get("anchor") in new else [0, 0, 0]
@@ -371,7 +371,7 @@ def respace(space, stand, parts):
                        "look": {k: add(v, far) if k in ("a", "b", "c", "p") else v for k, v in q["look"].items()}})
     shift = {q["id"]: q.pop("shift") for q in solids}
     contacts = [{**m, "at": add(m["at"], shift.get(m["solid"], [0, 0, 0]))} for m in space.get("contacts") or []]
-    return {"camera": cam, "anchors": new, "clock": space.get("clock"), "items": items, "vectors": vectors, "solids": solids, "contacts": contacts,
+    return {"camera": cam, "anchors": new, "clock": space.get("clock"), "fps": space.get("fps"), "items": items, "vectors": vectors, "solids": solids, "contacts": contacts,
             "components": [{**{k: c.get(k) for k in ("id", "name", "mode", "why", "anchor", "toward")}, "at": new[c["anchor"]]} for c in space["components"]],
             "forces": [{k: f.get(k) for k in ("id", "name", "kind", "at", "time")} for f in space.get("forces") or []]}
 
@@ -404,8 +404,17 @@ def package(book):
 
 
 # từ vựng dùng chung giữa script và trang: dạng khối, kiểu texture, kỹ thuật animation
-WORDS = {"d3": "vfx-3d/assets/forms.json", "texture": "vfx-texture/assets/styles.json", "animation": "vfx-animation/assets/techniques.json"}
+WORDS = {"d3": "vfx-3d/assets/forms.json", "texture": "vfx-texture/assets/styles.json", "animation": "vfx-animation/assets/techniques.json", "post": "vfx-post/assets/effects.json"}
 VIEWS = {"bbox": "vfx-bbox/assets/viewer.html", "motion": "vfx-motion/assets/viewer.html", "parts": "vfx-parts/assets/viewer.html", "creator": "vfx-creator/assets/web/viewer.html"}
+
+
+def screen_kit():
+    """Shader hậu kỳ dùng chung, cắt thẳng từ runtime của vfx-creator: trang chạy mẫu bằng đúng mã mà effect sẽ dùng."""
+    run = (HERE.parent / "vfx-creator" / "assets" / "web" / "runtime.js").read_text(encoding="utf-8")
+    m = re.search(r"/\* ==HAUKY==.*?/\* ==/HAUKY== \*/", run, re.S)
+    if not m:
+        stop("runtime của vfx-creator không còn khối HAUKY, sửa screen_kit trong book.py cho khớp")
+    return m[0]
 
 
 def compose(book):
@@ -413,7 +422,7 @@ def compose(book):
     asset = lambda n: (HERE / "assets" / n).read_text(encoding="utf-8")
     views = {k: (HERE.parent / f).read_text(encoding="utf-8") for k, f in VIEWS.items() if k in book.raw and (HERE.parent / f).exists()}
     tag = lambda i, t: f'<script type="application/json" id="{i}">{t}</script>'
-    fill = {"@@TITLE@@": re.sub(r"[<>&]", "", data["title"]), "@@RUNTIME@@": runtime, "@@MOTION@@": asset("motion3d.js"), "@@ANALYSIS@@": asset("analysis.js"),
+    fill = {"@@TITLE@@": re.sub(r"[<>&]", "", data["title"]), "@@RUNTIME@@": runtime, "@@MOTION@@": asset("motion3d.js"), "@@ANALYSIS@@": "\n".join([asset("analysis.js"), screen_kit(), asset("post.js")]),
             "@@BLOCKS@@": "\n".join([tag("book-meta", pack(book.meta)), *(tag("step-" + k, book.raw[k]) for k in KEYS if k in book.raw), tag("views", pack(views)), tag("source", pack(data))])}
     return re.sub("|".join(fill), lambda q: fill[q[0]], asset("viewer.html"))
 
@@ -447,6 +456,9 @@ def desk(doc, key, draft, audit, extra=None):
         if a.cmd == "plan":
             plan = b.need(key)
             plan = {**plan, "parts": [{k: v for k, v in q.items() if k != "draft" or not str(v).startswith("data:")} for q in plan["parts"]]}
+            for q in plan["parts"]:                                                   # ảnh nhúng của băng hình không chép ra tệp: lúc ghi lại, trang tự lấy bản đang có
+                if (q.get("evolve") or {}).get("strips"):
+                    q["evolve"] = {**q["evolve"], "strips": [{k: v for k, v in s.items() if k not in ("img", "roll")} for s in q["evolve"]["strips"]]}
         else:
             plan = draft(b)
             old = {q["id"]: q for q in (b.get(key) or {}).get("parts", [])} if not a.fresh else {}

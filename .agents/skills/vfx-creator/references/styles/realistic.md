@@ -1,5 +1,9 @@
 # Phong cách realistic
 
+**Loại:** Kiến thức.
+
+Đọc khi phong cách là realistic, hoặc khi không có dấu hiệu nào về phong cách.
+
 Hiệu ứng trông như **máy quay ghi lại được**: chất khí, nhiệt, vật rắn, ánh sáng. Phần này là kiến thức chung về vật lý và cách làm quen dùng, không đo từ bộ dữ liệu nào.
 
 Mẫu: `assets/templates/*-realistic.json`. Texture: nhóm `real-*`. Mẫu cũng là nền trung tính khi chưa biết phong cách.

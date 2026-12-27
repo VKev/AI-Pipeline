@@ -1,5 +1,7 @@
 # shield: khiên, bất tử, chặn
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Một **lớp ngăn** giữa người và đòn: thấy nó có mặt, thấy nó đỡ, thấy nó vỡ. Bốn nhịp riêng: bật `expand` quá cỡ, giữ `scroll`, đỡ `expand` từ điểm trúng, vỡ `shatter`.
 Mẫu: `shield-realistic`, `shield-stylized`.
 

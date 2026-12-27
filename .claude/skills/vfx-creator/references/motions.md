@@ -1,5 +1,9 @@
 # Motion
 
+**Loại:** Kiến thức. Mục "Đo được trên bộ stylized" là Kinh nghiệm.
+
+Đọc khi một lớp chưa có motion, hoặc cần số của một motion có tên.
+
 Ảnh từng khung của cả 23 motion: `assets/motion/motions.jpg`. Số và đoạn `effect.json`: tra theo id trong `assets/motion/motions.json`.
 
 ```sh

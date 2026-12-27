@@ -1,103 +1,163 @@
 ---
 name: vfx-creator
-description: Dựng, chỉnh và review VFX kiểu game chạy trên web (trang HTML 3D, WebGL) theo từng tình huống (chém, trúng đòn, nổ, lửa đầu nòng, đạn, beam, dậm đất, bụi, lướt, cảnh báo, gồng, vùng chiêu, aura, khiên, xuất hiện, lửa khói môi trường). Lấy quyết định của vfx-motion, vfx-parts, vfx-3d, vfx-texture, vfx-animation trong trang HTML chung rồi làm đẹp từng component, vẽ texture xám, chỉnh nhịp, tô màu, soát khi xoay 3D, và ghi bản chạy được vào các bước Shader, Nhịp, Ghép lớp của chính trang đó. Dùng khi dựng effect bằng particle, mesh, shader; khi cần vẽ texture cho VFX; khi hỏi timing, shader cho một tình huống; khi effect chưa đẹp, chưa giống ref, bật nháy hoặc sai lúc xoay camera; khi đổi phong cách hay đổi hệ màu của effect; khi nhân vật chỉ là capsule hoặc khối đơn giản. Có sẵn kho mẫu, motion, texture, mesh, shader GLSL, 55 recipe.
+description: Dựng, chỉnh và review VFX kiểu game chạy trên web (trang HTML 3D, WebGL) theo từng tình huống (chém, trúng đòn, nổ, lửa đầu nòng, đạn, beam, dậm đất, bụi, lướt, cảnh báo, gồng, vùng chiêu, aura, khiên, xuất hiện, lửa khói môi trường). Lấy quyết định của vfx-motion, vfx-parts, vfx-3d, vfx-texture, vfx-animation, vfx-post trong trang HTML chung rồi làm đẹp từng component, vẽ texture xám, chỉnh nhịp, tô màu, soát khi xoay 3D, và ghi bản chạy được vào các bước Shader, Nhịp, Ghép lớp của chính trang đó. Dùng khi dựng effect bằng particle, mesh, shader; khi cần vẽ texture cho VFX; khi hỏi timing, shader cho một tình huống; khi effect chưa đẹp, chưa giống ref, bật nháy hoặc sai lúc xoay camera; khi đổi phong cách hay đổi hệ màu của effect; khi nhân vật chỉ là capsule hoặc khối đơn giản. Có sẵn kho mẫu, motion, texture, mesh, shader GLSL, 55 recipe. Phân tích ref (tách nét, tìm lực, chia part, chọn dạng 3D, kiểu texture, kỹ thuật động, hiệu ứng màn hình) là việc của bảy skill vfx-* đứng trước.
+compatibility: Python 3.10+ với Pillow, numpy, scipy, opencv-python; dựng và chụp trang cần thêm playwright và Chrome. Các thư mục skill vfx-* phải nằm cạnh nhau.
 ---
 
 # VFX Creator
 
-Skill này **dựng**. Phân tích nằm ở các skill bên cạnh, đừng làm lại ở đây:
+Skill này **dựng**: biến quyết định của các bước phân tích thành effect chạy được trên web. Đừng phân tích lại ở đây.
 
-| Hỏi | Skill | Bước trong trang chung |
-|---|---|---|
-| có những nét nào | `vfx-bbox` | BBox |
-| lực, vật cứng, phản lực, đường bay | `vfx-motion` | Motion |
-| chia component và part | `vfx-parts` | Part |
-| khối 3D, mesh hay quay về camera | `vfx-3d` | 3D |
-| cần texture không, nét gì, hình gì, việc nào của shader | `vfx-texture` | Texture |
-| texture tự đổi bằng kỹ thuật nào | `vfx-animation` | Animation |
-| **dựng thành effect chạy được** | **vfx-creator** | **Shader, Nhịp, Ghép lớp** |
+| | |
+|---|---|
+| Đọc | các bước BBox tới Màn hình trong `INPUT_DIR/.output/vfx-pipeline-visualization.html`; không có ref thì đọc mẫu cùng tình huống |
+| Ghi | bước Shader, Nhịp, Ghép lớp của chính trang đó. Không để HTML nào khác trong `.output` |
+| Tệp làm việc | `TAM/effect.json`, `TAM/RA.html`, `TAM/tex/`; `TAM` là thư mục tạm **ngoài** `.output` |
+| Bước kế | `vfx-pipeline-visualization` khi muốn trang có lời giải thích từng part |
 
-Mọi skill ghi vào một trang duy nhất `INPUT_DIR/.output/vfx-pipeline-visualization.html`. Không để HTML nào khác trong `.output`.
+Đường dẫn script và tài liệu tính từ thư mục skill này. Quyết định sai thì sửa ở skill đã ra quyết định đó (bước trên trang mang cùng tên):
 
-Bốn điều giữ khi dựng:
+| Hỏi | Skill |
+|---|---|
+| có những nét nào | `vfx-bbox` |
+| lực, vật cứng, phản lực, đường bay | `vfx-motion` |
+| chia component và part | `vfx-parts` |
+| khối 3D, mesh hay quay về camera | `vfx-3d` |
+| cần texture không, nét gì, hình gì, việc nào của shader | `vfx-texture` |
+| texture tự đổi bằng kỹ thuật nào | `vfx-animation` |
+| cái gì xảy ra với cả khung hình: tách màu, chớp, rung, nhiễu rìa | `vfx-post` |
+
+## Luật giữ suốt lúc dựng
 
 - **Làm xong hẳn từng component rồi mới sang cái kế.** Xong cái nào `publish` cái đó để người dùng tải lại trang là thấy.
 - **Texture thuần xám, màu và mọi độ mờ do shader.** Đổi hệ màu là đổi `ramp`.
 - **Ref cho hình và màu, không quyết định motion.** Chỗ nào khác ref thì ghi vào `changes`.
 - **Giống ref là nhìn thấy, không phải ĐẠT.** Một vùng chỉ xong khi đặt cạnh ref thấy cùng số mảng, cùng dáng ngoài, cùng chỗ nối. `note` và `turnNote` để ghi ngoại lệ thật, không để qua luật.
+- **Đúng ở một góc chưa phải là đúng.** Lớp đặt sai độ sâu vẫn trùng khít ở góc của ref chính. Ref có góc khác thì so từng góc với ref; không có thì vẫn xoay đủ vòng mà soi: [references/angles.md](references/angles.md).
+- **Làm liền tới khi thấy đạt.** Soi cạnh ref, sửa, soi lại; hết nhóm này sang nhóm kế, không dừng hỏi từng bước. Biết còn thiếu gì thì làm luôn, đừng đưa danh sách phần còn thiếu rồi hỏi. Chỉ hỏi khi cần một quyết định mà ref và đề bài không trả lời được.
 - **Không theo quyết định mù quáng.** Dựng lên thấy sai thì sửa ở skill của bước đó rồi ghi lại vào trang, đừng để trang nói một đằng, effect chạy một nẻo.
 
-Đường dẫn tính từ thư mục skill. Kho:
+## Kiến thức, cách làm, kinh nghiệm
 
-| Cần | Ở đâu |
+Dòng **Loại** ở đầu mỗi tài liệu cho biết nó thuộc loại nào:
+
+| Loại | Là gì | Dùng thế nào |
+|---|---|---|
+| **Kiến thức** | đúng với VFX nói chung | luôn theo |
+| **Cách làm** | quy trình, kỹ thuật, công cụ dùng lại được ở nhiều effect | theo khi điều kiện "đọc khi", "dùng khi" đúng |
+| **Kinh nghiệm** | rút từ một effect đã làm, hoặc đếm trên thư viện của một game. Trong file chung thì ghi *(KN: nguồn)* | điểm xuất phát khi effect đang làm **cùng chất, cùng loại**; đo lại trên ref rồi mới chốt |
+
+Kinh nghiệm trái với lời người dùng hoặc số đo trên ref thì bỏ kinh nghiệm. Không có cái nào cùng chất thì dùng kiến thức và cách làm, đừng mượn số của chất khác. Effect đang làm có:
+
+| Chất, loại | Đọc |
 |---|---|
-| Mẫu chạy được, một tình huống hai phong cách | `assets/templates/<tình huống>-<phong cách>.json` + `.jpg`; bảng `index.csv`. Riêng nổ stylized là `assets/web/example.json` |
-| 23 motion: ảnh từng khung, số, đoạn mã | `assets/motion/motions.jpg`, `motions.json`, `curves.json` |
-| 55 recipe từng lớp, trích từ một game anime | `assets/recipes/`, lọc `index.csv` theo `situation`, `motions`; [references/recipes.md](references/recipes.md) |
-| Texture, mesh có sẵn | `assets/textures/index.csv`, `assets/meshes/index.csv` |
-| Nháp, dựng, soát, chụp, đưa vào trang chung | `scripts/page.py` |
-| Vẽ texture xám, đo màu ref | `scripts/paint.py`, `trace_puff.py`; bộ cọ stylized `brush.py`, `brush_kinds.py`, `lift_kinds.py` |
-| So từng vùng với ref, so bản dựng với bản phân tích | `scripts/likeness.py` |
-| So nét với ref | `scripts/style.py`, `scripts/look.py` |
-| Đặt dải, hạt, sét vào không gian; đo độ phẳng | `scripts/form3d.py` |
-| Nhân vật là khối: điểm gắn, vết nứt và sét ôm thân, lớp chìm | `scripts/blocks.py` |
+| dải nước, bọt, nước văng | [references/experience/water.md](references/experience/water.md) |
+| beam vẽ tay, beam giữ vài giây, đóng băng, hóa đá | [references/experience/beam.md](references/experience/beam.md) |
+| lốc, vòi rồng, cột gió | [references/experience/tornado.md](references/experience/tornado.md) |
+| nổ năng lượng, laser khóa mục tiêu, phép thuật trên nền tối | [references/experience/energy.md](references/experience/energy.md) |
 
-Texture `real-*` và `puff-*` vẽ riêng cho skill. Phần còn lại trích từ game thương mại: để học và làm placeholder, vẽ lại trước khi phát hành.
+## Quy trình
 
-## 1. Đề bài
+Chép danh sách này ra và đánh dấu dần. Mục 3 lặp lại cho **từng** component:
 
-**Có ảnh ref**: các bước BBox tới Animation phải có trong trang chung (`python ../vfx-pipeline-visualization/scripts/pipeline.py status INPUT_DIR`). Thiếu bước nào thì chạy skill đó trước, trừ khi người dùng bảo làm luôn; khi ấy nói rõ phần nào là đoán.
-**Không có ref**: bắt đầu từ mẫu của tình huống. Chia component, chọn dạng 3D, texture, kỹ thuật động vẫn theo tài liệu của bốn skill trên, chỉ là không có trang phân tích.
+- [ ] 1. Có tình huống, phong cách, sáu mục `brief`
+- [ ] 2. Có nháp `TAM/effect.json`
+- [ ] 3. Từng component, cái mang ý chính trước:
+  - [ ] 3.1 đủ lớp, lớp nào cũng có `job`
+  - [ ] 3.2 hình: texture xám vẽ riêng, mesh, dạng đúng
+  - [ ] 3.3 shader và màu
+  - [ ] 3.4 nhịp đúng năm luật
+  - [ ] 3.5 soát, sửa tối thiểu hai vòng, `publish`
+- [ ] 4. Ghép: `check` toàn ĐẠT, mọi góc trong `angles` đã so và đã chấm, đã soát bằng mắt, `publish` lần cuối
+- [ ] 5. Đã báo lại
 
-**Tình huống.** Chọn một id rồi đọc đúng file đó. Effect ghép nhiều pha thì mỗi component ứng với một tình huống (tụ lực: charge, tia: beam, trúng đòn: hit), đọc file của từng cái khi làm tới nó. `situation` của trang ghi pha chính.
+### 1. Đề bài
 
-| Người dùng nói | File |
+**Có ảnh ref**: các bước BBox tới Màn hình phải có trong trang chung (`python ../vfx-pipeline-visualization/scripts/pipeline.py status INPUT_DIR`). Thiếu bước nào thì chạy skill đó trước, trừ khi người dùng bảo làm luôn; khi ấy nói rõ phần nào là đoán.
+
+**Không có ref**: bắt đầu từ mẫu của tình huống. Chia component, chọn dạng 3D, texture, kỹ thuật động vẫn theo tài liệu của `vfx-parts`, `vfx-3d`, `vfx-texture`, `vfx-animation`, chỉ là không có trang phân tích.
+
+**Tình huống.** Chọn một id rồi đọc đúng `references/situations/<id>.md`. Effect ghép nhiều pha thì mỗi component ứng với một tình huống (tụ lực: charge, tia: beam, trúng đòn: hit), đọc file của từng cái khi làm tới nó. `situation` của trang ghi pha chính.
+
+| Người dùng nói | id |
 |---|---|
-| chém, vuốt, đâm, xoay vũ khí | [slash](references/situations/slash.md) |
-| trúng đòn, va chạm, chí mạng, đỡ đòn | [hit](references/situations/hit.md) |
-| nổ, lựu đạn, bùng, vỡ tung | [explosion](references/situations/explosion.md) |
-| bắn súng, lửa đầu nòng, phụt | [muzzle](references/situations/muzzle.md) |
-| đạn, cầu năng lượng, tên lửa, vật ném | [projectile](references/situations/projectile.md) |
-| laser, tia sét, phun lửa, xích nối | [beam](references/situations/beam.md) |
-| dậm đất, giáng, gai trồi, sóng đất | [slam](references/situations/slam.md) |
-| bụi, bước chân, đáp đất, bắn nước | [dust](references/situations/dust.md) |
-| lướt, né, tăng tốc, nhảy trên không | [dash](references/situations/dash.md) |
-| vùng báo trước, đường ngắm | [telegraph](references/situations/telegraph.md) |
-| gồng, niệm, tích lực | [charge](references/situations/charge.md) |
-| vùng chiêu, bão, vòng lửa, đầm độc | [zone](references/situations/zone.md) |
-| buff, debuff, hồi máu, vũ khí phát sáng | [aura](references/situations/aura.md) |
-| khiên, bất tử, vỡ khiên | [shield](references/situations/shield.md) |
-| triệu hồi, dịch chuyển, chết, vỡ vật, nhặt đồ | [appear](references/situations/appear.md) |
-| lửa trại, khói, mưa, tuyết, sương | [ambient](references/situations/ambient.md) |
+| chém, vuốt, đâm, xoay vũ khí | `slash` |
+| trúng đòn, va chạm, chí mạng, đỡ đòn | `hit` |
+| nổ, lựu đạn, bùng, vỡ tung | `explosion` |
+| bắn súng, lửa đầu nòng, phụt | `muzzle` |
+| đạn, cầu năng lượng, tên lửa, vật ném | `projectile` |
+| laser, tia sét, phun lửa, xích nối | `beam` |
+| dậm đất, giáng, gai trồi, sóng đất | `slam` |
+| bụi, bước chân, đáp đất, bắn nước | `dust` |
+| lướt, né, tăng tốc, nhảy trên không | `dash` |
+| vùng báo trước, đường ngắm | `telegraph` |
+| gồng, niệm, tích lực | `charge` |
+| vùng chiêu, bão, vòng lửa, đầm độc | `zone` |
+| buff, debuff, hồi máu, vũ khí phát sáng | `aura` |
+| khiên, bất tử, vỡ khiên | `shield` |
+| triệu hồi, dịch chuyển, chết, vỡ vật, nhặt đồ | `appear` |
+| lửa trại, khói, mưa, tuyết, sương | `ambient` |
 
 **Phong cách.** Lời người dùng, ảnh ref, rồi VFX đang có trong project. Viền rõ, mảng phẳng, vẽ tay: [stylized](references/styles/stylized.md). Mép mềm, khói nhiều tầng xám: [realistic](references/styles/realistic.md). Pixel, hologram, sci-fi sạch, casual: [khác](references/styles/other.md). Không có dấu hiệu nào thì dùng mẫu `realistic` và nói rõ là giả định. Đổi phong cách thì thay hình, giữ nguyên motion và nhịp.
 
 **Xong khi** có tình huống, phong cách, và sáu mục `brief`: vai trò, giây chạm, thời gian nhìn thấy, bán kính, hướng, họ màu.
 
-## 2. Nháp
+### 2. Nháp
 
 ```sh
-python scripts/page.py start INPUT_DIR TAM/effect.json
+python scripts/page.py start INPUT_DIR TAM/effect.json   # nháp mới từ trang chung
+python scripts/page.py spec  INPUT_DIR TAM/effect.json   # đã dựng trước đó: lấy lại bản đang có, đừng nháp đè
 ```
 
-Để `TAM` ngoài `.output`. Mỗi part thành một lớp cùng ID, kèm component, camera, khối nhân vật, ảnh ref, kiểm kê chi tiết. Lớp nháp có `todo` ghi còn thiếu gì, `build` và `publish` bỏ qua lớp còn `todo`. Bản đã dựng trước đó thì lấy lại bằng `page.py spec INPUT_DIR TAM/effect.json`, đừng nháp đè. Lớp còn nháp không nằm trong trang, nên giữ `effect.json` tới khi xong; lỡ mất thì `start` ra tệp khác rồi chép các lớp còn thiếu sang. Định dạng tệp: [references/web.md](references/web.md).
+Mỗi part thành một lớp cùng ID, kèm component, camera, khối nhân vật, ảnh ref, kiểm kê chi tiết. Lớp nháp có `todo` ghi còn thiếu gì; `build` và `publish` bỏ qua lớp còn `todo`. Lớp còn nháp không nằm trong trang, nên giữ `effect.json` tới khi xong; lỡ mất thì `start` ra tệp khác rồi chép các lớp còn thiếu sang.
 
-## 3. Dựng từng component
+Không có ref thì chép mẫu cùng tình huống và phong cách trong `assets/templates/` rồi đổi dần. Tra khóa của tệp: [references/effect-json.md](references/effect-json.md). Lệnh của trang, và cách dựng từ ảnh ref khi thiếu trang phân tích: [references/web.md](references/web.md).
 
-Bắt đầu từ component mang ý chính, đi hết 3.1 tới 3.5 rồi mới sang cái kế. Vòng làm việc và cách soát khi xoay: [references/components.md](references/components.md).
+### 3. Dựng từng component
 
-### 3.1 Đủ lớp
+Bắt đầu từ component mang ý chính, đi hết 3.1 tới 3.5 rồi mới sang cái kế. **Đọc [references/components.md](references/components.md) trước component đầu tiên**: vòng làm việc, bốn câu và sáu mục soát đẹp, bảng sửa lỗi khi xoay.
+
+#### 3.1 Đủ lớp
+
 `page.py brief INPUT_DIR HIT` in lại quyết định của nhóm. Mở mẫu cùng tình huống (`.jpg` để nhìn, `.json` để lấy số), so xem thiếu lóe, thân, chi tiết bay hay tàn dư. Lớp thêm đặt tên theo part gốc: `HIT-03b`. Lớp nào cũng phải trả lời được "tắt nó đi thì mất thông tin gì", ghi vào `job`.
 
-### 3.2 Hình
-- Vẽ texture các part `draw`: [references/painting.md](references/painting.md). Stylized thì [references/stylized-painting.md](references/stylized-painting.md) trước nét đầu tiên. Nét ref cầu kỳ và là ảnh của người dùng thì [references/lifting.md](references/lifting.md). Kho nhiễu, mask, quầng: [references/textures.md](references/textures.md).
-- Có ref thì chấm từng nét cạnh ref: [references/match-ref.md](references/match-ref.md).
-- Mesh riêng, `mesh` · `orient`, nhân vật là khối: [references/build-3d.md](references/build-3d.md).
+Part nào nằm trong `reuse` của bước Part thì không vẽ lại: dựng nguồn cho xong rồi đặt ra các chỗ khác, xem mục **Một component dùng nhiều nơi** trong [references/components.md](references/components.md#một-component-dùng-nhiều-nơi).
 
-### 3.3 Shader và màu
-[references/shaders.md](references/shaders.md): họ shader, dải màu, quầng, nhòe, loang. Kỹ thuật động của bước Animation đã vào `params` và curve, chỉnh số cho đẹp chứ không đổi kỹ thuật thầm. Nguyên tố (lửa, băng, sét, nước…): [references/elements.md](references/elements.md).
+#### 3.2 Hình
 
-### 3.4 Nhịp
+| Đang làm | Đọc |
+|---|---|
+| Vẽ texture các part `draw` | [references/painting.md](references/painting.md) |
+| Phong cách stylized, **trước nét đầu tiên** | [references/stylized-painting.md](references/stylized-painting.md) |
+| Nét ref cầu kỳ và là ảnh của người dùng | [references/lifting.md](references/lifting.md) |
+| Ref là **video của người dùng**, hình đổi mỗi khung, vẽ bằng công thức hai lần vẫn trượt | [references/film-from-video.md](references/film-from-video.md) |
+| Có ref: chấm từng nét cạnh ref | [references/match-ref.md](references/match-ref.md) |
+| Có ref rõ và hình bám một đường cong; hoặc ref là video có bọt, nước văng, mảnh vỡ | [references/from-ref.md](references/from-ref.md) |
+| Kho nhiễu, mask, quầng; ô nào là ảnh dữ liệu | [references/textures.md](references/textures.md) |
+| Sinh ô nhiễu, chọn nhiễu theo chất, soát ô tan | [references/noise.md](references/noise.md) |
+| Mesh riêng, `mesh` · `orient`, nhân vật là khối | [references/build-3d.md](references/build-3d.md) |
+
+Có ref thì hai cách sau là mặc định:
+
+- **Hình bám đường cong: kéo thẳng ref rồi suy ra texture** (`scripts/trace.py`). Khe, lỗ, chỗ trắng lấy đúng từ ref thay vì đoán; sợi mảnh vẫn để shader sinh.
+- **Bọt, nước văng, mảnh vỡ trong video: không rải hạt ngẫu nhiên.** Đọc `evolve` của bước Animation trước (một hạt là gì, chỗ nào trôi, chỗ nào đứt), rồi theo dõi từng mảng của ref (`scripts/foam.py`). Nét mảnh lúc tan cũng lấy từ khung ref cuối.
+
+#### 3.3 Shader và màu
+
+Kỹ thuật động của bước Animation đã vào `params` và curve: chỉnh số cho đẹp chứ không đổi kỹ thuật thầm. Hình chính không bao giờ chỉ dùng một texture.
+
+| Đang làm | Đọc |
+|---|---|
+| Chọn họ shader, dải màu, quầng, nhòe, loang | [references/shaders.md](references/shaders.md) |
+| Lửa, băng, sét, nước và nguyên tố khác trông thế nào | [references/elements.md](references/elements.md) |
+| Hình đúng dáng mà vẫn phẳng, đứng hoặc như tấm dán: tách ảnh hình khỏi ảnh vân, vân trượt trong mask, vân ăn vào mép, trôi theo xoáy, đèn, vỡ mảnh | [references/techniques.md](references/techniques.md) |
+| Dải nước, dải lửa, nước văng: giờ tới và giờ rút, hình theo khung, khúc xạ, mask cắt khoét lỗ, bóng nổi, dòng riêng lệch cao độ, họ `water`, `splash` | [references/liquid.md](references/liquid.md) |
+| Lốc, vòi rồng, cột gió, thân nhiều tầng lọn lệch tốc | [references/wind.md](references/wind.md) |
+| Công thức GLSL nhỏ, hình tính bằng khoảng cách, phá lặp, màu, bóng, lỗi hiện hình | [references/shader-math.md](references/shader-math.md) |
+| Muốn mượn từ nguồn ngoài: được gì, không được gì | [references/licenses.md](references/licenses.md) |
+
+#### 3.4 Nhịp
+
 Dải số và lỗi hay gặp: [references/timing-motion.md](references/timing-motion.md). Thiếu motion cho một lớp thì chọn trong [references/motions.md](references/motions.md). Năm luật đúng với mọi phong cách:
 
 1. **Khung chạm mạnh nhất.** Trễ một khung là yếu đi một nửa. Không có cú chạm (aura, ambient, telegraph, zone lúc giữ) thì ngược lại: hiện dần.
@@ -106,35 +166,83 @@ Dải số và lỗi hay gặp: [references/timing-motion.md](references/timing-
 4. **Có khối lượng.** Vật nhẹ bắn ra rồi hãm, vật nặng rơi theo trọng lực, khí nóng bốc lên. Vật cứng thì dội lại đúng như bước Motion ghi.
 5. **Ba bậc sáng tách nhau**: nền tối, thân, lõi. Bậc nào cũng sáng thì không có gì sáng.
 
-Chỉ cú chạm được bật tức thì. Mọi thứ khác lớn dần hoặc đậm dần, đổi hình thì biến hình: bảng "Không bật, không nháy" trong file trên.
+Chỉ cú chạm được bật tức thì. Mọi thứ khác lớn dần hoặc đậm dần, đổi hình thì biến hình: bảng "Không bật, không nháy" trong `timing-motion.md`.
 
-### 3.5 Duyệt rồi đưa lên trang
+#### 3.5 Duyệt rồi đưa lên trang
+
+1. Dựng và chụp:
+
+   ```sh
+   python scripts/form3d.py check TAM/effect.json              # phẳng, và tấm quay về camera mà vẽ cong sẵn
+   python scripts/page.py build TAM/effect.json TAM/RA.html
+   python scripts/page.py comp TAM/RA.html HIT TAM/hit.png    # 8 nhịp, 7 góc xoay, nền sáng, ảnh ref cùng vùng
+   python scripts/page.py orbit TAM/RA.html TAM/xoay.png --t 2.5,4.4,5.3    # cả effect ở sáu góc: lúc giữ, lúc nổ, lúc tan
+   python scripts/angles.py take    TAM/effect.json [views.json]              # một lần: chọn góc và giây sẽ soi. views.json khi ref có nhiều góc
+   python scripts/angles.py measure TAM/effect.json TAM/RA.html TAM/goc.png  # từng góc: part nào sai, sai ở đâu, sửa ở skill nào; rồi đi một vòng tìm chỗ thủng, hở
+   python scripts/likeness.py plan  TAM/effect.json INPUT_DIR                 # số luồng, biên độ, nhịp sinh có đúng bản phân tích không
+   python scripts/likeness.py sheet TAM/effect.json TAM/RA.html INPUT_DIR TAM/so.png    # ref cạnh bản dựng từng vùng, ba lúc, máy phán đạt hay trượt
+   python scripts/likeness.py frames TAM/effect.json TAM/RA.html INPUT_DIR TAM/khung.png # cả khung hình ở mọi ảnh ref
+   python scripts/feel.py power TAM/effect.json TAM/RA.html INPUT_DIR          # tổng sáng, quầng, độ gắt theo thời gian
+   python scripts/grade.py TAM/effect.json TAM/RA.html INPUT_DIR TAM/cham       # thay cho sheet, frames, power, angles measure: chạy cùng lúc, khoảng một phút
+   python scripts/orbit.py sheet TAM/effect.json TAM/RA.html TAM/goc.jpg --at 2.5,4.4 --views 0,45/8,210/5,0/84 --zoom 1.6   # đúng góc, đúng giây cần xem
+   ```
+
+2. **Có ref thì đo theo [references/measure.md](references/measure.md) trước khi nói giống.** Tờ toàn cảnh nhỏ luôn trông đạt.
+   - Ref là video: chạy nhóm đo theo thời gian (`steady.py`, `feel.py`) **trước** khi chỉnh vân và bọt, vì máy quay và đường đỉnh đổi thì texture kéo từ ref phải làm lại.
+   - Hình chính là dải, vệt, thân dài: `closeup.py zoom`, `strip`, `rich` ở ít nhất ba ảnh ref; chất lỏng, lửa, khói dải thêm `trace.py split`.
+   - Có mảnh rời: `foam.py like`, rồi phóng to quanh chân, quanh tay cầm, chỗ mảng lớn nhất.
+3. **Soi mọi góc theo [references/angles.md](references/angles.md).** Ref có nhiều góc: so từng góc, tìm part sai, sửa ở bước đầu tiên sai, rồi đo lại **tất cả** góc, vì sửa góc này rất dễ hỏng góc kia. Ref một góc hoặc không có ref: xoay đủ vòng và đi hết danh sách nhìn bằng mắt.
+   - **Xem từng lớp đứng một mình** ở tờ `*-lop.jpg` ([cách xem](references/angles.md#từng-lớp-đứng-một-mình)): tấm đứng nào mang hình của sàn, của vật khác là hỏng dù góc ref trùng khít. Ghi `solo.ok`, `solo.off`.
+   - Thứ dính sàn nằm sát sàn ở mọi góc, nhìn thấp thì dẹt. Không dựng tấm đứng để bù.
+4. Nhìn tờ duyệt, nêu ba điểm yếu nhất, sửa, quay lại 1. Tối thiểu hai vòng, rồi làm tiếp tới khi không còn điểm yếu nào thấy rõ. Khói, hơi, bụi thì xem thêm tám khung liền nhau cách 0,25 s: đường bao phải đổi, các luồng phải lệch nhịp.
+5. Chấm từng góc (`same`, `off`, `ok`), rồi `python scripts/page.py publish TAM/effect.json INPUT_DIR`. Lệnh này chặn khi còn góc chưa chấm, bản dựng đã đổi sau lần đo cuối, vùng máy đo trượt mà ghi `ok`, `off` còn nói thiếu mà ghi `ok`, chưa chạy `frames` hoặc `feel.py power`, chưa xem từng lớp một mình (`solo`). Bản chưa giống vẫn đưa lên được khi ghi thật là `ok: false`; đừng sửa điểm, sửa hình.
+
+**Xong khi** component đẹp mà không cần cái khác đỡ, góc nào ref có thì giống ref ở góc đó, góc 90° và từ trên cũng đọc được, đặt cạnh ref nhận ra cùng khối, cùng nét, cùng độ dày chi tiết và màu, mọi dòng `details` chỉ ra được trên bản dựng.
+
+### 4. Ghép và duyệt cả effect
+
+Chỉnh chỗ giao nhau: cái sau bắt đầu khi cái trước chưa tắt hẳn, mỗi lúc chỉ một cái sáng nhất. Rồi:
 
 ```sh
-python scripts/form3d.py check TAM/effect.json
-python scripts/page.py build TAM/effect.json TAM/RA.html
-python scripts/page.py comp TAM/RA.html HIT TAM/hit.png    # 8 nhịp, 7 góc xoay, nền sáng, ảnh ref cùng vùng
-python scripts/likeness.py sheet TAM/effect.json TAM/RA.html INPUT_DIR TAM/so.png    # ref cạnh bản dựng từng vùng
-python scripts/page.py publish TAM/effect.json INPUT_DIR
+python scripts/page.py check TAM/RA.html                      # ĐẠT/HỎNG; ý nghĩa từng mục ở cuối references/web.md
+python scripts/page.py film  TAM/RA.html TAM/phim.png
+python scripts/page.py jumps TAM/RA.html --cam game,near      # từng nhịp 1/60 giây: chỗ bật ra, chỗ tắt phụt
 ```
 
-Nhìn tờ duyệt, chạy `likeness.py plan` và `likeness.py sheet`, nêu ba điểm yếu nhất, sửa, chụp lại, tối thiểu hai vòng. Khói, hơi, bụi thì xem thêm tám khung liền nhau cách 0,25 s: đường bao phải đổi, các luồng phải lệch nhịp.
-**Xong khi** component đẹp mà không cần cái khác đỡ, góc 90° và từ trên cũng đọc được, đặt cạnh ref nhận ra cùng khối, cùng nét, cùng độ dày chi tiết và màu, mọi dòng `details` chỉ ra được trên bản dựng. Rồi `publish`.
-
-## 4. Ghép và duyệt cả effect
-
-Chỉnh chỗ giao nhau: cái sau bắt đầu khi cái trước chưa tắt hẳn, mỗi lúc chỉ một cái sáng nhất. Chạy `page.py check`, `film`, `jumps`, rồi soát bằng mắt:
+Mục HỎNG thì sửa rồi `build`, `check` lại. Sau đó soát bằng mắt:
 
 - Che chữ, chỉ nhìn bóng: người lạ gọi đúng tên tình huống và chỉ đúng hướng lực.
 - Từng dòng "Lỗi hay gặp" của file tình huống và mục soát của file phong cách.
 - Nền sáng và nền tối đều đọc được; ở camera game không thấy cạnh quad hay mesh bị cắt.
 - Mặt, ngực nhân vật và đòn sau không bị che quá 0,2 s. Nhân vật là khối thì `blocks.py check` không báo lớp chìm.
-- Xoay 45°, 90°, 135°, 180° và từ trên: không ra tấm mỏng, vòng và quầng không trượt khỏi tâm.
+- **Không góc nào lòi mép vuông hay vết cắt.** Soát lưới góc cách nhau 30–60°, vài độ cao, vài mốc giây, và nhìn cả nền, sàn, nhân vật chứ không chỉ hạt.
+- Mọi góc trong `angles` đo lại lần cuối trên cả effect (`angles.py measure`), so với ref từng góc nếu ref có. Rồi xoay 45°, 90°, 135°, 180° và từ trên, ở lúc giữ, lúc nổ và lúc tan (`page.py orbit`): không ra tấm mỏng, vòng và quầng không trượt khỏi tâm, khói bụi không cùng ngả đuôi về một phía, dải rộng không xoắn khi quành.
+- Đẹp chứ không chỉ đúng: đi hết sáu câu chiều sâu, nhịp, to nhỏ, dòng chảy, lúc tan, màu trong [references/components.md](references/components.md). Thân xoáy, beam, vòm phải có các tầng lọn trượt qua nhau.
 - Từng nhịp 1/60 giây: không gì bật ra hay biến mất trừ cú chạm.
+- Tắt nút **Hậu kỳ** rồi soát lại từ đầu: hình trong cảnh phải tự đứng được. `check` và `jumps` đo khi hậu kỳ đã tắt, `likeness.py` đo khi đang bật vì ref cũng có.
 - Tắt từng lớp: không thấy khác thì bỏ.
 
-**Xong khi** `check` in toàn ĐẠT, mục nhìn bằng mắt nằm trong `review`, giả định trong `notes`, chỗ khác ref trong `changes`, và `publish` lần cuối không còn lớp nháp nào.
+**Xong khi** `check` in toàn ĐẠT, **đẹp ở mọi góc**: góc nào trong `angles` cũng `ok`, phần đi một vòng của `angles.py measure` không còn lỗi `solo.ok` đã ghi sau khi xem tờ từng lớp (thiếu một trong ba là `publish` từ chối), hai tờ `*-vong*.jpg` đã xem từng cột, mục nhìn bằng mắt nằm trong `review`, giả định trong `notes`, chỗ khác ref trong `changes`, và `publish` lần cuối không còn lớp nháp nào.
 
-## 5. Báo lại
+### 5. Báo lại
 
-Nói người dùng tải lại trang và xem bước nào, đã đổi gì so với ref, texture nào nhấc từ ref hoặc mượn trong kho (trích từ game thương mại thì chỉ dùng nội bộ). Muốn trang có lời giải thích từng part thì bước kế là `vfx-pipeline-visualization`. Chuyển sang engine chỉ khi được yêu cầu: [references/engine-export.md](references/engine-export.md).
+Nói người dùng tải lại trang và xem bước nào, đã đổi gì so với ref, từng góc giống tới đâu và góc nào không có ref để so, texture nào nhấc từ ref hoặc mượn trong kho (trích từ game thương mại thì chỉ dùng nội bộ). Muốn trang có lời giải thích từng part thì bước kế là `vfx-pipeline-visualization`. Chuyển sang engine chỉ khi được yêu cầu: [references/engine-export.md](references/engine-export.md).
+
+## Bẫy hay gặp
+
+- **Nói "giống ref" bằng cảm giác hoặc bằng một con số chưa thử.** Đã có bản dựng khác hẳn ref được báo giống 83–100%: số đo vô nghĩa, điểm do người dựng tự ghi, và ba lệnh đo theo thời gian chưa ai chạy. Đặt số cạnh hai mốc: cục mờ vô nghĩa, và khung ref kế bên.
+- Dựng cả chục lớp một lượt rồi mới so. Dựng một component, đo vùng của nó, đạt rồi mới dựng cái kế.
+- **Tin con số 0 lỗi.** Máy đo cả component, nên một lớp mang nhầm hình của vật khác vẫn lọt. Người dùng thấy ngay khi xoay. Tờ từng lớp và hàng góc sát sàn 5–8° phải do mắt chấm.
+- `check` ĐẠT không có nghĩa là giống hay đẹp. Nó không đo dáng bóng, cạnh quad, cảm giác nặng nhẹ.
+- Chỉ so ở góc của ref chính. Bọt, bụi, quầng sai độ sâu chỉ lộ ở góc khác, và lúc tan sai nhiều hơn lúc nổ.
+- Chiếu hình của một góc ref lên mặt 3D rồi coi là xong. Đẹp ở góc ref mà xoay ra thì thủng, dãn, lộ tấm là **chưa đạt**: dựng đủ 360° theo [references/angles.md](references/angles.md#ref-chỉ-có-một-góc-dựng-đủ-360-ngay-từ-đầu).
+- Đổi kiểu quay hoặc dời lớp cho vừa một góc. Một lớp có một chỗ đứng, một kiểu quay cho mọi góc: dò độ sâu trước, thử kiểu quay sau, và chỉ nhận khi trung bình mọi góc tăng mà không góc nào tụt ([references/angles.md](references/angles.md#sửa-trong-không-gian-3d-không-sửa-theo-góc)).
+- `build` không ghi vào `.output`; trang chung chỉ đổi qua `publish`.
+- Thêm lớp lúc dựng (`PT07b`) mà không ghi ngược về bước Part, 3D, Texture, Animation thì lần sửa sau sẽ mất.
+- Lớp của part vừa tách còn mang ID cũ thì `pipeline.py trace` báo đứt và lỗi của part cũ bị che.
+- Màu đo trên ảnh là màu sau tonemap. Ghi dạng hex vào `ramp` thì `page.py` tự đổi; số trong `hdr` và trong `ramp` dạng `{pos, hot, cool}` là HDR tuyến tính, đừng chép thẳng số đo vào.
+- Texture `real-*` và `puff-*` vẽ riêng cho skill. Phần còn lại trích từ game thương mại: để học và làm placeholder, vẽ lại trước khi phát hành.
+
+## Kho và script
+
+Trước khi tự vẽ, tự viết mã hay viết script mới, tra [references/toolbox.md](references/toolbox.md): mẫu chạy được cho từng tình huống, 23 motion, 55 recipe, texture, mesh, và script theo nhóm việc (trang, đặt hình, vẽ texture, lấy hình từ ref, đo). Lệnh nào cũng có `--help`, trừ bộ cọ `brush.py`.

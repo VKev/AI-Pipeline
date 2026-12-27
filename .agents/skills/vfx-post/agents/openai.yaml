@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX Post"
+  short_description: "Phân tích hiệu ứng màn hình và hậu kỳ của VFX"
+  default_prompt: "Dùng $vfx-post để đo và chọn hiệu ứng màn hình (tách màu, chớp, âm bản, rung, nhiễu rìa) của effect này, rồi ghi vào bước Màn hình của trang vfx-pipeline-visualization."

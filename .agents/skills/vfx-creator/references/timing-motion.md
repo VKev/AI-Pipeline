@@ -1,5 +1,9 @@
 # Timing và chuyển động
 
+**Loại:** Kiến thức. Số trong ba bảng đầu là Kinh nghiệm từ thư viện của một game đấu trường anime, số của vụ nổ là Kinh nghiệm từ một bản dựng mẫu.
+
+Đọc khi đặt `delay`, `life`, curve, và khi motion hoặc feel bị chê là chưa giống, bật, nháy.
+
 Chọn motion nào: [motions.md](motions.md). Nhịp riêng của từng tình huống: mục "Nhịp" trong [situations/](situations/). File này giữ số chung: tuổi thọ, curve, tốc độ, nhịp nổ, cách chữa giật hình.
 
 **Phạm vi của số đo.** Các bảng ở ba mục đầu đo từ 409 effect của một game đấu trường anime: nhanh, gọn. Phong cách khác thì giữ dáng curve và thứ tự lớp chết, còn tuổi thọ chỉnh theo bảng này (kinh nghiệm chung, không đo):
@@ -12,6 +16,8 @@ Chọn motion nào: [motions.md](motions.md). Nhịp riêng của từng tình h
 | Pixel | tròn về 1–2 ô ở 8–15 fps | 3–6 ô | 4–8 ô | bớt pixel |
 
 Curve chuẩn hóa: `assets/motion/curves.json` (11 điểm trung vị, dải 25–75%), hình: `assets/motion/curves.png`. Trục ngang là tuổi hạt chia life.
+
+Mục: [Tuổi thọ theo hình](#tuổi-thọ-theo-hình) · [Curve](#curve) · [Tốc độ](#tốc-độ) · [Nhịp một vụ nổ](#nhịp-một-vụ-nổ) · [Không bật, không nháy](#không-bật-không-nháy) · [Từng khung đúng mà vẫn không giống](#từng-khung-đúng-mà-vẫn-không-giống) · [Khớp với gameplay](#khớp-với-gameplay)
 
 ## Tuổi thọ theo hình
 
@@ -48,6 +54,8 @@ Giá trị p25 / p50 / p75, giây.
 | `spin-ease` | nhanh ở đầu, êm về cuối | xoay |
 | `burst-speed` | còn 63% ở u = .2, 22% ở u = .5, 8% khi chết | tốc độ hạt |
 
+Curve chưa có trong bảng, hoặc cần dốc hơn, vọt, nảy: `python ../vfx-motion/scripts/curve.py ease list` rồi `ease out --k 4 --from .3 --to 1` ra mốc dán thẳng vào `effect.json`. Cỡ đi từ rất nhỏ tới rất lớn thì nội suy theo tỉ lệ, không theo hiệu.
+
 Dữ liệu lấy mẫu 30 Hz, nên lớp sống dưới 0.15 s chỉ có 3–5 điểm; với chúng, tin con số life hơn là dáng curve.
 
 ## Tốc độ
@@ -63,7 +71,7 @@ Hạt bắn ra nhanh rồi **hãm mạnh**: đoạn đường ngắn, phần l�
 
 Mảnh vỡ khác hẳn: tốc độ giảm đến giữa đời rồi tăng lại vì rơi, nên dùng trọng lực thay cho hãm.
 
-Vệt chém: vận tốc cảm nhận đến từ cuộn UV. Cung 288° với dp.z đi 1.34 vòng u trong 0.2 s quét khoảng 1900°/s, trong khi mesh đứng yên. Khi có xoay thật: cung quay tổng 168°, khoảng 250°/s; vòng phẳng 123° ở 360°/s; vòng đứng 99° ở 172°/s.
+Vệt chém: vận tốc cảm nhận đến từ cuộn UV. Cung 288° với dp.z đi 1.34 vòng u trong 0.2 s quét khoảng 1900°/s, trong khi mesh đứng yên. Khi có xoay thật: cung quay tổng 168°, khoảng 250°/s; vòng phẳng 123° ở 360°/s; vòng đứng 99° ở 172°/s. Kiếm dừng thì `dpz` chưa dừng: chậm dần theo hàm mũ và còn trôi tới lúc tan, xem [slash](situations/slash.md).
 
 Flipbook: 12–25 fps với 5–8 ô (trung vị 17 fps) cho khói, vệt; sheet nổ và tia 19–40 fps (trung vị 27). Ô cuối vẽ gần trống để kết thúc gọn.
 
@@ -71,7 +79,7 @@ Pan nhiễu: 0.2–1 vòng/s. Lớp sống dưới 0.3 s gần như không kịp
 
 ## Nhịp một vụ nổ
 
-Khối phồng đều một nhịp, tới cỡ rồi đứng yên thì đọc ra bong bóng. Vụ nổ là năm pha, mỗi pha một kiểu chuyển động. Các số dưới đây lấy từ bản dựng mẫu stylized, bán kính 1,45 m, 30 fps. Realistic giữ nguyên ba pha đầu, kéo pha "Thành khói" và "Tan" dài gấp 1,5–2, bỏ gai:
+Khối phồng đều một nhịp, tới cỡ rồi đứng yên thì đọc ra bong bóng. Vụ nổ là năm pha, mỗi pha một kiểu chuyển động. Thứ tự năm pha và việc của từng pha là kiến thức. Các số dưới đây là **kinh nghiệm**, lấy từ bản dựng mẫu stylized, bán kính 1,45 m, 30 fps. Realistic giữ nguyên ba pha đầu, kéo pha "Thành khói" và "Tan" dài gấp 1,5–2, bỏ gai:
 
 | Pha | Khung | Khối làm gì | Phần khác |
 |---|---|---|---|
@@ -87,7 +95,7 @@ Khối phồng đều một nhịp, tới cỡ rồi đứng yên thì đọc ra
 - **Đường đi chạy theo giây, không theo đời hạt**, để cụm sống lâu và cụm chết sớm vẫn bung cùng tốc độ.
 - **Lực chạm nằm ở hai khung đầu**: lóe, gai vượt đà, ánh sáng hắt lên sân, camera giật. Muốn nổ mạnh hơn thì tăng ở đây, đừng làm khối bung chậm lại hay to ra.
 - **Giật camera** 0,5 s, biên độ 0,085 m ở khoảng cách 7–8 m, lệch hẳn ngay khung chạm rồi tắt theo hàm mũ, 8 Hz, kèm ép góc nhìn 3,5%. Trên 12 Hz thì ở 60 fps nhìn ra nhấp nháy.
-- **Khói lạnh khác khói nổ.** Nặng, không bốc: rò ra khỏi mặt băng 0,3–0,8 m/s, hãm trong nửa giây, võng xuống rồi bò theo sàn dưới 0,3 m/s. Mép trên phẳng, ngọn cuộn ngược về phía sau.
+- **Khói lạnh khác khói nổ.** Nặng, không bốc: rò ra khỏi mặt băng 0,3–0,8 m/s, hãm trong nửa giây, võng xuống rồi bò theo sàn dưới 0,3 m/s (KN: beam băng). Mép trên phẳng, ngọn cuộn ngược về phía sau.
 - **Khói sinh theo cơn.** Hai ba cơn to nhỏ khác nhau, giữa các cơn chỉ rỉ. Đời, tốc độ, cỡ của các luồng chênh nhau từ 1,7 lần. Cả đám cùng đời, cùng tốc độ, cùng một dáng thì phẳng như giấy dán dù màu đúng.
 - **Khói đổi đường bao**: `frame.run` với 8–16 khung mỗi dáng, hoặc `morph`. `flow` chỉ khuấy mép.
 - **Khói tan chậm**: từ lúc còn 90% tới lúc còn 10% lượng khói mất 1–1,5 s. Dưới nửa giây là rách vội, mắt đọc thành khói bị tắt.
@@ -109,7 +117,25 @@ Khối phồng đều một nhịp, tới cỡ rồi đứng yên thì đọc ra
 | Flipbook, đốm sáng giật | đổi ô dưới 15 fps không trộn, `flicker` nhanh | `frame.blend`; `flicker` 4–7 rad/s, biên độ dưới 0,2 |
 | Đá, vụn chớp sáng tối | mesh toon xoay quá 400°/lượt bay | 160–380° |
 
+**Thứ kéo dài thì sống suốt.** Lóe nòng lúc giữ bắn, lõi trúng đòn, vết cháy: vài lớp sống từ đầu tới cuối và biến đổi (cỡ, vân, độ nóng). Sinh lại từng cái liên tục thì mắt đọc ra một đốm cháy chớp tắt tại chỗ.
+
 Ảnh ref không ghi thời gian thì mốc của từng ảnh là lựa chọn: đặt sao cho khối bung đủ trong 3 khung, đừng chia đều.
+
+## Từng khung đúng mà vẫn không giống
+
+Người xem nói "motion, feel chưa giống" trong khi ảnh nào đặt cạnh ref cũng khớp. Ảnh đứng không cho thấy năm thứ sau, phải đo theo thời gian. Có ref là video thì chạy đủ, bằng `scripts/feel.py`:
+
+| Hỏi | Lệnh | Lệch thì |
+|---|---|---|
+| Máy quay ref có lao vào, có rung không | `../vfx-bbox/scripts/steady.py` | thêm `view`. Mất nó là mất cú đấm, và mọi vật bị đọc nhầm thành "tự nở ra" |
+| Mỗi khung bao nhiêu ánh sáng, bao nhiêu chỗ phủ | `feel.py power` | đường năng lượng phải cùng dáng: đỉnh cùng khung, tụt cùng tốc độ. Tổng sáng dưới 0,8 lần ref là hiệu ứng yếu, thường thiếu quầng |
+| Quầng rộng bao nhiêu, nguội nhanh cỡ nào | `feel.py glow` | lượt đèn riêng, xem [shaders.md](shaders.md) mục quầng |
+| Dải có nằm đúng chỗ ở **mọi** khung không | `feel.py slip` | lệch quá 1,5 cm thì `--write` nắn đường, rồi kéo thẳng ref lại vì texture cũ lấy theo đường sai |
+| Giữa hai khung ref thì hình **đi** hay hai ảnh **trộn** | `feel.py between` | dưới 0,35 là trộn mờ: cho trôi theo vector rồi mới cắt mép |
+| Mảnh văng có sinh sau khi lưỡi tới không | `feel.py cause` | dời giờ sinh. Mảnh có sẵn chờ lưỡi tới thì mất cảm giác bị hất |
+
+- Trang quy trình phát chậm bốn lần, nên người xem nhìn đoạn **giữa** hai khung ref nhiều gấp ba nhìn chính khung ref. Soát đoạn giữa kỹ như soát khung ref.
+- Nhịp sáng nhất của cú quét đổi rất nhiều điểm ảnh trong 1/60 giây, `jumps` sẽ báo. Chấp nhận khi ref cũng đạt đỉnh sáng ở đúng khung đó.
 
 ## Khớp với gameplay
 

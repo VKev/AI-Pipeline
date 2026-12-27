@@ -1,5 +1,7 @@
 # Phong cách stylized, anime, vẽ tay
 
+**Loại:** Kiến thức. Số trong bảng là Kinh nghiệm từ thư viện của một game đấu trường anime.
+
 Chỉ đọc file này khi bước 1 ra stylized. Số ở đây đo từ 409 effect (2767 lớp) của một game đấu trường anime; dùng làm điểm xuất phát, không phải chuẩn cho mọi game stylized.
 
 Mẫu: `assets/templates/*-stylized.json`; vụ nổ vẽ tay 23 lớp: `assets/web/example.json`. Toàn bộ 55 recipe trong `assets/recipes/` là stylized.
@@ -26,7 +28,7 @@ Có ảnh ref thì đồ nét từ ref, đừng đoán: mục "Đồ nét từ �
 1. **Khung đầu đã đủ sáng, đủ hình.** 78% sprite và 86% cung chém hiện nguyên ngay khung 0. Lớp cần nở (vòng, dome) sinh ra ở 30–50% kích thước rồi bung nhanh, chậm dần.
 2. **Vào nhanh, ra bằng cách khác.** Lớp rời màn hình bằng tan theo nhiễu, flipbook vỡ mảnh, co lại, hoặc nguội màu; alpha giảm đi kèm chứ không đứng một mình.
 3. **So le tuổi thọ.** Lóe 0.1–0.2 s, thân 0.2–0.5 s, tàn dư 0.6–1.5 s. Sinh gần như cùng lúc (lệch 0–0.12 s), chết lần lượt.
-4. **Texture xám, 2–3 tông, mép cứng.** Màu nằm ở HDR của hạt, nên một texture dùng được cho mọi nhân vật. Đó là lối anime mảng phẳng. Ref vẽ tay kiểu tranh (nhiều sắc trong một nét, mép sắc mép mất) thì vẫn xám nhưng nhiều bậc hơn, mỗi bậc là một sắc trên dải màu, xem [../stylized-painting.md](../stylized-painting.md).
+4. **Texture xám, 2–3 tông. Mép cứng khi không có ref; có ref thì theo số đo.** Bước Texture ghi `soft` cho từng part: mép 1–2 px thì cắt cứng, từ 3,5 px thì phải mềm, dù cả game là stylized. Trong một video hai loại thường nằm cạnh nhau, và áp mép cứng cho tất cả làm khung hình gắt gấp rưỡi ref. Màu nằm ở HDR của hạt, nên một texture dùng được cho mọi nhân vật. Đó là lối anime mảng phẳng. Ref vẽ tay kiểu tranh (nhiều sắc trong một nét, mép sắc mép mất) thì vẫn xám nhưng nhiều bậc hơn, mỗi bậc là một sắc trên dải màu, xem [../stylized-painting.md](../stylized-painting.md).
 5. **Alpha blend là mặc định** (79% lớp). Add-alpha dành cho glow. Lớp tối cũng là một lớp: 35% effect có lớp gần đen để tôn lõi sáng.
 6. **Một họ màu, ba bậc sáng (HDR):** nền tối dưới 1, thân 1–30, lõi từ 55 trở lên (trung vị 165). Đây là tỉ lệ giữa các lớp, chỉnh lại theo tonemap của game.
 

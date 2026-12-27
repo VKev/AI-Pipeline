@@ -1,5 +1,7 @@
 # Texture
 
+**Loại:** Cách làm (kho texture). Mục "Tổ hợp hay gặp trong bộ stylized" là Kinh nghiệm.
+
 218 PNG trong `assets/textures/<vai>/`, mỗi vai có `sheet-<vai>.png` để nhìn nhanh. Tra bằng `assets/textures/index.csv`:
 
 | Cột | Nghĩa |
@@ -13,6 +15,8 @@
 | `tile_u`, `tile_v` | ghép liền được theo trục đó; `-` khi viền đen hoặc là flipbook |
 
 Hai loại xám. **Một kênh**: đen là trong suốt, shader lấy `.r` làm cả độ phủ lẫn vị trí trên dải màu. **Có alpha** (nhóm `puff`, các file RGBA trong nhóm `real`, và mọi hình vẽ riêng): độ xám là vị trí trên dải màu, alpha là độ phủ. Trang tự nhận ra loại nào, cả hai đều dùng được `params.ramp`.
+
+Mục: [Nhóm nào cho phong cách nào](#nhóm-nào-cho-phong-cách-nào) · [Nhóm `real`](#nhóm-real) · [Nhóm `puff`](#nhóm-puff) · [Bốn ô, bốn việc](#bốn-ô-bốn-việc) · [Tổ hợp hay gặp trong bộ stylized](#tổ-hợp-hay-gặp-trong-bộ-stylized) · [Chọn nhiễu](#chọn-nhiễu) · [Hướng trên cung](#hướng-trên-cung) · [Vẽ texture mới](#vẽ-texture-mới)
 
 ## Nhóm nào cho phong cách nào
 
@@ -56,6 +60,10 @@ Nhóm `puff` (7 lưới ô, vẽ tay cho một vụ nổ: hai dáng lửa, khói
 | mask | mờ hai đầu hoặc hai mép | `mask` |
 | warp | làm méo UV | `noise` mềm |
 
+Hình và vân phải là **hai ảnh khác nhau**. Một ảnh vừa giữ dáng vừa có vân thì cuộn nó là mất dáng, để yên là đứng hình. Cách chồng: [techniques.md](techniques.md#mask-chồng-texture-này-cắt-theo-hình-của-texture-kia). Họ `splash` có `drift` cũng dùng ảnh dữ liệu: A khoảng cách tới mép, R độ đặc, G B hướng trôi. Họ `water` có thêm ô `foam` và `clip` (mask cắt khoét lỗ); ô `main` là ảnh dữ liệu bốn kênh (chỗ trắng, tông, mép nước dày, mép ngoài) chứ không phải tranh, mở ra thấy có màu là đúng.
+
+Có ref thì khuôn của ô `main` lấy bằng cách kéo thẳng ref, bọt và mảnh văng lấy từng mảng của ref thành flipbook khoảng cách tới mép: cả hai ở [from-ref.md](from-ref.md).
+
 Ô không dùng thì để trắng.
 
 ## Tổ hợp hay gặp trong bộ stylized
@@ -83,6 +91,8 @@ Ba mẹo đáng nhớ:
 - **Gradient (`mask-21`) làm erode**: cung tan từ mép này sang mép kia, đọc như bị cuốn đi.
 
 ## Chọn nhiễu
+
+Vẽ ô mới theo chất, soát ô có sẵn, chữa hình tan xấu: [noise.md](noise.md), `scripts/noise.py`. Phần lớn ô `noise-*` dưới đây có độ xám dồn cục: dùng làm `erode` thì chạy `noise.py even` trước, không thì đứng lâu rồi mất ào.
 
 | Muốn | Dùng |
 |---|---|

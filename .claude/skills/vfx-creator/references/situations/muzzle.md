@@ -1,5 +1,7 @@
 # muzzle: lửa đầu nòng, tia phụt
 
+**Loại:** Kiến thức về tình huống này. Giây và số lớp trong bảng là Kinh nghiệm từ mẫu và thư viện: điểm xuất phát, chỉnh theo ref.
+
 Lực **đi thẳng theo nòng** và tắt trước phát sau. Motion chính: `stab` (dài đủ ngay khung 0, thắt bề ngang) với pivot ở miệng nòng.
 Mẫu: `muzzle-realistic`, `muzzle-stylized`.
 
@@ -32,4 +34,5 @@ Realistic: hai khung là hết, add, khói mỏng. Stylized: gai hai tông vỡ 
 
 ## Lỗi hay gặp
 - Phình tròn từ tâm: mất hướng bắn. Pivot phải ở chân ảnh, tại miệng nòng.
+- Bắn giữ mà lóe nòng sinh lại từng cái: đốm cháy nhấp nháy. Vài lớp sống suốt lúc giữ, biến đổi cỡ và vân, xem [timing-motion.md](../timing-motion.md#không-bật-không-nháy). Súng bắn từng phát thì mỗi phát một lóe là đúng.
 - Lóe che tâm ngắm ở góc nhìn sau lưng: đẩy phần sáng ra trước nòng, thu cỡ theo khoảng cách camera.

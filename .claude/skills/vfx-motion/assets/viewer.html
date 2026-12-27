@@ -161,10 +161,10 @@ function black(g,p,T,opt){
  if(S.ghost&&Math.abs(p-Math.round(p))<.01&&Number.isInteger(i)){g.strokeStyle=C.rev;g.lineWidth=k;for(const t of sim)if(t.boxes[i]&&t.frames[Math.round(p)]?.[5]!==0&&shown(t)){const b=t.boxes[i];g.setLineDash([3,3]);g.strokeRect(ox+b[0]*s,oy+b[1]*s,b[2]*s,b[3]*s);g.setLineDash([])}}
  return [hit,lab]
 }
-const box=(()=>{let a=1e9,b=1e9,c=0,d=0;for(const t of sim)for(const q of [...t.boxes,...t.frames])if(q){a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]+q[2]);d=Math.max(d,q[1]+q[3])}return c>a?[a-15,b-15,c-a+30,d-b+30]:[0,0,W0,H0]})()
+const box=(()=>{let a=1e9,b=1e9,c=0,d=0;for(const t of sim)for(const q of [...t.boxes,...t.frames])if(q){a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]+q[2]);d=Math.max(d,q[1]+q[3])}a=Math.max(a,-.08*W0);b=Math.max(b,-.08*H0);c=Math.min(c,1.08*W0);d=Math.min(d,1.08*H0);return c>a?[a-15,b-15,c-a+30,d-b+30]:[0,0,W0,H0]})() // mảnh văng khỏi ảnh không kéo khung nhìn ra xa
 const place=(q,w,h)=>{const s=Math.min(w/q[2],h/q[3]);return [s,w/2-(q[0]+q[2]/2)*s,h/2-(q[1]+q[3]/2)*s]}
 function center(v){view=v;const e=$('top');[z,px,py]=place(v==='fit'?[0,0,W0,H0]:v==='comp'?(()=>{const c=ROOM[comp],q=see(rig(0,0,c.at),c.at),R=Math.max(.3,...c.items.flatMap(a=>a.path.map(k=>Math.hypot(k[1]-c.at[0],k[2]-c.at[1],k[3]-c.at[2])+(a.n||a.shape==='ball'?k[4]:0))))*1.1*X.camera.focal_px/q[2];return [q[0]-R*1.4,q[1]-R,R*2.8,R*2]})():box,e.clientWidth,e.clientHeight);$('fit').classList.toggle('on',v==='fit');$('region').classList.toggle('on',v==='region');draw()}
-const name=p=>{const t=times[p];if(Number.isInteger(t))return 'Ảnh '+(t+1);const i=Math.floor(t);return i<0?'Trước ảnh 1, chèn '+(p+1)+'/'+D.plan.preroll:'Giữa ảnh '+(i+1)+' và '+(i+2)+', chèn '+(p-seqOf[i])+'/'+D.plan.inserts[i]}
+const name=p=>{const t=times[p];if(Number.isInteger(t))return 'Ảnh '+(t+1);if(t>K-1)return 'Sau ảnh '+K+', nhịp '+(p-seqOf[K-1])+'/'+(N-1-seqOf[K-1]);const i=Math.floor(t);return i<0?'Trước ảnh 1, chèn '+(p+1)+'/'+D.plan.preroll:'Giữa ảnh '+(i+1)+' và '+(i+2)+', chèn '+(p-seqOf[i])+'/'+D.plan.inserts[i]}
 /* ---- 3D: camera của ảnh, xoay quanh một tâm. yaw = pitch = 0 là đúng góc ảnh gốc, nên chồng khít khung trên. ---- */
 const X=D.space,V3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm:a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)},spin:(v,k,a)=>{const c=Math.cos(a),s=Math.sin(a),x=V3.cross(k,v),d=V3.dot(k,v)*(1-c);return [0,1,2].map(i=>v[i]*c+x[i]*s+k[i]*d)}}
 const HUE=['#65dbff','#ff9a6a','#c69bff','#8df0a8','#ffd76a','#ff7fb5','#7fb0ff','#d8e27a'],ROOM=X?Object.fromEntries(X.components.map((c,i)=>[c.id,{...c,hue:HUE[i%HUE.length],items:X.items.filter(t=>t.comp===c.id)}])):{}
@@ -182,10 +182,10 @@ function key(a,t){ // nội suy trên các mốc của một hạt
  const p=k[i],q=k[Math.min(i+1,n-1)],u=q===p?0:Math.min(1,Math.max(0,(t-p[0])/((q[0]-p[0])||1)));return p.slice(1).map((v,j)=>v+(q[j+1]-v)*u)
 }
 const when=p=>{const i=Math.min(N-1,Math.floor(p));return i>=N-1?times[N-1]:times[i]+(times[i+1]-times[i])*(p-i)}
-const so=s=>esc(s).replace(/(\d)\.(\d)/g,'$1,$2'),VHUE={push:'#fff3b0',pull:'#65dbff',react:'#8df0a8',hit:'#ff7fb5',blast:'#ffb057',spread:'#7fe0e0',weight:'#b9c4d0',lift:'#c69bff'},secOf=p=>(p+1)/(X?.fps||12)
+const so=s=>esc(s).replace(/(\d)\.(\d)/g,'$1,$2'),VHUE={push:'#fff3b0',pull:'#65dbff',react:'#8df0a8',hit:'#ff7fb5',blast:'#ffb057',spread:'#7fe0e0',weight:'#b9c4d0',lift:'#c69bff',swirl:'#a8f0c0'},secOf=p=>(p+1)/(X?.fps||12)
 function level(v,s){ // độ mạnh của lực ở giây s, 0 tới 1. Có đỉnh thì vọt ở đỉnh rồi hạ về mức giữ
  const [a,b]=v.time,off=v.kind==='pull'?.05:.25;if(s<a-.02||s>b+off)return 0
- const out=s>b?1-(s-b)/off:1,u=(s-a)/Math.max(.01,b-a);if(v.kind==='pull')return out*(.35+.65*u*u);if(v.kind==='weight'||v.kind==='lift')return out*Math.min(1,.3+u*4)*.8
+ const out=s>b?1-(s-b)/off:1,u=(s-a)/Math.max(.01,b-a);if(v.kind==='swirl')return out*(.25+.6*Math.min(1,(s-a)/Math.min(1,.35*(b-a)))+.15*Math.max(0,...v.peaks.map(p=>1-Math.min(1,Math.abs(s-p)/.5))));if(v.kind==='pull')return out*(.35+.65*u*u);if(v.kind==='weight'||v.kind==='lift')return out*Math.min(1,.3+u*4)*.8
  const k=Math.max(0,...v.peaks.map(p=>s<p-.045?0:Math.exp(-Math.max(0,s-p)/.28)));return out*(!v.peaks.length?1:v.kind==='blast'?k:.45+.55*k)}
 function forces(g,T,cam,s,opt={}){ // s=null: vẽ mọi vector ở mức mạnh nhất
  const [z0,ox,oy]=T,at=P=>{const q=see(cam,P);return q&&[ox+q[0]*z0,oy+q[1]*z0]},main=X.vectors[0],U=(main.span||4)*.42,near=(d,k,w)=>{const e1=V3.norm(V3.cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),e2=V3.cross(d,e1);return V3.norm(V3.add(V3.mul(d,Math.cos(k)),V3.add(V3.mul(e1,Math.sin(k)*Math.cos(w)),V3.mul(e2,Math.sin(k)*Math.sin(w)))))},ball=(i,n)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),w=i*2.39996;return [r*Math.cos(w),y,r*Math.sin(w)]},put=[]
@@ -198,13 +198,17 @@ function forces(g,T,cam,s,opt={}){ // s=null: vẽ mọi vector ở mức mạnh
   else if(v.kind==='blast'){for(let i=0;i<7;i++){const a=i/7*6.283+.4,d=v.anchor==='FOOT'||o[1]<.15?[Math.cos(a),.14,Math.sin(a)]:ball(i,7),q=shaft(V3.add(o,V3.mul(d,L*.35)),V3.add(o,V3.mul(d,L)),c,w*.75,al);if(i===0)tip=q}}
   else if(v.kind==='spread'){for(let i=0;i<8;i++){const d=near(v.n||[0,1,0],1.5,i/8*6.283+.2),q=shaft(V3.add(o,V3.mul(d,L*.3)),V3.add(o,V3.mul(d,L)),c,w*.75,al);if(i===0)tip=q}}
   else if(v.kind==='react'||v.kind==='hit'){tip=shaft(o,V3.add(o,V3.mul(v.dir,L)),c,w,al);const n=v.kind==='hit'?6:5;for(let i=0;i<n;i++)shaft(o,V3.add(o,V3.mul(near(v.dir,v.kind==='hit'?1.05:.72,i/n*6.283+.3),L*.72)),c,w*.5,al*.8)}
+  else if(v.kind==='swirl'){ // vòng xoáy quanh trục: ba tầng, mỗi tầng ba cung có đầu mũi tên, quay theo chiều gió
+   const e3=v.about||[0,1,0],e1=V3.norm(V3.cross(e3,Math.abs(e3[1])>.9?[0,0,1]:[0,1,0])),e2=V3.cross(e3,e1),R0=(v.field&&(v.field.radius||v.field.felt))||U*.5,J=v.loops||[[0,R0*.5],[R0*.8,R0]],w0=s==null?0:s*2.4*(v.way||1)
+   J.forEach(([y,r],j)=>{for(let i=0;i<3;i++){const P=[];for(let q=0;q<=14;q++){const a=w0+(v.way||1)*(i*2.0944+j*.7+q/14*1.55);P.push(V3.add(o,V3.add(V3.mul(e3,y),V3.add(V3.mul(e1,r*Math.cos(a)),V3.mul(e2,r*Math.sin(a))))))}
+    const Z=P.slice(0,13).map(at);if(Z.some(x=>!x))continue;for(const [col,ww,o2] of [['#05080c',w*.6+3,.75],[c,w*.6,1]]){g.globalAlpha=al*o2;g.strokeStyle=col;g.lineWidth=ww;g.lineCap='round';g.beginPath();Z.forEach((x,q)=>q?g.lineTo(x[0],x[1]):g.moveTo(x[0],x[1]));g.stroke()}g.globalAlpha=1;g.lineCap='butt';const q=shaft(P[11],P[14],c,w*.6,al);if(j===J.length-1&&!tip)tip=q}})}
   else{const y=v.dir[1],b=V3.add(o,[y<0?.55:-.35,y<0?U*.62:.55,0]);tip=shaft(b,V3.add(b,V3.mul(v.dir,Math.min(L*1.1,y<0?U*.58:9))),c,w,al)}
   if(tip)put.push([v,tip,c,al])}
  g.font='600 11px system-ui,sans-serif';const used=[];for(const [v,q,c,al] of put.reverse()){const text=v.id+' '+v.word,W=g.measureText(text).width+10;let x=Math.max(8,Math.min(g.canvas.clientWidth-W+2,q[0]+8)),y=Math.max(opt.all?14:46,Math.min(g.canvas.clientHeight-8,q[1]-6));for(let i=0;i<14&&used.some(u=>Math.abs(u[1]-y)<17&&x<u[0]+u[2]+4&&u[0]<x+W+4);i++)y+=(i%2?-1:1)*(i+1)*9;used.push([x,y,W]);g.globalAlpha=Math.min(1,al+.15);g.fillStyle='#080c11d9';g.fillRect(x-5,y-12,W,17);g.fillStyle=c;g.fillText(text,x,y);g.globalAlpha=1}
 }
 function vecs(){ // bảng vector: lực, hướng, component nhận lực, motion suy ra, đo lại
  const on=!!X?.vectors?.length;$('vecBox').hidden=!on;$('force').hidden=!on;if(!on)return
- const dirs=v=>v.dir?v.dir.map(x=>(+x).toFixed(2).replace('.',',')).join(' · ')+(v.screen!=null?'<br><span class="muted">trên ảnh '+v.screen+'°</span>':''):v.kind==='pull'?'mọi phía vào tâm':v.kind==='spread'?'loang theo mặt '+esc(v.on||''):'từ tâm ra mọi phía'
+ const dirs=v=>v.dir?v.dir.map(x=>(+x).toFixed(2).replace('.',',')).join(' · ')+(v.screen!=null?'<br><span class="muted">trên ảnh '+v.screen+'°</span>':''):v.kind==='swirl'?'quanh trục đứng, '+(v.way<0?'thuận':'ngược')+' kim đồng hồ nhìn từ trên':v.kind==='pull'?'mọi phía vào tâm':v.kind==='spread'?'loang theo mặt '+esc(v.on||''):'từ tâm ra mọi phía'
  $('vecs').innerHTML='<tr><th>Vector</th><th>Hướng x · y · z</th><th>Lúc</th><th>Mạnh</th><th>Component nhận lực</th><th>Motion suy ra</th><th>Đo trên motion đã dựng</th></tr>'+X.vectors.map(v=>'<tr><td style="white-space:normal;min-width:220px"><b style="color:'+VHUE[v.kind]+'">'+esc(v.id)+'</b> '+(v.main?'<b>'+esc(v.name)+'</b>':esc(v.name))+'<br><span class="muted">'+(v.of?'Từ '+esc(v.of)+(v.on?', dội từ vật '+esc(v.on):'')+'. ':'')+(v.field&&(v.field.radius||v.field.felt)?'Trường lực '+esc(v.field.shape)+' '+so((v.field.radius||v.field.felt)+' m')+'. ':'')+esc(v.why)+'</span></td><td>'+dirs(v)+'</td><td>'+v.time.map(sec).join(' → ')+(v.peaks.length?'<br><span class="muted">đỉnh '+v.peaks.map(sec).join(', ')+'</span>':'')+'</td><td><span style="display:inline-block;height:8px;border-radius:4px;background:'+VHUE[v.kind]+';width:'+v.strength*6+'px"></span> '+String(v.strength).replace('.',',')+'</td><td>'+Object.keys(v.use).map(c=>'<b style="color:'+ROOM[c].hue+'">'+esc(c)+'</b>').join(' ')+'</td><td style="white-space:normal">'+(v.curve.length?esc(v.word+', '+v.curve.join('; ')):'gắn cố định, giật theo lực')+'</td><td style="white-space:normal">'+[...v.bad.map(b=>'<span style="color:var(--rev)">'+so(b)+'</span>'),...v.say.map(b=>'<span style="color:var(--fix)">'+so(b)+'</span>')].join('<br>')+'</td></tr>').join('')
  $('hard').innerHTML=(X.solids||[]).length?'<tr><th>Vật cứng</th><th>Hình, chất</th><th>Đáp lại bằng</th><th>Lực chạm vào</th><th>Soát</th></tr>'+X.solids.map(q=>'<tr><td style="white-space:normal;min-width:180px"><b>'+esc(q.id)+'</b> '+esc(q.name)+'<br><span class="muted">'+esc(q.why)+'</span></td><td>'+esc(SHAPE[q.shape]+', '+q.matter)+'<br><span class="muted">'+esc(q.hold)+'</span></td><td>'+esc(q.gives.join(', '))+'</td><td>'+X.contacts.filter(m=>m.solid===q.id).map(m=>esc(m.force+(m.answers.length?' → '+m.answers.join(', '):''))).join('<br>')+'</td><td style="white-space:normal">'+[...q.bad.map(b=>'<span style="color:var(--rev)">'+so(b)+'</span>'),...q.say.map(b=>'<span style="color:var(--fix)">'+so(b)+'</span>')].join('<br>')+'</td></tr>').join(''):'<tr><td class="muted">Chưa khai vật cứng: chưa biết lực đập vào đâu và cái gì đẩy ngược lại.</td></tr>'
  const A=[['Góc ảnh',0,0],['Xoay 45°',45,0],['Từ trên',0,70]];if(!$('vecViews').children.length)$('vecViews').innerHTML=A.map(a=>'<div><p style="margin:0 0 4px" class="muted">'+a[0]+'</p><canvas data-y="'+a[1]+'" data-p="'+a[2]+'" style="display:block;width:100%;height:250px;border-radius:6px"></canvas></div>').join('')
@@ -255,7 +259,7 @@ function around(){ // bảng soát: mỗi component một hàng, năm góc
   const R=Math.max(.35,...c.items.flatMap(a=>{const q=key(a,t);return q?[Math.hypot(...V3.sub(q,c.at))+(a.n||a.shape==='ball'?q[3]:0)]:[]})),cam=rig(e.dataset.y*RAD,e.dataset.p*RAD,c.at),p=see(cam,c.at),s=h*.46*p[2]/(R*cam.F);room(g,t,[s,w/2-p[0]*s,h/2-p[1]*s],cam,c.items,{k:.6,at:c.at,R,only:c.id})
   e.onclick=()=>{comp=c.id;$('comp').value=comp;mode='3d';yaw=e.dataset.y*RAD;pitch=e.dataset.p*RAD;play(false);let i=0;while(i<N-1&&times[i+1]<=t)i++;views();center('comp');go(i);scrollTo({top:0,behavior:'smooth'})}}
 }
-const FKIND={gather:'Hút vào',fire:'Bắn và giật ngược',impact:'Va chạm',stop:'Tắt',fall:'Rơi, nảy'},sec=v=>String((+v).toFixed(2)).replace('.',',')+' s'
+const FKIND={spin:'Xoáy đều',gather:'Hút vào',fire:'Bắn và giật ngược',impact:'Va chạm',stop:'Tắt',fall:'Rơi, nảy'},sec=v=>String((+v).toFixed(2)).replace('.',',')+' s'
 function smalls(){ // nét nhỏ: mỗi họ một nhịp
  const L=X?.small;$('smallBox').hidden=!L;if(!L)return
  const H={redraw:'vẽ lại dáng khác',crawl:'trườn dọc thân',flow:'chảy dọc đường cong',cool:'nguội dần',stab:'đâm ra rồi co',breathe:'phập phồng',drift:'trôi',open:'nở rộng',fly:'bay và hãm',fall:'rơi',rise:'bốc lên',ride:'đi theo khối mang nó',turn:'xoay theo vòng',still:'đứng yên',curl:'cuộn, rách dần',seep:'trườn và chìm',wind:'cuộn vào tâm',creep:'lan dần'},E={thin:'mảnh dần',tip:'tắt từ ngọn',gap:'đứt khúc',cool:'nguội',open:'nở loãng',shrink:'co ngắn',fade:'mờ',break:'vỡ'}
@@ -275,10 +279,10 @@ function plots(){ // lực: bảng kết luận và curve của từng component
  }
 }
 function draw(){
- const p=S.smooth&&playing?pos:Math.round(pos),r=Math.min(N-1,Math.floor(p+1e-6)),i=Math.max(0,Math.floor(times[r])),pre=times[r]<0
- let [g,w,h]=prep($('top').firstElementChild),o=source(g,i,[z,px,py],{dim:pre});hits[0]=o[0];if(S.force&&X?.vectors?.length)forces(g,[z,px,py],rig(0,0,pivot()),secOf(p));if(S.labels||fam)tags(g,o[1],w,h)
+ const p=S.smooth&&playing?pos:Math.round(pos),r=Math.min(N-1,Math.floor(p+1e-6)),i=Math.max(0,Math.floor(times[r])),pre=times[r]<0,post=times[r]>K-1
+ let [g,w,h]=prep($('top').firstElementChild),o=source(g,i,[z,px,py],{dim:pre||post});hits[0]=o[0];if(S.force&&X?.vectors?.length)forces(g,[z,px,py],rig(0,0,pivot()),secOf(p));if(S.labels||fam)tags(g,o[1],w,h)
  ;[g,w,h]=prep($('low').firstElementChild);if(mode==='3d'){const c=pivot(),R=comp?Math.max(1,(ROOM[comp].radius||1)*2):Math.max(3,...X.components.map(q=>Math.hypot(...V3.sub(q.at,c))*1.2));o=room(g,when(p),[z,px,py],rig(yaw,pitch,c),live(),{at:c,R});if(S.ghost&&!yaw&&!pitch&&Number.isInteger(times[r]))for(const t of sim){const b=t.boxes[times[r]];if(!b||!shown(t))continue;g.strokeStyle=C.rev;g.globalAlpha=.6;g.strokeRect(px+b[0]*z,py+b[1]*z,b[2]*z,b[3]*z);g.globalAlpha=1}}else o=black(g,p,[z,px,py],{});if(S.force&&mode==='3d'&&X.vectors?.length)forces(g,[z,px,py],rig(yaw,pitch,pivot()),secOf(p));hits[1]=o[0];if(S.labels||fam||mode==='3d')tags(g,S.labels||fam?o[1]:o[1].filter(q=>ROOM[q[0]]),w,h)
- $('topTag').textContent=pre?'Ảnh 1 (làm mờ): chưa có ảnh gốc cho thời điểm này':'Ảnh gốc '+(i+1)+(i<K-1?', mũi tên tới ảnh '+(i+2):', mũi tên đến từ ảnh '+i)
+ $('topTag').textContent=post?'Ảnh '+K+' (làm mờ): đã qua ảnh gốc cuối, phần này là đề xuất':pre?'Ảnh 1 (làm mờ): chưa có ảnh gốc cho thời điểm này':'Ảnh gốc '+(i+1)+(K<2?', chỉ có một ảnh nên không đo được hướng đi':i<K-1?', mũi tên tới ảnh '+(i+2):', mũi tên đến từ ảnh '+i)
  $('lowTag').textContent=mode==='3d'?'Motion 3D · '+name(r)+' · '+viewName()+' · '+o[2]+' hạt':'Mô phỏng 2D · '+name(r)+' · '+o[0].length+' hộp'
  if(lastPanel!==r){lastPanel=r;list();const btn=$('rail').children[r];if(btn){for(const x of $('rail').children)x.classList.toggle('on',x===btn);if(btn.offsetLeft-$('rail').offsetLeft-$('rail').scrollLeft<0||btn.offsetLeft-$('rail').offsetLeft-$('rail').scrollLeft+btn.offsetWidth>$('rail').clientWidth)$('rail').scrollLeft=btn.offsetLeft-$('rail').offsetLeft-$('rail').clientWidth/2}}
  $('clock').textContent='Frame '+(r+1)+' / '+N+' · '+((r+1)/Number($('speed').value)).toFixed(2).replace('.',',')+' s';$('scrub').value=pos
@@ -286,7 +290,7 @@ function draw(){
 }
 function board(){
  if(!$('board').children.length)$('board').innerHTML=times.map((t,p)=>{const k=Number.isInteger(t),i=Math.floor(t)
-  return (k?'<button class="cell" data-p="'+p+'" data-src="'+t+'"><canvas></canvas><span>Ảnh gốc '+(t+1)+' · '+esc(files[t])+'</span></button>':'<div class="hole">Không có ảnh gốc<br>'+(i<0?'trước ảnh 1':'giữa ảnh '+(i+1)+' và '+(i+2))+'</div>')+'<button class="cell" data-p="'+p+'" data-low="1"><canvas></canvas><span class="'+(k?'':'muted')+'">'+(k?'Expected tại ảnh '+(t+1):'Frame chèn thêm')+' · '+(p+1)+'</span></button>'}).join('')
+  return (k?'<button class="cell" data-p="'+p+'" data-src="'+t+'"><canvas></canvas><span>Ảnh gốc '+(t+1)+' · '+esc(files[t])+'</span></button>':'<div class="hole">Không có ảnh gốc<br>'+(i<0?'trước ảnh 1':t>K-1?'sau ảnh '+K:'giữa ảnh '+(i+1)+' và '+(i+2))+'</div>')+'<button class="cell" data-p="'+p+'" data-low="1"><canvas></canvas><span class="'+(k?'':'muted')+'">'+(k?'Expected tại ảnh '+(t+1):'Frame chèn thêm')+' · '+(p+1)+'</span></button>'}).join('')
  document.querySelectorAll('.cell').forEach(e=>{const [g,w,h]=prep(e.firstElementChild),T=place(box,w,h);if(e.dataset.src)source(g,+e.dataset.src,T,{k:.55});else black(g,+e.dataset.p,T,{k:.55})})
 }
 function followSelection(){
@@ -300,10 +304,10 @@ function followSelection(){
 }
 function list(){
  const p=S.smooth&&playing?Math.floor(pos+1e-6):Math.round(pos),t=chosen
- const i=Math.max(0,Math.min(K-2,Math.floor(times[p]))),s=D.stats[i],j=Math.max(0,Math.floor(times[p]))
+ const i=Math.max(0,Math.min(K-2,Math.floor(times[p]))),s=D.stats[i]||{inserts:0,burst:0,back:0,came:0,gone:0,fixed:0},j=Math.max(0,Math.floor(times[p]))
  const q=tracks.filter(pass),key=Number.isInteger(times[p])
  $('count').textContent=q.length+' ID'
- $('summary').innerHTML='<strong>Ảnh '+(i+1)+' → '+(i+2)+' &nbsp; · &nbsp; +'+s.inserts+' nhịp</strong><p>'+s.burst+' hạt và mảnh văng &nbsp; · &nbsp; <span style="color:var(--rev)">'+s.back+' lùi về tâm</span></p><p>'+s.came+' mới thấy &nbsp; · &nbsp; '+s.gone+' biến mất &nbsp; · &nbsp; '+s.fixed+' hộp chỉnh / ẩn</p>'
+ $('summary').innerHTML=K<2?'<strong>Chỉ có một ảnh gốc</strong><p>'+name(p)+'. Mọi khung khác là đề xuất, không đo được từ ảnh.</p>':'<strong>Ảnh '+(i+1)+' → '+(i+2)+' &nbsp; · &nbsp; +'+s.inserts+' nhịp</strong><p>'+s.burst+' hạt và mảnh văng &nbsp; · &nbsp; <span style="color:var(--rev)">'+s.back+' lùi về tâm</span></p><p>'+s.came+' mới thấy &nbsp; · &nbsp; '+s.gone+' biến mất &nbsp; · &nbsp; '+s.fixed+' hộp chỉnh / ẩn</p>'
  const old=$('items').scrollTop
  $('items').innerHTML=q.map(a=>{const b=a.frames[p],back=arrows[j].some(([id,kind])=>id===a.id&&kind==='rev'),info=a.role==='ignore'?'Nền':back?'Lùi':!b&&key&&a.boxes[j]?'Ẩn':!b?'–':b[5]===4?'Sửa':b[5]===2?'Dự đoán':b[5]===3?'Nối':''
  return '<button class="item '+(fam?.has(a.id)?'on':'')+'" data-id="'+a.id+'"><b style="color:'+(b?C[KIND[b[5]]]:'#95a5b9')+'">'+a.id+'</b><span title="'+esc(a.name)+'">'+esc(a.name)+'</span><small class="'+(back?'hot':'')+'">'+info+(uncertainAt(a,j)?' ?':'')+'</small></button>'}).join('')||'<p class="bar muted">Không có đối tượng phù hợp.</p>'
@@ -314,7 +318,7 @@ function list(){
  const vector=(a,b)=>a&&b?'Δ ('+fmt(cx(b)-cx(a))+', '+fmt(cy(b)-cy(a))+')':a?'Mất / tắt':b?'Xuất hiện':'—'
  const a=t.boxes[i],b=t.boxes[i+1],e=t.frames[seqOf[i]],g=t.frames[seqOf[i+1]]
  const note=[...new Set([t.boxes[i]?.[4],t.boxes[i+1]?.[4]].filter(Boolean))].join(" · ")||''
- $('detail').innerHTML='<div style="display:flex;justify-content:space-between"><b>'+t.id+' · '+esc(t.name)+'</b><button id="close" style="min-height:21px;padding:0 7px">×</button></div><p class="coords">Tâm hộp, ảnh '+(i+1)+' → '+(i+2)+' (px)<br><span style="color:var(--obs)">Gốc '+vector(a,b)+'</span><br><span style="color:var(--fix)">Đề xuất '+vector(e,g)+'</span></p><p>'+(t.role==='ignore'?'Nền, không mô phỏng.':f?KNAME[f[5]]+' · '+coord(f)+' · '+f[2]+' × '+f[3]+' px':'Không có hộp ở nhịp này.')+'</p>'+(t.prev||t.next?'<p style="color:var(--link)">Nối giả định '+(t.prev||t.id)+' → '+(t.next||t.id)+'</p>':'')+(note?'<p class="muted">'+esc(note)+'</p>':'')+(t.note?'<p>'+esc(t.note)+'</p>':'')
+ $('detail').innerHTML='<div style="display:flex;justify-content:space-between"><b>'+t.id+' · '+esc(t.name)+'</b><button id="close" style="min-height:21px;padding:0 7px">×</button></div><p class="coords">'+(K<2?'Tâm hộp trên ảnh 1: '+coord(a):'Tâm hộp, ảnh '+(i+1)+' → '+(i+2)+' (px)<br><span style="color:var(--obs)">Gốc '+vector(a,b)+'</span><br><span style="color:var(--fix)">Đề xuất '+vector(e,g)+'</span>')+'</p><p>'+(t.role==='ignore'?'Nền, không mô phỏng.':f?KNAME[f[5]]+' · '+coord(f)+' · '+f[2]+' × '+f[3]+' px':'Không có hộp ở nhịp này.')+'</p>'+(t.prev||t.next?'<p style="color:var(--link)">Nối giả định '+(t.prev||t.id)+' → '+(t.next||t.id)+'</p>':'')+(note?'<p class="muted">'+esc(note)+'</p>':'')+(t.note?'<p>'+esc(t.note)+'</p>':'')
  $('close').onclick=()=>pick(t)
 }
 const refresh=()=>{lastPanel=-1;draw()}
@@ -326,9 +330,9 @@ function tick(n){if(!playing&&!turning)return;const d=Math.max(0,Math.min(.2,(n-
  if(playing){ if(pos>=N-1){hold+=d;if(hold>1/Number($('speed').value)){hold=0;pos=0}}else pos=Math.min(N-1,pos+d*$('speed').value)}
  draw();raf=requestAnimationFrame(tick)}
 $('check').textContent='Kiểm tra các nhịp liền kề · '+(D.issues.length?D.issues.length+' bước cần xem lại. '+D.issues.slice(0,8).map(x=>x.id+' @ '+x.step).join(', '):'Không phát hiện bước vượt '+(D.plan.step||32)+' px hoặc spark lùi quá 2,5 px trong mô phỏng.')
-$('rail').innerHTML=times.map((t,p)=>'<button data-step="'+p+'" title="'+name(p)+'" class="'+(Number.isInteger(t)?'':'add')+'">'+(Number.isInteger(t)?'F'+(t+1):t<0?'−'+(seqOf[0]-p):(Math.floor(t)+1)+'.'+(p-seqOf[Math.floor(t)]))+'</button>').join('')
+$('rail').innerHTML=times.map((t,p)=>'<button data-step="'+p+'" title="'+name(p)+'" class="'+(Number.isInteger(t)?'':'add')+'">'+(Number.isInteger(t)?'F'+(t+1):t<0?'−'+(seqOf[0]-p):t>K-1?'+'+(p-seqOf[K-1]):(Math.floor(t)+1)+'.'+(p-seqOf[Math.floor(t)]))+'</button>').join('')
 $('rail').onclick=e=>{const a=e.target.closest('[data-step]');if(a){play(false);go(+a.dataset.step)}}
-$('title').textContent=D.title;document.title=D.title+' · VFX Motion';$('total').textContent=K+' ảnh gốc · '+D.plan.preroll+' nhịp đầu · '+(N-K-D.plan.preroll)+' nhịp chèn · '+N+' khung đen'
+$('title').textContent=D.title;document.title=D.title+' · VFX Motion';$('total').textContent=K+' ảnh gốc · '+D.plan.preroll+' nhịp đầu · '+(N-K-D.plan.preroll-(D.plan.tail||0))+' nhịp chèn · '+(D.plan.tail?D.plan.tail+' nhịp sau ảnh cuối · ':'')+N+' khung đen'
 $('notes').textContent=D.notes;$('notes').hidden=!D.notes;$('scrub').max=N-1
 $('type').innerHTML='<option value="">Mọi loại</option>'+[...new Set(tracks.map(t=>t.type))].map(t=>'<option>'+esc(t)+'</option>').join('')
 $('stats').innerHTML=D.stats.map((s,i)=>'<tr><td>'+(i+1)+' → '+(i+2)+'</td><td>'+s.pairs+'</td><td>'+(s.median??'–')+(s.median==null?'':' px')+'</td><td>'+s.out+' / <span style="'+(s.back>s.out?'color:var(--rev)':'')+'">'+s.back+'</span></td><td>'+s.gone+'</td><td>'+s.came+'</td><td>'+s.links+'</td><td>'+s.fixed+'</td><td>'+s.inserts+'</td></tr>').join('')

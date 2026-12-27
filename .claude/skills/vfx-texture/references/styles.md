@@ -1,5 +1,9 @@
 # Kiểu nét
 
+**Loại:** Kiến thức.
+
+Đọc khi chọn `style` và viết `stroke`.
+
 Chọn theo **từng part**, không theo cả effect. Một effect stylized vẫn có khói mềm, một effect realistic vẫn có tia nét sắc. Mọi texture cùng một kiểu là dấu hiệu chưa nhìn kỹ.
 
 ## Đọc nét từ ref
@@ -21,6 +25,8 @@ Phóng 6 lần, bỏ màu (tờ soi của `look`), rồi trả lời bốn câu:
 | hình học có chủ ý, độ dày nét đều | `ornament` hoa văn | `Mandala`, dải chữ phép, dây xích |
 | lặp hai chiều, không có chỗ nổi bật | `tile` nhiễu ghép liền | `Noise_GE_*` |
 | đen sang trắng theo một hướng | `gradient` mask | `Mask_*` |
+
+**Đo trước khi chọn.** `init` đo bề rộng mép từng part: 1–2 px là nét sắc, từ 3,5 px là nét mềm. Mép mềm thì không chọn `cel`, `flat`, `line`, dù cả game là stylized. Muốn giữ nét sắc trong texture thì ghi `soft.by` là `blur`, `layer` hoặc `motion` để bước dựng biết phải làm mềm.
 
 Phân vân giữa `brush` và `cel`: `cel` tách bậc như cắt giấy, hai mép cùng sắc; `brush` có một mép tan. Phân vân giữa `soft` và `shader`: che màu đi mà còn thấy múi, thấy thớ thì `soft`, chỉ thấy một vết loang thì `shader`.
 
@@ -65,5 +71,6 @@ Dấu hiệu đổi kiểu theo phong cách game:
 | như nhựa, thủy tinh | các bậc cùng một sắc | xoay sắc trong `ramp` |
 | như củ hành | mảng sáng nằm chính giữa mảng tối | lệch về mép sắc, chỉ phủ phần bụng |
 | lưỡi dao, lông chim | hai đầu thon đều, mép nào cũng sắc | để một mép mất, đuôi xé, thân phình lệch |
+| sơn, nhựa màu khi vẽ nước | tông đục đều, mép nhẵn, trắng nhiều | tách hình và vân, để shader làm trong mờ, trắng dưới một phần mười |
 | rối mà vẫn phẳng | thiếu mảng lớn và khe tối | 5–9 mảng lớn, 6–9 khe |
 | ống neon | quầng nướng vào texture | nét sạch, quầng để shader |

@@ -1,6 +1,12 @@
 # How finished effects are split into parts
 
+**Kind:** Knowledge for the merge test, the split reasons and the cases. Every share, median, quartile and effect name is Experience from the library of one game.
+
 Measured on 367 effects (one Shader Graph copy per effect), 2,437 live parts, 306 of the effects one-shot. Thirty-seven effects of several kinds were also inspected part by part. Numbers describe this library, use them as a guide and not as a law.
+
+Read this when deciding to merge or to split, and to compare the part count of an effect with finished ones.
+
+Contents: [merge test](#merge-test) · [split reasons](#split-reasons) · [usual layers](#usual-layers) · [parts per kind of effect](#parts-per-kind-of-effect) · [cases that are easy to get wrong](#cases-that-are-easy-to-get-wrong) · [lightning, rays, thorns, sparks](#lightning-rays-thorns-sparks) · [detail inside a big shape](#detail-inside-a-big-shape)
 
 ## Merge test
 
@@ -25,6 +31,7 @@ Masses follow other rules than sparks:
 | smoke, vapour | rooted wisp / free veil / haze on the floor / snow dust inside: four looks, four clocks | wisps of one root, with their `shapes` |
 | ice or stone on a body | silhouette block / pane net with its rim / frost inside panes / things that hang | rim and panes: one drawing, or their lines will not meet |
 | ground | plate with its ridges is **one** drawing / blocks that stand on it / vapour above it | ridges and plate. Ridges drawn as separate lines read as lightning |
+| thrown water, foam | bursts that start at another moment or place / foam that still sits on the band / single drops | pieces of one burst, whatever their size: sizes only decide the cell of the texture. Foam under the feet is its own burst, it stands in front of the body |
 | swirl | arms / loose motes / centre | all arms, their number is the shape |
 
 ## Split reasons
@@ -45,7 +52,7 @@ Two parts of the same one-shot effect (11,326 pairs) differ in texture 88%, mesh
 
 Blend: bright does not mean additive. Additive share is 46% of glow parts, 22% of rings, 10% of smoke and trails, 9% of flashes, 3% of fire, 2% of sparks. Fire, flashes and sparks are normally alpha with an HDR colour, which keeps crisp cartoon edges over dark smoke. Use additive for soft halos and light on surfaces.
 
-Do not use `copy` for a random radial spray. Use it when each instance has a deliberate place, tilt or start.
+Do not use `copy` for a random radial spray. Use it when each instance has a deliberate place, tilt or start. Every part split for `copy` has its source in `reuse`, see [reuse.md](reuse.md).
 
 ## Usual layers
 
@@ -70,6 +77,10 @@ Quartiles of the part count: explosion 11 / 12 / 16 (max 35), ground area 8 / 15
 Explosions: smoke in 83%, glow 79%, flash 75%, ring 66%, spark 50%, trail 33%, fire 16%. Median life: ring 0.30 s, flash 0.33 s, glow 0.57 s, smoke 0.70 s, spark 0.97 s, crack 2.2 s. Close references: PS_Yeoul_Ultimate_hit_01_SG (star flash, spikes, glow, fire cloud, ring, ribbons, smoke, rocks), PS_Yeoul_RAtk_Bullet_Exp_01_SG, PS_Yuan_Auxi_Exp_SG, PS_Kaisachi_Ultimate_02_SG, PS_Tetanuchi_ULand_02_SG.
 
 ## Cases that are easy to get wrong
+
+- Slash bands. Body, bright edge, dark inner edge and loose strands are parts on **one** flat arc. Add one part the picture cannot show: thin strokes that run along the band up to the blade, faster than the body. Without it the band stands still once the sword stops.
+- Water bands, foam and splashes: see [experience/water.md](experience/water.md).
+- Marks of the hit (hooks, claws, flame blades, stars). List their outlines over time in `shapes` or `motion`: shut, open, thin, broken. "Grows, turns, fades" describes a stamp.
 
 - Fire and smoke in a cartoon explosion. Usually two parts, because fire dies first and smoke stays (PS_Kaisachi_Ultimate_02_SG 13/16). PS_Yeoul_RAtk_Bullet_Exp_01_SG 03 draws both in one toon cloud mesh. Choose two when the smoke outlives the fire, and mention the other option.
 - A spark with a smoke tail is two parts: the head belongs to the sparks, the tail is a trail.
@@ -97,7 +108,7 @@ A muzzle or an impact in a painted reference usually holds four to six of these 
 
 ## Detail inside a big shape
 
-A beam, a ring or a flash in a stylized picture is not one gradient. In a measured beam of 540×260 px about sixty separate strokes sat inside the outer box: edge bands, colour masses, dark gaps, bright knots, tongues of electricity, curls, soft networks, flecks. The first split had thirteen beam parts, all of them containers, and the build came out flat.
+A beam, a ring or a flash in a stylized picture is not one gradient. (EXP: painted beam) In a measured beam of 540×260 px about sixty separate strokes sat inside the outer box: edge bands, colour masses, dark gaps, bright knots, tongues of electricity, curls, soft networks, flecks. The first split had thirteen beam parts, all of them containers, and the build came out flat.
 
 Usual inner parts of an energy body, each with its own reason to exist:
 

@@ -16,6 +16,7 @@
   "wall":    {"kind": "mesh", "name": "Vành đứng quanh chân", "mesh": "wall-ring", "orient": "ground", "size": "đường kính × chiều cao", "when": "Bụi hất quanh cú dậm, tường lửa, sóng đất."},
   "helix":   {"kind": "mesh", "name": "Dải xoắn quanh trục", "mesh": "helix, helix-blades", "orient": "fixed theo trục", "size": "dài × đường kính", "when": "Lốc, luồng quấn quanh tia hoặc quanh người."},
   "vortex":  {"kind": "mesh", "name": "Xoáy phễu nhiều cánh", "mesh": "path, một dải cho mỗi cánh", "orient": "quanh trục", "size": "đường kính × độ sâu phễu", "when": "Tụ lực, hút, lốc mà ref vẽ được số cánh: giữ đúng số cánh và chiều xoáy, thêm độ sâu."},
+  "band":    {"kind": "mesh", "name": "Dải có bản, nằm yên trong không gian", "mesh": "path + band", "orient": "theo đường đi, nghiêng lean, khum curl", "size": "đường kính vòng ôm × bề rộng dải", "when": "Gió quấn, bụi cuộn sát sàn, mây chạy theo vành, luồng khí ôm quanh trục: hình vẽ thẳng, chỗ cong do đường đi 3D lo. Không quay về camera."},
   "shell":   {"kind": "mesh", "name": "Vỏ ôm vật, chia ô", "mesh": "vỏ dựng theo đường bao vật", "orient": "fixed", "size": "cao × đường kính", "when": "Băng, đá, giáp bọc thân: lưới ô và viền nằm trên mặt vỏ, đường bao dày mỏng không đều."},
   "arc":     {"kind": "mesh", "name": "Cung", "mesh": "arc-*", "orient": "fixed", "size": "đường kính × bề rộng", "when": "Vệt chém, móng vuốt: UV chạy dọc cung."},
   "cross":   {"kind": "mesh", "name": "Tấm cắt chéo", "mesh": "cross-planes", "orient": "fixed", "size": "dài × rộng", "when": "Lửa, tia, cỏ cần dày ở mọi góc mà không muốn quay theo camera."},
@@ -27,6 +28,15 @@
   "strip":   {"kind": "facing", "name": "Dải dọc đường cong", "mesh": "path", "orient": "mặt dải quay về camera", "size": "dài × rộng", "when": "Tia nối hai điểm, dải lụa, dòng hút: texture chạy dọc đường 3D."},
   "trail":   {"kind": "facing", "name": "Vệt kéo sau vật bay", "mesh": "ribbon", "orient": "mặt dải quay về camera", "size": "dài × rộng", "when": "Đuôi đạn, vệt vũ khí: hình sinh ra từ đường vật vừa đi qua."},
   "painted": {"kind": "none", "name": "Vẽ chung vào part khác", "mesh": "", "orient": "", "size": "", "when": "Chi tiết chỉ trôi theo khối, không tự chuyển động."},
-  "screen":  {"kind": "none", "name": "Ánh sáng hoặc hiệu ứng màn hình", "mesh": "", "orient": "", "size": "", "when": "Hắt sáng lên nhân vật, rung, nháy trắng, méo cả khung hình."}
+  "screen":  {"kind": "none", "name": "Ánh sáng hoặc hiệu ứng màn hình", "mesh": "", "orient": "", "size": "", "when": "Hắt sáng lên nhân vật, rung, nháy trắng, méo cả khung hình. Phần thuộc cả khung hình thì vfx-post chọn loại và thông số ở bước Màn hình."}
+ },
+ "bake": {
+  "round":   ["Tròn đều", "Không có trên dưới trái phải: múi khói, quầng, đốm. Quay về camera an toàn."],
+  "axis":    ["Thẳng theo một trục", "Dài, thẳng, trục đã khóa vào hướng thật trong không gian. An toàn khi dạng có trục."],
+  "bend":    ["Cong sẵn", "Liềm, móc, đuôi vẩy vẽ cong trong ô. Xoay camera là cong sai phía."],
+  "tail":    ["Đuôi lệch một bên", "Khối nặng một đầu, vuốt về một phía. Xoay camera thì đuôi chỉ ngược hướng gió."],
+  "view":    ["Phối cảnh vẽ sẵn", "Vòng vẽ thành elip, mặt trên của đĩa, bóng đổ. Chỉ đúng ở đúng một góc nhìn."],
+  "wrap":    ["Ôm quanh trục", "Hình vòng quanh một thân hoặc một điểm. Từ phía sau phải thấy nửa kia."],
+  "contact": ["Có đáy bám mặt", "Chân nằm trên sàn hoặc mặt vật. Nhìn từ trên phải thấy nó nằm, không thấy nó đứng dựng lên."]
  }
 }

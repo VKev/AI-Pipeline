@@ -28,10 +28,10 @@ WORDS = json.loads((ROOT / "vfx-texture" / "assets" / "styles.json").read_text(e
 NEEDS, STYLES, SHAPES, SHADER, WRAPS, SOURCES = (WORDS[k] for k in ("needs", "styles", "shapes", "shader", "wraps", "sources"))
 FORMS = json.loads((ROOT / "vfx-3d" / "assets" / "forms.json").read_text(encoding="utf-8"))["forms"]
 # chữ trong mô tả part gợi ý hình của ô. Xét từ trên xuống, chỉ để nháp
-SHAPE = [("plume", r"luồng (khói|hơi)|wisp|plume"), ("plate", r"tấm băng|tấm sương"), ("crack", r"nứt|crack"), ("web", r"mạng|gân|web"), ("bolt", r"sét|tia điện|bolt|lightning"), ("glyph", r"rune|ký hiệu|chữ phép|hoa văn|glyph"), ("shard", r"mảnh|thoi|tinh thể|băng nhọn|lá băng|shard"),
+SHAPE = [("splash", r"bọt|nước văng|văng|tóe|foam|splash|spray"), ("plume", r"luồng (khói|hơi)|wisp|plume"), ("plate", r"tấm băng|tấm sương"), ("crack", r"nứt|crack"), ("web", r"mạng|gân|web"), ("bolt", r"sét|tia điện|bolt|lightning"), ("glyph", r"rune|ký hiệu|chữ phép|hoa văn|glyph"), ("shard", r"mảnh|thoi|tinh thể|băng nhọn|lá băng|shard"),
          ("swirl", r"xoáy|cuộn tròn|swirl"), ("star", r"lóe|sao|flash|star"), ("arc", r"\bcung\b|crescent|chém"), ("ring", r"vòng|ring"), ("wave", r"lụa|sóng|silk"), ("streak", r"gai|kim|vạch|vệt|đốm|spark|tia"),
          ("strip", r"dải|sợi|ribbon|thân tia|lõi"), ("disc", r"quầng|glow|loang"), ("blob", r"khói|sương|bụi|lửa|mây|hơi|cụm")]
-KIND = {"bolt": ("line", "bolt"), "bend": ("line", "bolt"), "thread": ("line", "bolt"), "fork": ("line", "bolt"), "thorn": ("brush", "streak"), "ray": ("brush", "petal"), "silk": ("brush", "wave"), "spindle": ("brush", "streak"), "mark": ("ornament", "glyph")}
+KIND = {"bolt": ("line", "bolt"), "bend": ("line", "bolt"), "thread": ("line", "bolt"), "fork": ("line", "bolt"), "thorn": ("brush", "streak"), "ray": ("brush", "petal"), "silk": ("brush", "wave"), "spindle": ("brush", "streak"), "mark": ("ornament", "glyph"), "spray": ("flat", "splash")}
 
 
 def pictures(b):
@@ -89,8 +89,36 @@ def measure(c):
     return dict(edge=float(np.percentile(g, 97)), hard=float((g > 11).mean()), span=float(hi - lo), hue=hue, ramp=ramp)
 
 
+HARD = {"cel", "flat", "line"}                                        # kiểu nét mà mọi mép đều sắc
+MAKER = {"texture": "vẽ mềm trong ô", "blur": "shader nhòe", "halo": "quầng của shader", "layer": "một lớp mềm riêng", "motion": "nhòe theo hướng chạy"}
+
+
+def soft(c):
+    """bề rộng mép 10–90% trên ref, tính bằng điểm ảnh của tệp. None khi không đủ mép để đo"""
+    sys.path.insert(0, str(ROOT / "vfx-creator" / "scripts"))
+    try:
+        from alike import edge
+    except ImportError:
+        return None
+    return edge(c)
+
+
 def text_of(q):
     return " ".join(str(q.get(k) or "") for k in ("name", "texture", "shape", "style")).lower()
+
+
+def reused(p):
+    """bước Part ghi part nào là bản dùng lại của part nào: {part: (nguồn gốc, mã, giống ở đâu)}, chỉ tính mức có chung hình vẽ"""
+    near = {a: (s, k) for a, s, k, level in p.get("links") or [] if level in ("component", "part", "drawing")}
+    same, out = {r["id"]: r.get("same", "") for r in p.get("reuse") or []}, {}
+    for a, (s, k) in near.items():
+        seen = {a}
+        while s in near and s not in seen:
+            seen.add(s)
+            s = near[s][0]
+        if s != a:
+            out[a] = (s, k, same.get(k, ""))
+    return out
 
 
 def draft(b):
@@ -98,7 +126,7 @@ def draft(b):
     pics, tracks = pictures(b), {t["id"]: t for t in bb["tracks"]}
     fam = {i: f for f in bb.get("families") or [] for i in f["ids"]}
     form = {q["id"]: q for q in (b.get("d3") or {}).get("parts", [])} if not b.stale().get("d3", {}).get("hard") else {}
-    out, first = [], {}
+    out, first, twin = [], {}, reused(p)
     for q in p["parts"]:
         k, box = region(q, tracks)
         m = measure(crop(pics[k], box)) if box else None
@@ -124,7 +152,9 @@ def draft(b):
         else:
             need = "draw"
         e = {"id": q["id"], "need": need}
-        if need == "draw" and own and own in first:
+        if need == "draw" and q["id"] in twin:
+            e.update(need="shared", share=twin[q["id"]][0], same=twin[q["id"]][2])
+        elif need == "draw" and own and own in first:
             e.update(need="shared", share=first[own])
         elif need == "draw" and own:
             first[own] = q["id"]
@@ -143,6 +173,11 @@ def draft(b):
             e["ref"] = {"image": k + 1, "box": [int(v) for v in box]}
         if m and e["need"] != "none":
             e["ramp"] = m["ramp"]
+        wide = soft(crop(pics[k], box, 6)) if box and min(box[2:]) >= 30 else None
+        if wide and wide >= 3.5 and e["need"] in ("draw", "stock"):
+            e["soft"] = {"px": round(wide, 1), "by": ""}
+            if e.get("style") in HARD:
+                e["style"] = "soft"
         e.update(shader=[["colour", ""]] if e["need"] != "none" else [], why="", confidence="medium", note="")
         out.append(e)
         print(f"{q['id']:10} {q['name'][:30]:30} {NEEDS[e['need']][0][:26]:26} {e.get('style', ''):9} {e.get('shape', ''):7}" + (f" mép {m['edge']:4.0f}/px, sắc {m['hard']:4.0%}, lệch sắc {m['hue']:3.0f}°" + (" << hai họ màu" if m["hue"] > 45 else "") if m else ""))
@@ -209,13 +244,31 @@ def embed(path):
     return "data:image/webp;base64," + base64.b64encode(f.getvalue()).decode(), None
 
 
+def turned(q, F):
+    """Ảnh nháp của tấm quay về camera có mang sẵn chỗ cong, đuôi, phối cảnh không. Đo bằng vfx-3d/scripts/turn.py."""
+    kind = F.get("form")
+    if kind not in ("sprite", "plume", "upright", "strip", "trail") or q.get("shape") in ("star", "disc"):      # lóe chỉ sống vài khung, không kịp thấy nó quay theo
+        return None
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "vfx-3d" / "scripts"))
+    try:
+        import turn
+    except ImportError:
+        return None
+    src = Image.open(io.BytesIO(base64.b64decode(q["draft"].split(",", 1)[1])))
+    share, why = turn.judge(src, tuple(q.get("grid") or [1, 1]), "stand" if kind in ("plume", "upright", "sprite") else kind)
+    if share > turn.SHARE:
+        return f"dạng 3D là tấm luôn quay về camera mà {share:.0%} số ô vẽ sẵn hướng nhìn ({'; '.join(why)}). Đổi góc là sai. Vẽ khối tròn cho tấm này, phần cong và đuôi vẽ thẳng thành tệp riêng để chạy trên dải"
+    return None
+
+
 def audit(b, plan, base):
     p, bad, doubt = b.need("parts"), [], []
+    twin = reused(p)
     part = {q["id"]: q for q in p["parts"]}
     form = {q["id"]: q for q in (b.get("d3") or {}).get("parts", [])}
     old = {q["id"]: q.get("draft") for q in (b.get("texture") or {}).get("parts", [])}
     N = len(p["files"])
-    keep = {"id", "need", "style", "shape", "outline", "stroke", "tones", "source", "stock", "cell", "grid", "sheet", "wrap", "flow", "pivot", "ref", "ramp", "shader", "share", "same", "layers", "score", "why", "confidence", "note", "draft"}
+    keep = {"id", "need", "style", "shape", "outline", "stroke", "tones", "source", "stock", "cell", "grid", "sheet", "wrap", "flow", "pivot", "ref", "ramp", "shader", "share", "same", "layers", "score", "soft", "why", "confidence", "note", "draft"}
     homes = {f["id"]: f for f in p.get("families", [])}
     hexa = lambda c: isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)
     by = {q["id"]: q for q in plan["parts"]}
@@ -235,12 +288,16 @@ def audit(b, plan, base):
         mass = next((f for f in fams if f["kind"] in RECIPE), None)
         if n == "shared" and (r0.get("hero") or mass):
             o = part.get(q.get("share"), {})
-            if r0.get("hero") and not set(r0.get("family") or []) & set(o.get("family") or []):
+            if r0.get("hero") and twin.get(i, (0,))[0] != q.get("share") and not set(r0.get("family") or []) & set(o.get("family") or []):
                 bad.append(f"{i}: hình chính không dùng chung texture với {q.get('share')} thuộc họ khác. Vẽ riêng (draw)")
             for k, w in (("outline", "dáng của chính nó, không chép của part kia"), ("same", "vì sao hai part cùng một đường bao, chỉ vào chỗ giống trên ref")):
                 if not str(q.get(k, "")).strip():
                     bad.append(f"{i}: dùng chung texture cần {k} ({w}). Cùng chất liệu chưa phải cùng hình")
-        if n == "stock" and mass and mass["kind"] in ("plume", "swirl", "shell", "plate"):
+        if i in twin and n == "draw":
+            bad.append(f"{i}: bước Part ghi {twin[i][1]}, cùng hình với {twin[i][0]}. Dùng shared, share {twin[i][0]}. Soi lại thấy khác hình thì bỏ mục đó ở bước Part")
+        if n == "shared" and i not in twin and (p.get("reuse") or p.get("reuseNote")):
+            doubt.append(f"{i}: dùng chung hình với {q.get('share')} mà bước Part chưa ghi dùng lại. Thêm vào reuse của vfx-parts, hoặc vẽ riêng")
+        if n == "stock" and mass and mass["kind"] in ("plume", "swirl", "shell", "plate", "spray"):
             bad.append(f"{i}: họ {mass['name']} có dáng riêng trong ref, không lấy đám nhiễu trong kho. Vẽ (draw)")
         if n == "draw" and mass and len(q.get("layers") or []) < 3:
             bad.append(f"{i}: {mass['kind']} vẽ theo lớp, cần layers ít nhất ba mục [tên lớp, vẽ thế nào] từ sau ra trước. Gợi ý: {RECIPE[mass['kind']]}")
@@ -295,7 +352,7 @@ def audit(b, plan, base):
                 q["draft"], why = embed(f)
                 if why:
                     bad.append(f"{i}: {why}")
-        if q.get("draft") and pair(q.get("grid") or [1, 1]) and mass and mass["kind"] in ("plume", "crystal", "hang"):
+        if q.get("draft") and pair(q.get("grid") or [1, 1]) and mass and mass["kind"] in ("plume", "crystal", "hang", "spray"):
             top, where = twins(q["draft"], q.get("grid") or [1, 1])
             if top > .74:
                 bad.append(f"{i}: {where} trùng dáng {top:.0%} (kể cả lật). Đặt cạnh nhau là lộ ra một con dấu, vẽ lại một ô")
@@ -303,6 +360,8 @@ def audit(b, plan, base):
                 print(f"{i}: hai ô giống nhau nhất là {where}, trùng {top:.0%}")
         if not q.get("draft"):
             q.pop("draft", None)
+        elif n == "draw" and pair(q.get("grid") or [1, 1]) and (why := turned(q, form.get(i) or {})):
+            bad.append(f"{i}: {why}")
     if bad:
         return bad, [], None
     pics, bb = pictures(b), b.need("bbox")
@@ -312,6 +371,13 @@ def audit(b, plan, base):
         k, box = (r["image"] - 1, r["box"]) if r else region(part[i], tracks)
         m = measure(crop(pics[k], box)) if box and min(box[2:]) > 2 else None
         F = form.get(i, {})
+        wide = soft(crop(pics[k], box, 6)) if box and min(box[2:]) >= 30 else None
+        if n in ("draw", "stock", "shared") and wide and wide >= 3.5:
+            S, st = q.get("soft") or {}, q.get("style") or by.get(q.get("share"), {}).get("style")
+            if S.get("by") not in MAKER or not isinstance(S.get("px"), (int, float)):
+                bad.append(f"{i}: mép trên ref rộng {wide:.1f} px, không phải nét cắt cứng. Ghi soft {{px: {wide:.1f}, by: một trong {', '.join(MAKER)}}}: thứ gì làm ra độ mềm đó")
+            elif st in HARD and S["by"] == "texture":
+                bad.append(f"{i}: mép trên ref rộng {wide:.1f} px mà style là {st}. Đổi sang soft hoặc brush, hoặc giao độ mềm cho blur, layer, motion")
         if n == "shader" and m and m["edge"] > 26 and m["hard"] > .12 and min(box[2:]) > 24:
             doubt.append(f"{i}: để shader lo nhưng vùng ref có mép sắc ({m['edge']:.0f} mức mỗi px, {m['hard']:.0%} diện tích). Soi lại: đó là nét vẽ hay là thứ khác nằm đè lên")
         if n == "draw" and m and m["edge"] < 7 and min(box[2:]) > 24:
@@ -343,6 +409,7 @@ def audit(b, plan, base):
 
 
 RECIPE = {
+    "spray": "mảng đặc ở lõi → màng trong giữa các gân → khe, lỗ dài theo chiều bay → cổ thắt sắp đứt và sợi mảnh bằng một điểm ảnh gốc → vụn ở đầu",
     "plume": "thân mờ dày ở gốc → màng thứ hai lệch hướng → mép sắc một bên → lỗ thủng và ngọn xé → bụi, bông tuyết hai cỡ",
     "swirl": "cánh lớn dày mỏng → khe tối giữa cánh → sợi theo sau → chỗ chập vào tâm",
     "shell": "lòng ô trong, sương ăn vào từ một phía → viền ô phồng ở chỗ giao → đường sáng hai bên viền → khe tối mảnh nằm giữa viền → bụi tuyết",
@@ -363,11 +430,11 @@ def twins(src, grid):
         m = c > .3 * max(1, c.max())
         ys, xs = np.nonzero(m)
         if len(ys) > 30:
-            cells.append((k + 1, np.asarray(Image.fromarray(m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]).resize((72, 72))) > 0))
+            cells.append((k + 1, np.asarray(Image.fromarray(m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]).resize((72, 72))) > 0, (np.ptp(xs) + 1) / (np.ptp(ys) + 1)))
     best, where = 0., ""
-    for n, (i, p) in enumerate(cells):
-        for j, q in cells[n + 1:]:
-            v = max((p & z).sum() / max(1, (p | z).sum()) for z in (q, q[:, ::-1], q[::-1], q[::-1, ::-1]))
+    for n, (i, p, e) in enumerate(cells):
+        for j, q, o in cells[n + 1:]:
+            v = max((p & z).sum() / max(1, (p | z).sum()) for z in (q, q[:, ::-1], q[::-1], q[::-1, ::-1])) * min(e / o, o / e) ** .5   # tròn và dẹt không phải một con dấu
             if v > best:
                 best, where = v, f"ô {i} và ô {j}"
     return float(best), where
