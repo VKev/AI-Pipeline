@@ -9,7 +9,7 @@
   python closeup.py lift  effect.json OUT.json --layer PA1 --near 0:0,.31:0,.6:.11,.84:0,1:0     kéo đường về phía camera ref (mét) dọc tia nhìn: góc ref không đổi, xoay thì dòng tách khỏi tấm
 
 CHAM.json: {"ring": {"at": [0,1.4,0], "axis": [0,1,0], "r": 1.8, "arc": [275,640]}, "rise": [0.03,0], "frames": {"4": [[x,y],…], "7": […]}}
-  frames là số ảnh ref: các điểm trên đỉnh dải (nét sáng ở mép ngoài), đọc ở ảnh gốc. Chỗ khuất thì bỏ trống. Vòng tròn đầu lấy từ vfx-motion/scripts/arc.py fit
+  frames là số ảnh ref: các điểm trên đỉnh dải (nét sáng ở mép ngoài), đọc ở ảnh gốc. Chỗ khuất thì bỏ trống. Vòng tròn đầu lấy từ vfx-3d/scripts/arc.py fit
 --at là số thứ tự ảnh ref, đếm từ 1. Lớp để trải phải là mesh "path". flow chạy được khi mới có đường đi, chưa cần dựng xong.
 """
 import argparse, base64, io, json, math, sys
@@ -27,7 +27,7 @@ N = lambda v: np.asarray(v, float) / np.linalg.norm(v, axis=-1, keepdims=True)
 
 
 class Ref:
-    def __init__(s, spec, folder):
+    def __init__(s, spec, folder, home=None):
         from book import Book
         s.im = [Image.open(io.BytesIO(base64.b64decode(q["src"].split(",", 1)[1]))).convert("RGB") for q in Book(folder).need("bbox")["images"]]
         s.t = [r["t"] for r in spec["refs"]]
@@ -35,6 +35,7 @@ class Ref:
         A = np.stack([np.asarray(i, np.uint8) for i in s.im[:: max(1, len(s.im) // 12)]])
         s.base = np.median(A, 0).astype(np.float32)          # nền: điểm giữa của mọi khung. máy quay đứng yên thì vật đang chạy tự mất
         s.view, s.behind = spec.get("view"), {}
+        s.plates = [(q["time"], np.asarray(Image.open(Path(home) / q["plate"]).convert("RGB").resize(s.size), np.float32)) for q in spec.get("shots") or [] if q.get("plate") and home]      # video cắt cảnh: nền sạch từng đoạn
         if s.view:                                            # máy quay đi: gỡ máy quay từng khung rồi mới lấy điểm giữa, nếu không nền nhòe và mép đá thành sợi giả
             s.go = steady.track(s.im)
             Q = [steady.undo(s.im[i], s.go[i]) for i in range(0, len(s.im), max(1, len(s.im) // 12))]
@@ -46,6 +47,8 @@ class Ref:
 
     def back(s, f):
         """nền sau lưng effect ở khung f, đúng chỗ máy quay đang đứng"""
+        if s.plates:
+            return min(s.plates, key=lambda z: max(z[0][0] - s.t[f - 1], s.t[f - 1] - z[0][1], 0))[1]
         if not s.view:
             return s.base
         if f not in s.behind:
@@ -357,4 +360,10 @@ def main():
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     main()

@@ -40,7 +40,7 @@ Prototype, game casual, hoặc nhân vật chưa làm xong. Effect vẫn phải 
 | chi tiết giáp để điện, lửa bám | rải đều quanh thân theo dải chiều cao; không đặt ở "khuỷu tay", "vai" không tồn tại |
 | hình đẹp để mắt nhìn | giữ khối một màu trầm, tách tông với effect; đừng dán ảnh nhân vật cắt từ ref lên |
 
-`page.py start` khai sẵn khối từ các vật cứng ở bước Motion, kèm cú bị xô (`move`). Còn `lean`, `squash` thì tự thêm theo nhịp của lực. Khai tay trong `effect.json`:
+`page.py start` khai sẵn khối từ các vật cứng ở bước 3D, kèm cú bị xô (`move`). Còn `lean`, `squash` thì tự thêm theo nhịp của lực. Khai tay trong `effect.json`:
 
 ```json
 "stage": {"actors": [

@@ -45,7 +45,7 @@ Thêm `anim`, `motion`, `part`, `stack` khi có điều đáng nói: kỹ thuậ
 ```
 
 - `hero`: số thứ tự ảnh ref cho dải đầu trang. Bỏ trống thì lấy ảnh nhiều thành phần nhất.
-- `stand`: điểm gắn của bước Motion đứng ở đâu trong bản dựng (mét), khi bản dựng đặt nó xa hoặc gần hơn. Đường bay và vector dời theo. `init` in vị trí hai bên để đối chiếu. Không sửa bước Motion vì chuyện này.
+- `stand`: điểm gắn của bước 3D đứng ở đâu trong bản dựng (mét), khi bản dựng đặt nó xa hoặc gần hơn. Đường bay và vector dời theo. `init` in vị trí hai bên để đối chiếu. Không sửa bước 3D vì chuyện này.
 - `adopt`: `{"ID lớp": "PART"}`, giao một lớp cho part khác khi tên không khớp. Part `PT07` tự nhận `PT07`, `PT07b`, `PT07c`, và phần vẽ chung đọc từ bảng `details` của bản dựng, nên hiếm khi cần.
 - `textures`: nguồn của từng texture, một câu.
 - `steps`: điều riêng của effect này ở bước đó. Cách làm chung đã có trong `assets/steps.json`.

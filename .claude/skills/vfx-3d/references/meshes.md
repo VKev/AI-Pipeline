@@ -2,7 +2,7 @@
 
 **Loại:** Cách làm (kho mesh, chiều UV, công cụ).
 
-Đọc khi dạng là mesh: chọn mesh có sẵn, chiều UV, dựng mesh mới, cung chém, `band`.
+Đọc khi dạng là mesh: chọn mesh có sẵn, dựng mesh mới, cung chém, `band`. Cách ghi UV: [uv.md](uv.md). Kỹ thuật nào hợp part nào: [geometry.md](geometry.md).
 
 35 file OBJ trong `../vfx-creator/assets/meshes/`, hình ở `sheet.png` (đỏ tăng theo u, xanh lá tăng theo v). `index.csv` ghi số đỉnh, kích thước mét, tâm so với pivot, trục UV và góc quét của cung. Trục Y hướng lên. OBJ đã đảo trục X để Unity nhập vào ra đúng chiều.
 
@@ -29,7 +29,9 @@ Mesh dùng chung cho mọi phong cách: đổi phong cách là đổi texture tr
 | Gió cuộn | `wall-ring-roll`, `wall-ring-sweep`, `helix`, `helix-blades` | 72–360 |
 | Vỏ nổ, khiên | `dome`, `dome-cup`, `sphere` | 296–560 |
 | Khối khói toon | `blob` | 559 |
-| Tia lửa bật mọi góc nhìn | `cross-planes`, `cross-planes-vertical` | 8 |
+| Tia lửa bật mọi góc nhìn (`cross`) | `cross-planes`, `cross-planes-vertical` | 8 |
+| Lửa đầu nòng (`flower`) | `cross-planes` cho các tấm bên, cộng một `plane` vuông góc trục | 12 |
+| Nón lửa, phễu gió (`cone`) | `cone`, `cylinder-taper`, `wall-ring-bowl` | 114–1060 |
 | Dây, sợi năng lượng | `line-wave` | 262 |
 | Vỏ quanh tia, lưới lục giác, ống hở hai đầu | `tube` | 637 |
 | Mảnh vỡ | `rock`, `ice`, `diamond` | 64–944 |
@@ -53,12 +55,12 @@ Mesh dùng chung cho mọi phong cách: đổi phong cách là đổi texture tr
 
 ## Cung chém riêng cho effect
 
-Khi dải phải đi đúng đường kiếm của ref, cắt cung từ vòng tròn đã tìm ở bước Motion, không nối các điểm có độ sâu đoán:
+Khi dải phải đi đúng đường kiếm của ref, cắt cung từ vòng tròn đã tìm bằng `arc.py fit`, không nối các điểm có độ sâu đoán:
 
 ```sh
-python ../vfx-motion/scripts/arc.py fit  TAM/arc.json                 # đường mũi kiếm trên ảnh -> tâm, bán kính, mặt phẳng
-python ../vfx-motion/scripts/arc.py mesh TAM/arc.json TAM/mesh/dai.obj --from 0 --to 6.9 --out -0.5 --in 1.1
-python ../vfx-motion/scripts/arc.py check TAM/mesh/dai.obj            # vênh dưới 4%, bán kính lệch dưới 6%
+python scripts/arc.py fit  TAM/arc.json                 # đường mũi kiếm trên ảnh -> tâm, bán kính, mặt phẳng
+python scripts/arc.py mesh TAM/arc.json TAM/mesh/dai.obj --from 0 --to 6.9 --out -0.5 --in 1.1
+python scripts/arc.py check TAM/mesh/dai.obj            # vênh dưới 4%, bán kính lệch dưới 6%
 ```
 
 - Hai nhát nối nhau là hai đoạn của cùng một vành, gối lên nhau 1–3 m. Lót lớp trên lớp dưới bằng `order` và `bias`, không bằng một mặt cong khác.
@@ -83,7 +85,7 @@ Dải dọc đường đi mà **không** quay về camera, mặt cắt khum như
 | Tối sáng ngược sau khi lật mesh | scale âm quay pháp tuyến vào trong | lật UV, hoặc xuất bản lật riêng |
 | Vỏ mềm lộ từng miếng, băng lại nhìn như thạch | sai kiểu pháp tuyến | mềm thì pháp tuyến theo đỉnh, đẽo thì theo mặt |
 | Tấm sàn nhấp nháy sọc vằn | trùng độ sâu với sàn | nhấc 1–2 cm, mỗi tấm một cao độ, tấm rộng nằm dưới |
-| Mép trong của dải cong bị gấp | nửa bề rộng lớn hơn bán kính cong | `python ../vfx-motion/scripts/curve.py even duong.json --width .5` chỉ ra chỗ gấp |
+| Mép trong của dải cong bị gấp | nửa bề rộng lớn hơn bán kính cong | `python scripts/curve.py even duong.json --width .5` chỉ ra chỗ gấp |
 
 ## Mesh riêng của effect
 

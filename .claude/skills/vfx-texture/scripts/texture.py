@@ -25,7 +25,7 @@ except ImportError:
     sys.exit("Thiếu skill vfx-pipeline-visualization nằm cạnh vfx-texture: mọi skill VFX ghi chung vào trang của nó.")
 
 WORDS = json.loads((ROOT / "vfx-texture" / "assets" / "styles.json").read_text(encoding="utf-8"))
-NEEDS, STYLES, SHAPES, SHADER, WRAPS, SOURCES = (WORDS[k] for k in ("needs", "styles", "shapes", "shader", "wraps", "sources"))
+NEEDS, STYLES, SHAPES, SHADER, WRAPS, SOURCES, MADE = (WORDS[k] for k in ("needs", "styles", "shapes", "shader", "wraps", "sources", "made"))
 FORMS = json.loads((ROOT / "vfx-3d" / "assets" / "forms.json").read_text(encoding="utf-8"))["forms"]
 # chữ trong mô tả part gợi ý hình của ô. Xét từ trên xuống, chỉ để nháp
 SHAPE = [("splash", r"bọt|nước văng|văng|tóe|foam|splash|spray"), ("plume", r"luồng (khói|hơi)|wisp|plume"), ("plate", r"tấm băng|tấm sương"), ("crack", r"nứt|crack"), ("web", r"mạng|gân|web"), ("bolt", r"sét|tia điện|bolt|lightning"), ("glyph", r"rune|ký hiệu|chữ phép|hoa văn|glyph"), ("shard", r"mảnh|thoi|tinh thể|băng nhọn|lá băng|shard"),
@@ -162,12 +162,12 @@ def draft(b):
         name = F.get("form")
         if e["need"] in ("draw", "stock"):
             big = 512 if box and max(box[2:]) > 110 else 256
-            asp = min(8, max(1, a / max(c, 1e-6))) if name in ("strip", "trail", "tube", "helix", "streak", "spike") else 1
+            asp = min(8, max(1, a / max(c, 1e-6))) if name in ("strip", "trail", "tube", "cone", "helix", "streak", "spike") else 1
             long, short = big, max(64, int(round(big / asp / 32)) * 32)
             e.update(style="tile" if need == "stock" and shape not in ("blob", "disc") else "soft" if need == "stock" else style, shape=shape, outline="", stroke="",
                      tones=[[v, ""] for v in STYLES[style if need == "draw" else "tile"]["tones"]], source="kho" if need == "stock" else "paint",
                      cell=[short, long] if name in ("streak", "spike", "upright") else [long, short], grid=[2, 2] if F.get("count", 1) >= 6 and need == "draw" else [1, 1],
-                     wrap="repeat-u" if name in ("tube", "ring", "helix") or name in ("strip", "trail") and (F.get("count", 1) < 6 or need == "stock") else "clamp", flow={"strip": "u+", "trail": "u+", "tube": "u+", "helix": "u+", "ring": "v+", "ground": "v+", "streak": "v+", "spike": "v+", "upright": "v+"}.get(name, "none"),
+                     wrap="repeat-u" if name in ("tube", "cone", "ring", "helix") or name in ("strip", "trail") and (F.get("count", 1) < 6 or need == "stock") else "clamp", flow={"strip": "u+", "trail": "u+", "tube": "u+", "cone": "v+", "helix": "u+", "ring": "v+", "ground": "v+", "streak": "v+", "spike": "v+", "upright": "v+"}.get(name, "none"),
                      pivot="bottom" if name in ("spike", "upright") else "left" if name == "strip" else "center")
         if box:
             e["ref"] = {"image": k + 1, "box": [int(v) for v in box]}
@@ -261,6 +261,28 @@ def turned(q, F):
     return None
 
 
+def origin(i, q, film):
+    """Hình lấy từ đâu: có video thì phải đo rồi mới khai, và mỗi ô chỉ một part. Cách làm: references/from-video.md"""
+    m, z, bad = q.get("made"), q.get("noise"), []
+    if m is not None and m not in MADE:
+        return [f"{i}: made là một trong {', '.join(MADE)}"]
+    if film and not m:
+        bad.append(f"{i}: ref là video mà chưa ghi made. Chạy noisefit.py read: hình vẽ, hình mòn dần, vân trôi hay nhiễu")
+    if m in ("pan", "noise") and not (isinstance(z, dict) and all(str(z.get(k, "")).strip() for k in ("tex", "mask", "clock", "look")) and pair2(z.get("scale")) and pair2(z.get("pan"))):
+        bad.append(f"{i}: made là {m} thì cần noise {{tex, mask, scale: [u, v], pan: [u/s, v/s], clock: world hoặc age, look: tả đốm nhiễu}}. Lấy từ noisefit.py fit")
+    if m == "erode" and not str(q.get("burn", "")).strip():
+        bad.append(f"{i}: made là erode thì cần burn: bản đồ cháy và chỗ nào mất trước (warp.py đo khi ô có burn)")
+    if film and q.get("source", "paint") == "paint" and not str(q.get("whyPaint", "")).strip():
+        bad.append(f"{i}: có video mà vẫn tự vẽ. Cắt từ ref bằng warp.py, hoặc ghi whyPaint: vì sao không lấy được")
+    if q.get("source") in ("warp", "lift") and not str(q.get("alone", "")).strip():
+        bad.append(f"{i}: source là {q['source']} thì ghi alone: lấy ở khung nào, part nào đè lên lúc đó, bóc bằng gì")
+    return bad
+
+
+def pair2(v):
+    return isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v)
+
+
 def audit(b, plan, base):
     p, bad, doubt = b.need("parts"), [], []
     twin = reused(p)
@@ -268,7 +290,8 @@ def audit(b, plan, base):
     form = {q["id"]: q for q in (b.get("d3") or {}).get("parts", [])}
     old = {q["id"]: q.get("draft") for q in (b.get("texture") or {}).get("parts", [])}
     N = len(p["files"])
-    keep = {"id", "need", "style", "shape", "outline", "stroke", "tones", "source", "stock", "cell", "grid", "sheet", "wrap", "flow", "pivot", "ref", "ramp", "shader", "share", "same", "layers", "score", "soft", "why", "confidence", "note", "draft"}
+    keep = {"id", "need", "style", "shape", "outline", "stroke", "tones", "source", "stock", "cell", "grid", "sheet", "wrap", "flow", "pivot", "ref", "ramp", "shader", "share", "same", "layers", "score", "soft", "why", "confidence", "note", "draft", "made", "alone", "noise", "burn", "whyPaint", "where"}
+    film = N >= 12      # ref là chuỗi khung của video: đo được hình nào đổi, đổi kiểu gì
     homes = {f["id"]: f for f in p.get("families", [])}
     hexa = lambda c: isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)
     by = {q["id"]: q for q in plan["parts"]}
@@ -307,6 +330,11 @@ def audit(b, plan, base):
             bad.append(f"{i}: hình chính phải có ảnh nháp (draft). Chữ không chốt được nét")
         if n == "draw" and r0.get("hero") and not (isinstance(q.get("score"), dict) and all(str(q["score"].get(k, "")).strip() for k in ("same", "off"))):
             bad.append(f"{i}: hình chính cần score {{same: giống ref ở đâu, off: còn khác ở đâu}}, viết sau khi xem tờ compare")
+        w = q.get("where")
+        if w is not None and not (isinstance(w, dict) and set(w) <= {"dense", "plain", "soft"} and all(str(v).strip() for v in w.values())):
+            bad.append(f"{i}: where là {{dense: chỗ dày nét và nét gì, plain: mảng giản lược, soft: chỗ loang hoặc nhòe}}")
+        elif n == "draw" and r0.get("hero") and not (w and w.get("dense") and w.get("plain")):
+            bad.append(f"{i}: hình chính chưa ghi where {{dense, plain, soft}}: chi tiết dồn ở đâu, mảng nào cố ý để phẳng. Chạy detail.py read INPUT_DIR, nhìn ảnh ba màu rồi viết. Thiếu nó thì ô vẽ ra đều nét, trông nghèo hơn ref")
         if n in ("draw", "stock"):
             if q.get("style") not in STYLES:
                 bad.append(f"{i}: style là một trong {', '.join(STYLES)}")
@@ -327,6 +355,7 @@ def audit(b, plan, base):
                 bad.append(f"{i}: tones là các cặp [độ xám 0–255, chỗ nào của hình]")
             if q.get("source", "paint") not in SOURCES:
                 bad.append(f"{i}: source là một trong {', '.join(SOURCES)}")
+            bad += origin(i, q, film)
         for s in q.get("shader") or []:
             if not (isinstance(s, list) and len(s) == 2 and s[0] in SHADER and str(s[1]).strip()):
                 bad.append(f"{i}: shader là các cặp [việc, làm thế nào], việc là một trong {', '.join(SHADER)}")
@@ -487,6 +516,12 @@ def grey(a):
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     desk(__doc__, "texture", draft, audit, {
         "look": ([("folder", {}), ("out", {}), ("--part", {"help": "chỉ soi các part này, cách nhau dấu phẩy"})], look),
         "compare": ([("folder", {}), ("plan", {}), ("out", {}), ("--part", {"help": "chỉ so các part này, cách nhau dấu phẩy"})], compare),

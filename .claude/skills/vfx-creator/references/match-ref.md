@@ -6,7 +6,7 @@
 
 Chỗ nào cần vẽ, kiểu nét gì, hình gì đã chốt ở bước Texture của trang chung (`page.py brief INPUT_DIR GOM`). File này lo phần còn lại: vẽ xong thì **so từng nét với đúng vùng ref của nó**. Bỏ bước này thì bố cục đúng mà vẫn "chưa giống ref".
 
-Mục: [0. So từng vùng trước, từng nét sau](#0-so-từng-vùng-trước-từng-nét-sau) · [1. Khai vùng](#1-khai-vùng) · [2. Vẽ](#2-vẽ) · [3. Chấm](#3-chấm) · [Lỗi đã gặp](#lỗi-đã-gặp)
+Mục: [0. So từng vùng trước, từng nét sau](#0-so-từng-vùng-trước-từng-nét-sau) · [Thứ tự sửa](#thứ-tự-sửa) · [Dò dải màu khép vòng](#dò-dải-màu-khép-vòng) · [1. Khai vùng](#1-khai-vùng) · [2. Vẽ](#2-vẽ) · [3. Chấm](#3-chấm) · [Lỗi đã gặp](#lỗi-đã-gặp)
 
 ## 0. So từng vùng trước, từng nét sau
 
@@ -23,7 +23,7 @@ Mục: [0. So từng vùng trước, từng nét sau](#0-so-từng-vùng-trướ
 
 **Khớp hình đọc giữa hai mốc**: 0% là một cục sáng mờ cùng chỗ cùng màu, 100% là khung ref kế bên. Thước cũ đếm "chỗ khác nền trùng nhau" đã cho một cục mờ vô nghĩa điểm bằng hoặc hơn bản dựng thật ở 10 trên 13 vùng, và một bản dựng khác hẳn ref được ghi là giống 83–100%. Nghi ngờ thước thì thử: `python scripts/alike.py test REF.png KHUNG_KE.png x,y,w,h`.
 
-Máy nói trượt thì không ghi `ok: true` được. Máy nói đạt thì vẫn phải nhìn: người chấm chỉ được hạ điểm. Vùng là hạt rải ngẫu nhiên thì ghi `"scatter": true` để không đòi đúng chỗ.
+Máy nói trượt thì không ghi `ok: true` được. Máy nói đạt thì vẫn phải nhìn: người chấm chỉ được hạ điểm. **Không nới ngưỡng trong `alike.py`, `likeness.py` để một effect qua cổng.** Chưa đạt thì ghi `ok: false` kèm chỗ còn khác, `publish` vẫn cho ra trang và trang nói thật là chưa đạt. Nghi thước sai thì chứng minh bằng `alike.py test`, sửa thước cho mọi effect, rồi nói với người dùng. Vùng là hạt rải ngẫu nhiên thì ghi `"scatter": true` để không đòi đúng chỗ.
 
 Sau từng vùng là cả khung hình, ở **mọi** ảnh ref: `likeness.py frames` và `feel.py power`. Vùng đạt mà khung trượt là có thứ chưa ai nhận: sương, hạt, nền.
 
@@ -48,6 +48,35 @@ Với dải, vệt, thân dài thì hỏi thêm bốn câu, trên ảnh phóng t
 12. **Theo thời gian**: máy quay, đường năng lượng, quầng, đoạn giữa hai khung, nhân quả. Mười một câu trên hỏi từng ảnh đứng yên, trả lời đúng hết vẫn có thể "motion chưa giống". Chạy `feel.py`, bảng ở [timing-motion.md](timing-motion.md) mục "Từng khung đúng mà vẫn không giống".
 
 Màu đúng, độ sáng đúng mà bốn câu đầu sai thì người xem vẫn nói "khác hẳn".
+
+## Thứ tự sửa
+
+Sửa sai thứ tự thì chỉnh xong cái sau, cái trước đổi là mất hết. Đi từ trên xuống, mục trên chưa đạt thì chưa sang mục dưới:
+
+1. **Cỡ, chỗ, giờ** của từng part: `likeness.py sizes`. Part to gấp ba hoặc sinh trễ bốn khung thì màu, nét đúng cũng vô ích.
+   - Mở từng part bị báo lệch: ref có hộp, bản dựng, và part đó một mình. Lỗi có thể ở **hộp** chứ không ở bản dựng.
+   - `không thấy` là chưa dựng, hoặc hộp gán nhầm cho part khác: mở đúng ảnh đó xem trong hộp thật ra là gì. Gán nhầm thì sửa từ bước Part.
+   - Nhiều bản của một part cùng sống thì hộp ôm cả đám, nên lệch chỗ ở đây chưa chắc là sai.
+2. **Hình**: đúng ô, đúng số lớp, đúng loại nhiễu.
+3. **Quầng chung**: dò `bloom` trên cả đoạn, rồi `halo.py`.
+4. **Đường màu**: lấy mọi điểm ảnh thuộc effect, xếp theo kênh đổi nhiều nhất. Các đòn chung một đường thì cả effect dùng chung một dải.
+5. **Dải của từng lớp**: dò khép vòng, mục dưới.
+6. **Mép và nét nhỏ**.
+
+**Tìm thủ phạm bằng cách tắt từng lớp.** Chỗ sai có nhiều lớp chồng nhau thì tắt lần lượt, chụp, đo lại. Đừng đoán.
+
+**Đừng tin riêng mắt, cũng đừng tin riêng một con số.** Số đạt mà mắt thấy sai thì thước đang đo nhầm thứ: tìm xem nó đo gì. Mắt thấy giống mà số trượt thì phóng to đúng chỗ số chỉ.
+
+**Số cũ là số sai.** Trước khi đọc một phép đo, kiểm ảnh chụp có mới hơn `effect.json` không, và lần dựng cuối có báo lỗi không. Dựng hỏng mà ảnh cũ còn đó thì mọi số vẫn in ra đẹp. Script tự viết phải dừng hẳn khi dựng hỏng, và không bao giờ ghi kết quả chấm vào tệp mà bước dựng đọc vào.
+
+## Dò dải màu khép vòng
+
+Màu trong dải không phải màu trên màn hình: HDR, bloom, nén tông, lớp chồng đều làm nó đổi. Đừng tính ngược bằng công thức.
+
+1. Có ô xám của lớp và một khung ref mà lớp đó đứng một mình, đã căn trùng nhau.
+2. Dựng, chụp riêng lớp đó, xếp điểm ảnh theo **bậc xám của ô**, so màu trung vị từng bậc với ref.
+3. Sửa mốc của dải theo phần lệch tính ở thang tuyến tính, mỗi vòng đi khoảng tám phần mười quãng cho khỏi vọt qua. Lặp tới khi phần lệch thôi giảm. Bậc nào vẫn lệch là có lớp khác chồng lên, không phải dải sai.
+4. Sau đó mới bật các lớp khác. Đổi `bloom` thì phải dò lại.
 
 ## 1. Khai vùng
 
@@ -84,7 +113,7 @@ python scripts/style.py read tex/style.json --out read.png                    # 
 
 ## 2. Vẽ
 
-Theo [stylized-painting.md](stylized-painting.md) khi vẽ mới, [lifting.md](lifting.md) khi nhấc nét. `asp` lấy đúng tỉ lệ dài chia rộng của vùng.
+Texture bước Texture đã cắt từ ref thì dùng nguyên. Còn thiếu thì cắt bằng `../vfx-texture/scripts/warp.py` (video) hoặc theo [lifting.md](lifting.md) (ảnh tĩnh); chỉ vẽ mới theo [stylized-painting.md](stylized-painting.md) khi ref không cho thấy hình. `asp` lấy đúng tỉ lệ dài chia rộng của vùng.
 
 Ba loại sau vẽ bằng cách rải nhiễu cho giống luôn ra sai. Đo, đặt, rồi mới vẽ.
 
@@ -115,10 +144,18 @@ Lỗi riêng của nước và bọt: [experience/water.md](experience/water.md#
 
 | Thấy | Vì | Sửa |
 |---|---|---|
+| số trung bình đẹp mà một hai khung mạnh nhất có khe, mép thẳng, cục bệt | chỗ hỏng nhỏ và sống ngắn, trung bình cả khung nuốt mất | `../vfx-texture/scripts/detail.py compare --box` ở vùng bận nhất, phóng to ba khung mạnh nhất, rồi tắt từng lớp để tìm |
 | ảnh nào cũng khớp mà chạy lên thấy yếu, thấy khác | chưa đo máy quay, tổng sáng, quầng, đoạn giữa | `steady.py` rồi `feel.py power`, `glow`, `between` |
 | mỗi chỗ một kiểu, không ra một bộ | ref dùng lại một hình ở nhiều nơi mà mỗi nơi vẽ một hình mới | tìm nguồn theo `../vfx-parts/references/reuse.md`, vẽ một lần, đặt lại có xoay, lật, lệch giờ |
 | nhìn ra con dấu đóng nhiều lần | bản sao cùng góc, cùng cỡ, cùng giờ | đổi ít nhất ba thứ giữa hai bản cạnh nhau |
 | như tóc, như vải | vẽ từng sợi đều nhau | một mảng lớn, hai ba khe tối, một mép sắc; `silkband` với `n`, `hair` 0–2 |
-| vẽ đi vẽ lại vẫn "na ná" | nét ref có quá nhiều chi tiết không theo luật nào | nhấc nét, đừng chỉnh số vòng thứ ba |
+| vẽ đi vẽ lại vẫn "na ná" | nét ref có quá nhiều chi tiết không theo luật nào | cắt hoặc nhấc từ ref ngay từ đầu, đừng vẽ theo lời tả |
 | kéo giãn khi dải dài ra | một ô ảnh trải hết đường | `uv:"stroke"` hoặc `"even"`, thêm nét chứ không kéo dài nét |
+| quầng thiếu (`feel.py power`, `likeness.py frames`) | nguyên nhân chung, hay thiếu lớp | thiếu gần cùng một tỉ lệ ở mọi khung, mọi component: `bloom` thấp, nâng một số đó rồi đo lại, đừng nâng từng lớp. Chỉ thiếu ở vài component: thiếu lớp quầng riêng |
+| đám màu mờ còn lơ lửng sau khi hình đã tan | quầng là lớp riêng, sống lâu hơn thân | cho quầng về 0 trước khi thân cháy hết, so ở khung ref vừa tan |
+| lớp sáng phụ trôi khỏi thân | nó có đường và giờ riêng, thân đã chỉnh mà nó thì không | dùng chung đường, giờ của thân |
+| sửa rồi mà trang không đổi | tệp chấm điểm hoặc bản lưu ghi đè lên tệp mà bước dựng đọc | tách tên tệp; sau mỗi lần sửa, tìm đúng chỗ vừa sửa trong ảnh mới |
+| thêm đĩa sáng tròn cho đủ quầng, nhìn như có mặt trăng sau lưng | đo quầng theo bán kính quanh tâm, gai chạy qua vòng đo | đo theo khoảng cách tới mép: `halo.py` |
+| gai, móng bay rời thành từng mảnh quanh khối | đặt tâm mảnh ở chỗ ngọn của ref | gốc nằm trong khối, chỉ ngọn ló ra: đo gốc và ngọn trên ref, tâm ở giữa hai điểm đó |
+| vệt dài trên sàn sai hướng, ngắn hơn ref | đoán hướng trong không gian | chiếu hai đầu vệt trên ảnh xuống mặt sàn bằng camera đã giải, lấy độ dài và hướng từ hai điểm đó |
 | trắng bệt giữa thân | dải màu quá sáng cộng HDR cộng bloom | hạ mốc giữa của dải xuống một bậc, lõi là lớp riêng |

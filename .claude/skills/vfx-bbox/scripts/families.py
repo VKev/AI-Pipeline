@@ -14,6 +14,13 @@ KINDS = {
     'mark':    'small drawn sign: glyph, tick, dash, gem, engraved line',
 }
 PIECES = ('root', 'body', 'kink', 'branch', 'tip', 'halo')
+# how the marks of one family move from one picture to the next. Evidence for vfx-parts, which decides how many quads draw them
+MOVES = {
+    'whole':  'they keep their arrangement: the bunch grows, turns or shifts as one, and every mark grows with it',
+    'slides': 'the outline that holds them stays, the marks run along inside it, born at one end and gone at the other',
+    'own':    'each goes its own way, at its own speed, or dies at its own moment',
+    'unsure': 'too few pictures, or too fast to follow',
+}
 
 # ---- masses. kind: (how to tell it, the pieces to describe). A mass is what the eye remembers, and the first thing that gets lost behind the word "smoke" or "ice"
 MASSES = {
@@ -28,9 +35,17 @@ MASSES = {
     'dust':    ('many small specks that belong together: snow, powder, glitter', dict(grain='sizes and shapes', density='where dense, where thin', layers='near and far layer', carrier='what they drift with')),
     'prop':    ('an object the effect hangs on: staff head, hand, weapon tip, crystal holder', dict(outline='silhouette', hold='how it holds or touches the effect', glow='light it receives or gives')),
 }
-STROKE = re.compile(r'sét|điện|tia|gai|thớ|sợi|vệt|dải|lụa|kim|thoi|lưỡi|móc|spark|streak|bolt|lightning|\barc|\bray|thorn|needle|strand|ribbon|filament', re.I)
+STROKE = re.compile(r'\bsét|điện|\btia\b|\bgai\b|thớ|sợi|vệt|dải|lụa|kim|thoi|lưỡi|móc|spark|streak|bolt|lightning|\barc|\bray|thorn|needle|strand|ribbon|filament', re.I)
 MASS = re.compile(r'bọt|nước văng|nước tóe|foam|splash|spray|splat|khói|hơi|sương|mù|bụi|tuyết|băng|tinh thể|vỏ|đá|tấm|sàn|nhũ|trụ|mây|smoke|mist|fog|cloud|ice|frost|crystal|shell|dust|plate|steam', re.I)
 SPRAY = re.compile(r'bọt|văng|tóe|foam|splash|spray|splat', re.I)
+BESIDE = re.compile(r'\b(?:quanh|bọc|ở|của|trên|dưới|từ|theo|sau|trước|cạnh|dọc|trong|ngoài|around|of|on|at|from|behind|along|near|inside)\b', re.I)
+
+
+def head(t):
+    """What the mark IS. 'Khói bọc tia' and 'glow around the beam' name a second thing after the joining word."""
+    return ' '.join(BESIDE.split(s)[0].strip() or s for s in (t['type'], t['name']))
+
+
 none = lambda v: str(v).strip().lower() in ('none', 'không có', 'không')
 
 
@@ -42,7 +57,7 @@ def area(t): return max(b[2] * b[3] for b in t['boxes'] if b)
 
 def stroke_like(t):
     if t.get('solid'): return False
-    if STROKE.search(t['type'] + ' ' + t['name']): return True
+    if STROKE.search(head(t)): return True
     b = max((b for b in t['boxes'] if b), key=lambda b: b[2] * b[3])
     return max(b[2], b[3]) / min(b[2], b[3]) >= 4
 
@@ -64,6 +79,8 @@ def check_families(data):
             if type(f.get('count')) != int or f['count'] < 1: raise ValueError(f'Family {k}: count is how many separate shapes the picture shows, a whole number')
             if not str(f.get('rhythm', '')).strip(): raise ValueError(f'Family {k}: rhythm says how sizes, lengths and gaps are spread, and where there is nothing')
             if not isinstance(f.get('joins'), list): raise ValueError(f'Family {k}: joins is a list of {{"to": family or track id, "how": ...}}, empty when it touches nothing')
+        m = f.get('moves')
+        if m is not None and not (isinstance(m, list) and len(m) == 2 and m[0] in MOVES and str(m[1]).strip()): raise ValueError(f'Family {k}: moves is [{"|".join(MOVES)}, what was seen in which pictures]')
         for i in f['ids']:
             if i in own: raise ValueError(f'{i} is in both family {own[i]} and {k}')
             own[i] = k
@@ -81,9 +98,16 @@ def doubts(data, size):
     for t in data['tracks']: inside.setdefault(t.get('in'), []).append(t['id'])
     for t in data['tracks']:
         big = area(t) > .004 * W * H; f = by.get(own.get(t['id']))
-        if big and MASS.search(t['type'] + ' ' + t['name']) and not (f and f['kind'] != 'mark') and not (STROKE.search(t['name']) and len(inside.get(t['id'], [])) > 4): out.append(('mass', t['id'], f"{t['name']}: large soft or solid shape without a mass family. Describe its pieces ({', '.join(MASSES)})"))
+        if big and MASS.search(head(t)) and not (f and f['kind'] != 'mark') and not (STROKE.search(t['name']) and len(inside.get(t['id'], [])) > 4): out.append(('mass', t['id'], f"{t['name']}: large soft or solid shape without a mass family. Describe its pieces ({', '.join(MASSES)})"))
         elif big and not f and len(inside.get(t['id'], [])) < 2 and not t.get('solid'): out.append(('mass', t['id'], f"{t['name']}: large box, nothing described inside it"))
         if big and not str(t.get('look', '')).strip() and not (f and f['kind'] in MASSES): out.append(('look', t['id'], f"{t['name']}: large box without look"))
+    if len(data['files']) > 1:                                                 # a crowd has to be followable, or nobody can tell one painted card from many particles
+        at = {t['id']: {i for i, b in enumerate(t['boxes']) if b} for t in data['tracks']}
+        for f in by.values():
+            if len(f['ids']) < 5: continue
+            if not f.get('moves'): out.append(('moves', f['id'], f"{f['name']}: {len(f['ids'])} marks and no word on how they move together. Write moves: [{'|'.join(MOVES)}, what was seen]"))
+            both = max(sum(1 for i in f['ids'] if {n, n + 1} <= at[i]) for n in range(len(data['files']) - 1)); most = max(sum(1 for i in f['ids'] if n in at[i]) for n in range(len(data['files'])))
+            if both < 4 and most >= 5: out.append(('moves', f['id'], f"{f['name']}: up to {most} marks in one picture but only {both} keep their ID into the next one. Follow at least six, spread over the bunch, or write in moves why it cannot be done"))
     same = {}
     for t in data['tracks']:
         q = ' '.join(str(t.get('look', '')).lower().split())

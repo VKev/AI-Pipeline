@@ -19,7 +19,7 @@
 
 Trôi theo thời gian: nhiễu 29% số lớp, ô erode 16%, ô main 5%, mask 3%. Tốc độ quen dùng 0,2 / 0,5 / 1,0 UV mỗi giây, chạy theo v nhiều hơn theo u một chút (60/40).
 
-**Flipbook** (165 lớp, 9%): 6–20 khung, 10–23 hình mỗi giây, giữa là 15. Lưới 2×4, 3×2, 4×4 chiếm hai phần ba. 16% còn méo thêm bằng nhiễu trong từng ô, nhờ vậy bớt thấy giật khung. Sheet chạy dưới 15 hình mỗi giây thì trộn hai khung liền nhau.
+**Flipbook** (165 lớp, 9%: chín phần mười số lớp của game thật không cần nó): 6–20 khung, 10–23 hình mỗi giây, giữa là 15. Lưới 2×4, 3×2, 4×4 chiếm hai phần ba. 16% còn méo thêm bằng nhiễu trong từng ô, nhờ vậy bớt thấy giật khung. Sheet chạy dưới 15 hình mỗi giây thì trộn hai khung liền nhau.
 
 **Gradient** (124 lớp, 7%): một texture xám ra ba màu, 34% có méo, 23% đổi màu theo tuổi. **Simple** (5%): texture nhân HDR, luôn cộng sáng. **Trail** (2%): hai mask trôi nhân nhau, tắt dần về đuôi.
 

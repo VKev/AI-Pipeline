@@ -49,7 +49,7 @@ Khối `toon` trên dome hay cầu hợp khi camera đi xuyên qua hoặc sát v
 Đủ các bước BBox, Motion, Part, 3D, Texture, Animation thì `page.py start INPUT_DIR effect.json` lo ba việc hay sai nhất: camera, vị trí hạt, thời gian. Mỗi part thành một lớp cùng ID, ảnh ref xuất ra `ref/`, vật cứng thành khối trên sân, kỹ thuật động thành `params` và curve.
 
 - Lớp nháp có `"todo"` ghi còn thiếu gì. `build` và `publish` bỏ qua lớp còn mục này, nên xóa nó khi lớp đã xong.
-- Curve lấy từ bước Motion chỉ là khung. `job`, `enter`, `leave`, cỡ cuối cùng, số lượng và nhịp vẫn là việc của người dựng.
+- Curve lấy từ mô phỏng của bước 3D chỉ là khung. `job`, `enter`, `leave`, cỡ cuối cùng, số lượng và nhịp vẫn là việc của người dựng.
 - Thiếu bước 3D, Texture hay Animation thì nháp vẫn ra nhưng phần đó là đoán. Thiếu Motion hoặc Part thì dừng.
 
 Khi không có trang phân tích:
@@ -62,7 +62,7 @@ Cả hai trường hợp:
 
 - **Nền.** `stage.plate` là ảnh nền đã xóa VFX. Trang chiếu ảnh này lên sàn và tường theo camera ref, nên xoay nhẹ vẫn đúng. Không có nền thì bỏ `stage`, trang dùng sàn lưới tối.
 - **So từng cặp** trong mục "So với ảnh ref", sửa lớp lệch nhiều nhất trước. Thứ tự nên làm: dáng khối, rồi màu theo từng ảnh, rồi gai và tia, cuối cùng là vòng, vệt khói và vết cháy. Đo cả quãng đường hạt đã đi ở từng ảnh (vụ nổ mẫu: 48% ở 0,07 s, 92% ở 0,17 s so với 0,30 s) rồi chỉnh `speed` cho khớp.
-- Lỗi vẽ của ảnh ref (hạt nhảy lùi, cỡ đổi đột ngột) thì sửa theo kế hoạch của `vfx-motion`, không chép lại, và ghi vào `notes`.
+- Lỗi vẽ của ảnh ref (hạt nhảy lùi, cỡ đổi đột ngột) thì sửa theo mô phỏng của `vfx-3d`, không chép lại, và ghi vào `notes`.
 
 ## Trang tự đo gì
 

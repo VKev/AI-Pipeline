@@ -16,7 +16,13 @@
   "tile":     {"name": "Nhiễu ghép liền", "look": "Lặp được hai chiều, không có chỗ nào nổi bật để mắt bắt được nhịp lặp.", "tones": [255, 128, 0], "make": "noise-* trong kho"},
   "gradient": {"name": "Mask chuyển tông", "look": "Đen sang trắng theo một hướng hoặc từ tâm ra. Dùng để cắt mép, dẫn thứ tự hiện.", "tones": [255, 128, 0], "make": "mask-* trong kho"}
  },
- "sources": {"paint": "Tự vẽ", "lift": "Nhấc nét từ ảnh ref", "kho": "Lấy trong kho", "code": "Sinh bằng công thức"},
+ "made": {
+  "drawn": ["Một hình vẽ", "Hình giữ nguyên, chỉ dời, xoay, to nhỏ, đổi màu."],
+  "erode": ["Một hình mòn dần", "Chỗ mất không mọc lại: hình cộng bản đồ cháy, ngưỡng chạy theo tuổi."],
+  "pan":   ["Vân trôi trong mask", "Dáng đứng yên, vân chạy đều một tốc độ."],
+  "noise": ["Nhiễu cắt trong mask", "Mỗi khung một hình khác: ô nhiễu, thời gian và mask, không phải tranh theo khung."]
+ },
+ "sources": {"warp": "Cắt từ ref bằng mask, nắn thẳng", "noise": "Nhiễu dựng lại từ video", "paint": "Tự vẽ", "lift": "Nhấc nét từ ảnh ref", "kho": "Lấy trong kho", "code": "Sinh bằng công thức"},
  "shapes": {
   "blob": "Cụm nhiều múi", "plume": "Luồng có gốc, ngọn xé", "splash": "Mảng văng có khe, cổ thắt, vụn", "plate": "Tấm liền có gân", "streak": "Vệt thoi", "bolt": "Tia gãy khúc", "arc": "Cung khuyết", "ring": "Vòng", "petal": "Cánh, lưỡi", "shard": "Mảnh vát cạnh", "strip": "Dải dài lát tiếp",
   "tile": "Ô lát hai chiều", "swirl": "Xoáy", "star": "Sao lóe", "web": "Mạng tơ", "crack": "Vết nứt", "glyph": "Ký hiệu", "disc": "Đĩa loang", "wave": "Sóng lụa"

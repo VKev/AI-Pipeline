@@ -2,7 +2,7 @@
 
   python grade.py TAM/effect.json TAM/RA.html INPUT_DIR TAM/cham      ảnh và nhật ký nằm trong thư mục TAM/cham
 
-Bốn phép: likeness.py sheet, likeness.py frames, feel.py power, angles.py measure. Mỗi phép đọc và ghi effect.json, nên chạy thẳng
+Năm phép: likeness.py sizes, likeness.py sheet, likeness.py frames, feel.py power, angles.py measure. Mỗi phép đọc và ghi effect.json, nên chạy thẳng
 song song thì phép xong sau đè phép xong trước. Ở đây mỗi phép làm trên một bản chép, xong mới gộp đúng phần của nó.
 Chạy sau `page.py build` và sau `angles.py take`. Không tự chấm hộ: `ok`, `off`, `same` vẫn phải nhìn ảnh rồi mới ghi.
 """
@@ -15,6 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 JOBS = [                                                                         # tên, lệnh, phần của effect.json mà phép đó làm chủ
+    ("co", ["likeness.py", "sizes", "{e}", "{page}", "{ref}"], ["sizes"]),
     ("vung", ["likeness.py", "sheet", "{e}", "{page}", "{ref}", "{out}/vung.png"], ["regions"]),
     ("khung", ["likeness.py", "frames", "{e}", "{page}", "{ref}", "{out}/khung.png"], ["frames_vs_ref"]),
     ("luc", ["feel.py", "power", "{e}", "{page}", "{ref}"], ["power"]),
@@ -55,6 +56,8 @@ def main():
     a.effect.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
     R, F = d.get("regions") or [], d.get("frames_vs_ref") or {}
     bad = [f"{r.get('id')} {r.get('name', '')}".strip() for r in R if not (r.get("machine") or {}).get("ok")]
+    Z = d.get("sizes") or {}
+    print(f"cỡ, chỗ, giờ: {len(Z.get('bad') or [])}/{Z.get('of')} part lệch, sửa trước tiên, danh sách ở {a.out / 'co.txt'}")
     print(f"vùng đạt {len(R) - len(bad)}/{len(R)}" + (f", trượt: {', '.join(bad)}" if bad else ""))
     print(f"khung đạt {F.get('pass')}/{F.get('of')}" + (f", trượt vì {F['why']}" if F.get("why") else ""))
     print("nhịp sáng:", (d.get("power") or {}).get("say", "chưa có"))
@@ -66,4 +69,10 @@ def main():
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     main()

@@ -40,8 +40,11 @@ def simplify(p, tol=.05, most=8):
     return [p[i] for i in sorted(keep)]
 
 
-def project(space, P):
+def project(space, P, t=None):
     c = space["camera"]
+    shots = c.get("shots") or []                                  # video cắt cảnh: góc máy đang chạy ở giây t
+    if shots:
+        c = {**c, **(next((k for k in reversed(shots) if k["time"][0] - .001 <= (t or 0)), shots[0]))}
     v = [a - b for a, b in zip(P, c["pos"])]
     d = lambda k: sum(a * b for a, b in zip(v, c[k]))
     z = d("f")
@@ -56,7 +59,7 @@ def around(forces, t):
 
 
 def forces_of(b):
-    sp = (b.get("motion") or {}).get("space") or {}
+    sp = b.space() or {}
     out = []
     for v in sp.get("vectors") or []:
         pk = v.get("peaks") or [v.get("peak")] if v.get("peak") is not None or v.get("peaks") else [v["time"][0] if isinstance(v.get("time"), list) else v.get("time") or 0]
@@ -146,11 +149,16 @@ def frame(b):
     return {"edge": R(float(np.median(e)), 1) if e else None, "haze": R(float(np.median([haze(a, bare) for a in top])), 2)}
 
 
+def pictures_size(b):
+    from measure import decode
+    return decode(b.need("bbox")["images"][0]["src"]).shape[0]
+
+
 def audit(b, plan, base):
     from measure import pictures, seconds, signals
     bad, doubt = [], []
     n = len(b.need("bbox")["files"])
-    timed = seconds(b, n)[1]                                  # chưa có bước Motion thì trục là số thứ tự ảnh, mọi luật tính bằng giây phải đợi
+    timed = seconds(b, n)[1]                                  # chưa có đồng hồ của bước 3D thì trục là số thứ tự ảnh, mọi luật tính bằng giây phải đợi
     F, sp = forces_of(b)
     A = sp.get("anchors") or {}
     fps = sp.get("fps") or 30
@@ -208,10 +216,10 @@ def audit(b, plan, base):
         if q.get("at") is not None:
             P = A.get(q["at"]) if isinstance(q["at"], str) else q["at"]
             if not (isinstance(P, list) and len(P) == 3 and all(map(number, P))):
-                bad.append(f"{w}: at là tên điểm gắn của bước Motion ({', '.join(A) or 'chưa có'}) hoặc [x, y, z] mét")
+                bad.append(f"{w}: at là tên điểm gắn của bước 3D ({', '.join(A) or 'chưa có'}) hoặc [x, y, z] mét")
             else:
                 e["at"], e["anchor"] = [R(x, 3) for x in P], q["at"] if isinstance(q["at"], str) else ""
-                e["center"] = project(sp, P) or [.5, .5]
+                e["center"] = project(sp, P, max(c, key=lambda p: p[1])[0]) or [.5, .5]
         elif not (isinstance(q.get("center", [.5, .5]), list) and len(q.get("center", [.5, .5])) == 2):
             bad.append(f"{w}: center là [ngang, dọc] 0–1 từ góc trên trái")
         on = [p[0] for p in c if p[1] > .02]
@@ -238,7 +246,7 @@ def audit(b, plan, base):
         if q.get("force"):
             f = [x for x in F if x["id"] == q["force"]]
             if not f:
-                bad.append(f"{w}: bước Motion không có lực {q['force']}")
+                bad.append(f"{w}: bước 3D không có lực {q['force']}")
             else:
                 gap = min((e["t0"] - x["peak"] for x in f), key=abs)
                 if not -.05 <= gap <= .15:
@@ -246,7 +254,7 @@ def audit(b, plan, base):
         elif k["run"] in ("post", "camera") and F:
             doubt.append(f"{w}: chưa nói lực nào gây ra (force)")
     if not timed:
-        doubt.append("bước Motion chưa có đồng hồ giây: curve đang tính theo số thứ tự ảnh, chưa soát được thời lượng và nhịp chớp")
+        doubt.append("bước 3D chưa có đồng hồ giây: curve đang tính theo số thứ tự ảnh, chưa soát được thời lượng và nhịp chớp")
     marks = sorted(e["t0"] for e in out if timed and e["kind"] in FLASH and e["params"].get("amount", 1) > .1)
     for i, t in enumerate(marks):
         group = [x for x in marks[i:] if x < t + 1]
@@ -282,7 +290,11 @@ def audit(b, plan, base):
     if not bad and not out and not str(plan.get("note") or "").strip():
         bad.append("không có hiệu ứng nào thì note phải nói vì sao")
     keep = ("t", "name", "lum", "corner", "sat", "sepIn", "sepMid", "sepOut", "noise", "near", "source", "fps")
-    data = {"note": plan.get("note", ""), "effects": out, "skip": skip, "leave": plan.get("leave") or {}, "look": {**L, **F0}, "measure": {**{k: m[k] for k in keep if k in m}, "signals": sig}}
+    from clean import judge
+    size, times = pictures_size(b), seconds(b, n)[0]
+    state = [judge(out, t, size) for t in times]
+    marks_ = [{"image": i + 1, "t": R(t), "state": max((x["how"] for x in fx), key=("sach", "go", "giua", "tranh").index, default="sach"), "rim": rim, "fx": fx} for i, (t, (fx, rim)) in enumerate(zip(times, state))]
+    data = {"note": plan.get("note", ""), "frames": marks_, "effects": out, "skip": skip, "leave": plan.get("leave") or {}, "look": {**L, **F0}, "measure": {**{k: m[k] for k in keep if k in m}, "signals": sig}}
     return bad, doubt, data
 
 
@@ -338,7 +350,7 @@ def main():
             stop(f"{a.file} đã có, không ghi đè. Sửa tiếp tệp đó hoặc chọn tên khác")
         if a.cmd == "plan":
             p = b.need("post")
-            plan = {**p, "effects": [{k: v for k, v in q.items() if k not in ("run", "t0", "t1", "peak", "anchor")} | ({"at": q["anchor"]} if q.get("anchor") else {}) for q in p["effects"]]}
+            plan = {**{k: v for k, v in p.items() if k != "frames"}, "effects": [{k: v for k, v in q.items() if k not in ("run", "t0", "t1", "peak", "anchor")} | ({"at": q["anchor"]} if q.get("anchor") else {}) for q in p["effects"]]}
         else:
             from measure import pictures, tell
             b.need("bbox")
@@ -356,6 +368,9 @@ def main():
         stop("\n  ".join([f"{a.file.name} chưa dùng được", *bad]))
     for x in doubt:
         print("XEM LẠI", x)
+    from clean import tell
+    print("Ảnh ref nào còn tin được khi lấy texture và đọc đời của hạt:")
+    tell(data["frames"])
     print(f"{len(data['effects'])} hiệu ứng, bỏ {len(data['skip'])} loại, {len(doubt)} chỗ nên xem lại")
     if a.cmd == "render":
         b.put("post", data)
@@ -363,4 +378,10 @@ def main():
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     main()

@@ -210,8 +210,8 @@ def signals(m):
 
 
 def seconds(b, n):
-    """giây của từng ảnh ref: đồng hồ của bước Motion, không có thì số thứ tự"""
-    k = ((b.get("motion") or {}).get("space") or {}).get("clock")
+    """giây của từng ảnh ref: đồng hồ của bước 3D, không có thì số thứ tự"""
+    k = (b.space() or {}).get("clock")
     if not k or len(k) < 2:
         return [float(i) for i in range(n)], False
     return [float(np.interp(i, [q[0] for q in k], [q[1] for q in k])) for i in range(n)], True
@@ -275,4 +275,10 @@ def main():
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__, 1)
+    except ImportError:
+        pass
     main()

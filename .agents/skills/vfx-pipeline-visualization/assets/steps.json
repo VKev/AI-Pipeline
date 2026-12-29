@@ -42,29 +42,6 @@
   "cmd": "python scripts/render.py INPUT_DIR MANIFEST.json"
  },
  {
-  "id": "motion",
-  "name": "Motion",
-  "needs": "motion",
-  "ask": "Lực nào đẩy, và mỗi vật bay theo lực đó ra sao trong 3D?",
-  "do": [
-   "Trừ chuyển động của máy quay ra trước, để không đọc nhầm thành vật tự nở hay tự trôi.",
-   "Tìm vector lực tổng quát trước: từ đâu tới đâu, mạnh nhất lúc nào, cái gì dội lại.",
-   "Mỗi component lấy luật bay từ lực của nó: hút vào thì nhanh dần, văng ra thì hãm lại, vật nặng thì rơi.",
-   "Đặt đường bay vào không gian: phủ cầu, nón hoặc quấn quanh trục, không nằm trên một mặt phẳng.",
-   "Ref là ảnh phẳng, có thể vẽ sai. Giữ hình và màu, đổi hướng bay ở chỗ cần, rồi ghi lại đã đổi gì.",
-   "Số đo trên ảnh 2D chỉ để đối chiếu chỗ đứng và nhịp."
-  ],
-  "done": "Xoay 45°, 90°, 180° và nhìn từ trên đều đọc được lực đi từ đâu tới đâu, không nhóm hạt nào dẹt thành một tờ.",
-  "avoid": [
-   "Bắt đầu từ từng hạt trước khi có vector lực.",
-   "Chép đường đi trên ảnh ra một độ sâu duy nhất.",
-   "Nói khung bù như thể đã quan sát được."
-  ],
-  "out": "vector lực và đường bay 3D trên trang này",
-  "skill": "vfx-motion",
-  "cmd": "python scripts/motion.py render INPUT_DIR review.json"
- },
- {
   "id": "part",
   "name": "Part",
   "needs": "parts",
@@ -72,12 +49,13 @@
   "do": [
    "Chia effect thành 3–7 component lớn trước, mỗi cái một việc, một chỗ gắn, một khoảng thời gian.",
    "Tách theo chỗ gắn trước: nòng, đạn, điểm trúng, mặt sàn. Mỗi chỗ một prefab.",
+   "Một part là các điểm nguội theo cùng một đường. Kim còn vàng khi khối dưới nó đã đỏ là part khác.",
    "Trong một nhóm, gộp các ID cùng dáng, cùng luật bay, cùng đồng hồ.",
    "Chỉ tách khi nêu được lý do: khác hình, khác kiểu dựng, khác đồng hồ, khác chuyển động, khác màu, khác cỡ.",
    "Tìm lớp không có hộp, như quầng sáng và ánh hắt sàn, bằng cách trừ với ảnh không có effect.",
    "Tìm component được dùng lại: bỏ màu, xoay về cùng trục, lật thử, so ở cùng tuổi. Ghi nguồn, mọi chỗ dùng, mỗi chỗ đổi gì."
   ],
-  "done": "Mỗi hộp thuộc đúng một part, và part nào cũng có lý do tách.",
+  "done": "Mỗi hộp thuộc đúng một part, part nào cũng có lý do tách, cổng Part đã qua và part lớn đã có người nhìn.",
   "avoid": [
    "Tách vì đông hạt.",
    "Gộp lửa và khói khi khói còn mà lửa đã tắt.",
@@ -88,30 +66,79 @@
   "cmd": "python scripts/parts.py render INPUT_DIR parts.json"
  },
  {
+  "id": "motion",
+  "name": "Motion",
+  "needs": "motion",
+  "ask": "Trên ảnh, lực nào đẩy cái gì, và mỗi part thật ra đang làm gì?",
+  "do": [
+   "Trừ chuyển động của máy quay ra trước, để không đọc nhầm thành vật tự nở hay tự trôi.",
+   "Tìm lực chính trước: từ điểm nào tới điểm nào trên ảnh, mạnh nhất ở ảnh nào, đập vào cái gì, cái gì dội lại.",
+   "Ghi vật cứng trên ảnh: sàn, tường, người, khối. Lực chạm vào thì phải có thứ đáp lại.",
+   "Mỗi part một câu: cả tấm dời, to lên, xoay, vân trượt trong mesh đứng yên, lộ dần từ một đầu, thủng tại chỗ, hay từng hạt bay riêng.",
+   "So lời khai với số đo giữa các ảnh. Lệch thì sửa lời khai, hoặc ghi vì sao số đo sai.",
+   "Chỉ dùng điểm ảnh và số thứ tự ảnh. Mét, camera, độ sâu là việc của bước 3D."
+  ],
+  "done": "Chỉ nhìn mũi tên trên ảnh cũng kể lại được đòn đánh, và part nào cũng có một lực cùng một việc.",
+  "avoid": [
+   "Bắt đầu từ từng hạt trước khi có lực chính.",
+   "Gọi vân trượt trong mesh là vật bay.",
+   "Nói khung bù như thể đã quan sát được."
+  ],
+  "out": "điểm, lực, vật cứng và việc của từng part, đọc trên ảnh",
+  "skill": "vfx-motion",
+  "cmd": "python scripts/motion.py render INPUT_DIR review.json"
+ },
+ {
   "id": "mesh",
   "name": "3D",
   "needs": [
    "d3",
    "creator"
   ],
-  "ask": "Xoay camera thì hình này có phải đổi dáng không?",
+  "ask": "Dựng lại trong không gian bằng gì, để góc nào nhìn vào cũng tự nhiên?",
   "do": [
-   "Hỏi từng part: có bề dày thật và che được thứ phía sau không? Có thì là khối 3D.",
-   "Không có bề dày nhưng phải ôm một trục, một mặt sàn hay một vỏ thì là mesh, đứng yên khi camera xoay.",
-   "Hình trông như nhau từ mọi phía thì là tấm quay về camera. Có hướng bay thì khóa trục dài theo hướng đó.",
-   "Nối hai điểm hoặc uốn trong không gian thì là dải dọc đường cong.",
-   "Quay về camera hay nằm yên thì quyết cho từng part, bằng mọi góc ref có: ở góc nhìn đúng mép, vật còn rộng là quay, còn một vạch là nằm yên.",
-   "Ghi chỗ gắn, trục, cỡ bằng mét và chiều UV cho từng part."
+   "Dựng không gian: camera, sàn, điểm gắn bằng mét, rồi đổi mũi tên 2D của bước Motion thành vector 3D.",
+   "Mô phỏng hạt bay theo vector đó và so lại với ảnh ref.",
+   "Chọn kiểu cho từng part: quad quay hẳn về camera, quad khóa một trục, mesh phẳng không quay, Crossed Planes, mesh 3D kéo dài, hay khối đặc.",
+   "Ghi UV của từng mesh: u chạy theo đâu, v chạy theo đâu, lặp hay kẹp mép, trượt về phía nào.",
+   "Đi vòng quanh 60 góc. Part mỏng đi ở góc nào thì phải có part khác đỡ ở đúng góc đó.",
+   "Ghi chỗ gắn, trục và cỡ bằng mét."
   ],
-  "done": "Xoay 45°, 90°, 180° và nhìn từ trên, part nào cũng giữ đúng nghĩa của nó.",
+  "done": "Sát sàn, 45°, 90°, 180° và nhìn từ trên, component nào cũng còn đầy và còn đúng nghĩa của nó.",
   "avoid": [
    "Dựng khói lửa bằng khối cầu: trông ra bong bóng.",
    "Để vòng phép quay về camera: nghiêng máy là nó nghiêng theo.",
-   "Để mọi tấm cùng một độ sâu: nhìn ngang còn một dải mỏng."
+   "Để mọi tấm cùng một độ sâu: nhìn ngang còn một dải mỏng.",
+   "Để ống hoặc nón hở miệng không che: thấy vành cắt cụt."
   ],
-  "out": "khối, mesh hay tấm quay về camera cho từng part",
+  "out": "không gian 3D, mô phỏng chuyển động, dạng và UV của từng part",
   "skill": "vfx-3d",
   "cmd": "python scripts/shape.py render INPUT_DIR 3d.json"
+ },
+ {
+  "id": "post",
+  "name": "Màn hình",
+  "needs": "post",
+  "ask": "Cái gì xảy ra với cả khung hình, không phải với một vật trong cảnh?",
+  "do": [
+   "Che effect lại, chỉ nhìn bốn góc khung: khung nào góc đổi màu, sáng lên, vặn đi thì khung đó có hiệu ứng màn hình.",
+   "Đo từng khung: độ sáng, khung âm bản, kênh đỏ và lam lệch nhau bao xa ở giữa và ở rìa, nhiễu màu ở rìa, camera có dời không.",
+   "Mỗi hiệu ứng gắn với một lực: chạm, nổ, gồng. Không có lực nào gây ra thì bỏ.",
+   "Lên đỉnh ngay khung chạm, tắt trong vài phần mười giây. Chỉ cảnh báo và gồng mới lên từ từ.",
+   "Mọi loại hay dùng đều phải trả lời: dùng, hoặc bỏ vì sao.",
+   "So mẫu chạy trên trang với đúng ảnh ref đó rồi mới chốt số.",
+   "Ghi ảnh ref nào sạch, ảnh nào phải gỡ méo, ảnh nào phải tránh: bước Texture và Animation chỉ lấy hình ở ảnh còn tin được."
+  ],
+  "done": "Tắt từng hiệu ứng đều thấy cú đánh nhẹ đi, chỗ giữa khung lúc nào cũng đọc được, và ảnh gỡ méo ra thì nền thẳng lại.",
+  "avoid": [
+   "Dựng nhiễu rìa hay lệch màu thành một lớp trong cảnh: xoay camera là lộ tấm.",
+   "Để tách màu suốt effect ở mức mạnh: mỏi mắt, chữ không đọc được.",
+   "Quá ba lần chớp trong một giây: nguy hiểm cho người nhạy cảm ánh sáng.",
+   "Dùng hậu kỳ để che hình còn yếu."
+  ],
+  "out": "danh sách hiệu ứng màn hình với curve theo giây, thông số, lực gây ra; tình trạng từng ảnh ref",
+  "skill": "vfx-post",
+  "cmd": "python scripts/post.py render INPUT_DIR post.json"
  },
  {
   "id": "texture",
@@ -168,30 +195,6 @@
   "cmd": "python scripts/anim.py render INPUT_DIR anim.json"
  },
  {
-  "id": "post",
-  "name": "Màn hình",
-  "needs": "post",
-  "ask": "Cái gì xảy ra với cả khung hình, không phải với một vật trong cảnh?",
-  "do": [
-   "Che effect lại, chỉ nhìn bốn góc khung: khung nào góc đổi màu, sáng lên, vặn đi thì khung đó có hiệu ứng màn hình.",
-   "Đo từng khung: độ sáng, khung âm bản, kênh đỏ và lam lệch nhau bao xa ở giữa và ở rìa, nhiễu màu ở rìa, camera có dời không.",
-   "Mỗi hiệu ứng gắn với một lực: chạm, nổ, gồng. Không có lực nào gây ra thì bỏ.",
-   "Lên đỉnh ngay khung chạm, tắt trong vài phần mười giây. Chỉ cảnh báo và gồng mới lên từ từ.",
-   "Mọi loại hay dùng đều phải trả lời: dùng, hoặc bỏ vì sao.",
-   "So mẫu chạy trên trang với đúng ảnh ref đó rồi mới chốt số."
-  ],
-  "done": "Tắt từng hiệu ứng đều thấy cú đánh nhẹ đi, và chỗ giữa khung lúc nào cũng đọc được.",
-  "avoid": [
-   "Dựng nhiễu rìa hay lệch màu thành một lớp trong cảnh: xoay camera là lộ tấm.",
-   "Để tách màu suốt effect ở mức mạnh: mỏi mắt, chữ không đọc được.",
-   "Quá ba lần chớp trong một giây: nguy hiểm cho người nhạy cảm ánh sáng.",
-   "Dùng hậu kỳ để che hình còn yếu."
-  ],
-  "out": "danh sách hiệu ứng màn hình với curve theo giây, thông số, lực gây ra",
-  "skill": "vfx-post",
-  "cmd": "python scripts/post.py render INPUT_DIR post.json"
- },
- {
   "id": "shader",
   "name": "Shader",
   "needs": "creator",
@@ -246,7 +249,8 @@
    "Đặt cạnh ảnh ref ở cùng camera, sửa lớp lệch nhiều nhất trước.",
    "Soi mọi góc: góc nào ref có thì so với ref, góc nào ref không có thì xoay camera mà nhìn. Sửa xong một góc thì đo lại tất cả.",
    "Xem trên nền sáng và nền tối.",
-   "Component dùng lại thì dựng nguồn cho đạt rồi mới đặt các bản, mỗi bản lệch góc, cỡ, giờ."
+   "Component dùng lại thì dựng nguồn cho đạt rồi mới đặt các bản, mỗi bản lệch góc, cỡ, giờ.",
+   "Kiểm góc mà video không có: hình không lệch dọc tia nhìn, không bẹp thành một tấm."
   ],
   "done": "Tắt lớp nào cũng thấy khác, từng cặp ảnh cạnh ref đã khớp dáng, màu, vị trí, và góc nào cũng đạt.",
   "avoid": [

@@ -22,7 +22,7 @@ Mục: [Nắn một số 0–1](#nắn-một-số-01) · [Hình từ khoảng c�
 
 - `step` trần luôn răng cưa. Mép cứng nhất là một điểm ảnh, bằng đạo hàm như dòng đầu.
 - Đạo hàm sai ở chỗ UV nhảy (`fract`, atan quanh vòng): có một vạch chạy dọc mối nối. Lấy đạo hàm **trước** khi `fract`, rồi đọc ảnh bằng `textureGrad`.
-- Curve theo tuổi thì không viết ở đây: `python ../vfx-motion/scripts/curve.py ease out --k 4` ra ngay mốc cho `effect.json`.
+- Curve theo tuổi thì không viết ở đây: `python ../vfx-3d/scripts/curve.py ease out --k 4` ra ngay mốc cho `effect.json`.
 
 ## Hình từ khoảng cách
 

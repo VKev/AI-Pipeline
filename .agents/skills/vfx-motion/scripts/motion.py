@@ -1,10 +1,11 @@
-"""Turn the BBox step into motion: arrows on the sources, expected black frames and movement in 3D.
+"""Read the forces of a VFX off its pictures, in 2D: who pushes, what is hit, what comes back, and what each part does.
 
-  motion.py init   INPUT_DIR PLAN.json   draft a motion plan to review
-  motion.py render INPUT_DIR PLAN.json   validate the plan and write the Motion step of the shared page
+  motion.py init   INPUT_DIR PLAN.json   draft a plan to review: tracks, forces, one law per part
+  motion.py check  INPUT_DIR PLAN.json   measure the plan against the pictures, write nothing
+  motion.py render INPUT_DIR PLAN.json   the same, and write the Motion step of the shared page
   motion.py plan   INPUT_DIR PLAN.json   recover the plan of the current page
-  motion.py space  INPUT_DIR OUT.json    write the 3D motion alone, in metres, for form3d.py of vfx-creator
 
+Pixels and picture numbers only. Metres, camera and depth belong to vfx-3d, which simulates this motion in space.
 The shared page is INPUT_DIR/.output/vfx-pipeline-visualization.html.
 """
 import argparse, base64, io, json, math, re, statistics, sys, zlib
@@ -12,8 +13,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import small
-import space
+import force2d
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'vfx-pipeline-visualization' / 'scripts'))
 try:
     from book import Book
@@ -352,6 +352,14 @@ class Model:
         return out
 
 # ---- commands
+def source(book):
+    """BBox data with the components of the Part step, and the parts themselves. Also used by vfx-3d."""
+    data, p = book.need('bbox'), book.need('parts')
+    data['groups'] = [dict(g, members=[m[0] for q in p['parts'] if q['group'] == g['id'] for m in q['members']]) for g in p['groups']]
+    data['kin'] = {m[0]: [x[0] for x in q['members']] for q in p['parts'] for m in q['members']}
+    held = {m[0] for q in p['parts'] for m in q['members']}; data['loose'] = [t['id'] for t in data['tracks'] if t['id'] not in held]          # background and figures, left out by the Part step
+    return data, p['parts']
+
 def suggest_inserts(model, step):
     out = []
     for i in range(-1, model.n - 1):
@@ -364,7 +372,7 @@ def suggest_inserts(model, step):
         out.append(min(6, k))
     return out[0], out[1:]
 
-def init(data, path, step):
+def init(data, path, step, parts, fps=0):
     check(not path.exists(), f'{path} exists. Delete it or choose another name.')
     tracks = data['tracks']
     roles = {t: next(r for r, p in HINTS if re.search(p, t, re.I)) for t in dict.fromkeys(t['type'] for t in tracks)}
@@ -397,8 +405,9 @@ def init(data, path, step):
             extra+=1
             if i<0:plan['preroll']=extra
             else:plan['inserts'][i]=extra
+    if fps: plan['preroll'], plan['inserts'], plan['fps'] = 0, [0] * (len(data['files']) - 1), fps                       # a video already has every frame: nothing to invent between two of them
     if len(data['files']) == 1: plan['preroll'], plan['tail'] = max(6, plan['preroll']), 6      # one picture: everything before and after it is a proposal
-    plan['space'] = space.draft(data, plan)
+    plan.update(force2d.draft(data, plan, parts))
     path.write_text(json.dumps(plan, ensure_ascii=False, indent=1), 'utf-8')
     print('origin', o, f'from {lines} motion lines'); print('roles', roles)
     print('preroll', plan['preroll'], 'inserts', plan['inserts'])
@@ -411,7 +420,7 @@ def init(data, path, step):
         i = max(i for i, x in enumerate(names[a]['boxes']) if x)
         print(' ', a, '->', b, f'frame {i}->{i+1}', center(names[a]['boxes'][i]), center(names[b]['boxes'][i + 1]))
 
-def validate(data, plan):
+def validate(data, plan, parts=()):
     n, ids = len(data['files']), {t['id']: t for t in data['tracks']}
     check(n>=1 and len(data['images'])==n and len(ids)==len(data['tracks']), 'Require aligned images and unique IDs')
     check(len({(x['w'],x['h']) for x in data['images']})==1,'Align dimensions before measuring motion')
@@ -447,7 +456,10 @@ def validate(data, plan):
         end = max(i for i, x in enumerate(ids[a]['boxes']) if x); start = min(i for i, x in enumerate(ids[b]['boxes']) if x)
         check(start == end + 1 and end not in plan.get('tracks', {}).get(a, {}).get('drop', []) and start not in plan.get('tracks', {}).get(b, {}).get('drop', []),
               f'Link {a} {b} must join a last trusted frame to a first trusted frame right after it')
-    if plan.get('space'): space.validate(data, plan)
+    if parts:
+        check('space' not in plan, 'This plan is from before motion became 2D: move its `space` to the plan of vfx-3d (shape.py init does it), then delete it here')
+        force2d.validate(data, plan, parts, check)
+        q = plan.get('shift'); check(q is None or len(q) == n and all(len(v) == 2 for v in q), f'shift is one [x, y] per picture: how far the camera had moved the scenery, in pixels')
 
 def shrink(src, quality):
     raw = base64.b64decode(src.split(',', 1)[1])
@@ -455,8 +467,8 @@ def shrink(src, quality):
     buf = io.BytesIO(); im.save(buf, 'WEBP', quality=quality)
     return 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode()
 
-def render(book, data, plan, quality):
-    validate(data, plan)
+def render(book, data, plan, quality, parts, write=True):
+    validate(data, plan, parts)
     check(0<=quality<=100,"Use quality 0..100")
     m, n = Model(data, plan), len(data['files'])
     times = [(j / (plan['preroll'] + 1) - 1) for j in range(1, plan['preroll'] + 1)]
@@ -494,24 +506,17 @@ def render(book, data, plan, quality):
             dr=size(sub(center(b),m.o))-size(sub(center(a),m.o))
             if jump>plan.get('step',32)+.1 or (t['role']=='burst' and dr<-2.5):
                 issues.append(dict(id=t['id'],step=j+1,px=round(jump,1),radial=round(dr,1)))
-    print('Check large steps or returning sparks:',len(issues),issues[:8])
-    room = space.build(data, plan, m, times) if plan.get('space') else None
-    if not room: print('No space section in the plan: the report stays 2D. Add one, see references/space.md')
-    else:
-        print('3D camera', {k: room['camera'][k] for k in ('focal_px', 'pitch_deg', 'height_m')}, 'anchors', room['anchors'])
-        for c in room['components']: print('OK ' if not c['bad'] else 'BAD', c['id'], c['mode'], 'items', c['count'], 'flat', c['flat'], 'radius', c['radius'], 'ref error px', c['err'], *c['bad'], *('? ' + h for h in c['hint']), sep=' | ')
-        for v in room.get('vectors', []): print('OK ' if not v['bad'] else 'BAD', 'vector', v['id'] + ('*' if v['main'] else ''), v['kind'], v['name'], 'dir', v['dir'], '→ ' + ' '.join(v['use']), *v['bad'], *(('✓ ' + x) for x in v['say']), sep=' | ')
-        if 'curves' in room and not room['vectors']: print('BAD | vector | the plan has no overall force vectors. Write space.vectors first, see references/physics.md')
-        for q in room['solids']: print('OK ' if not q['bad'] else 'BAD', 'solid', q['id'], q['name'], f"{q['shape']}, {q['matter']}, {q['hold']}", 'gives ' + ', '.join(q['gives']), *q['bad'], *(('✓ ' + x) for x in q['say']), sep=' | ')
-        if room.get('vectors') and not room['solids']: print('BAD | solid | the plan names no hard thing. Write space.solids: the floor, the body that is hit, the weapon and the figure that fire. See references/physics.md section 2')
-        for f in room.get('forces', []): print('OK ' if not f['bad'] else 'BAD', 'force', f['id'], f['kind'], f['time'], *f['bad'], *(('✓ ' + x) for x in f['say']), sep=' | ')
-    if room is not None and data.get('families'):
-        room['small'] = small.audit(plan['space'], data['families'])
-        for r in room['small']: print('OK ' if not r['bad'] else 'BAD', 'small', r['id'], r['kind'], r['count'], *(f"{k} {r[k]}" for k in ('grow', 'life', 'hold', 'die', 'after', 'lag') if k in r), *r['bad'], sep=' | ')
-    elif room is not None: print('BAD | small | the bbox report has no families. Lightning, rays, sparks and smoke will share one motion. Run sweep.py lines and soft in vfx-bbox first')
+    if not plan.get('fps') or plan['preroll'] or any(plan['inserts']): print('Check large steps or returning sparks:',len(issues),issues[:8])
+    flat = force2d.audit(data, plan, parts, plan.get('shift')); line = lambda q, *w: print('OK ' if not q['bad'] else 'BAD', *w, *q['bad'], *('✓ ' + x for x in q['say']) if 'say' in q else '', sep=' | ')
+    for v in flat['forces']: line(v, 'force', v['id'] + ('*' if v['main'] else ''), v['kind'], v['name'], force2d.say_way(v['dir']) if v['dir'] is not None else 'mọi phía', '→ ' + ' '.join(v['parts']))
+    for q in flat['bodies']: line(q, 'body', q['id'], q['what'], q['name'], 'gives ' + ', '.join(q['gives']))
+    for q in flat['laws']:
+        g = q['measured']; line(q, 'law', q['id'], '+'.join(q['does']), q['force'], ' '.join(f'{k} {g[k]:g}' if force2d.num(g[k]) else f'{k} {g[k]}' for k in ('one', 'way', 'keep', 'total', 'grow', 'sweep', 'scroll', 'turn', 'mark_way', 'mark_same', 'fall', 'brake') if g.get(k) is not None))
+    wrong = sum(len(q['bad']) for k in ('forces', 'bodies', 'laws') for q in flat[k]); print(f"{len(flat['forces'])} forces, {len(flat['bodies'])} bodies, {len(flat['laws'])} parts, {wrong} BAD")
+    if not write: return
     images = data['images'] if quality==0 else [dict(w=x['w'], h=x['h'], src=shrink(x['src'], quality)) for x in data['images']]
     payload = dict(title=plan['title'], notes=plan.get('notes', ''), files=data['files'], images=images, origin=plan['origin'], times=times,
-                   tracks=tracks, arrows=[m.arrows(i) for i in range(n)], stats=stats, plan=plan, issues=issues, space=room)
+                   tracks=tracks, arrows=[m.arrows(i) for i in range(n)], stats=stats, plan=plan, issues=issues, flat=flat)
     json.dumps(payload, allow_nan=False)
     book.put('motion', payload)
     print('sources', n, 'black frames', len(times), 'inserted', len(times) - n)
@@ -519,26 +524,28 @@ def render(book, data, plan, quality):
     book.save()
 
 if __name__ == '__main__':
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     sys.stdout.reconfigure(encoding='utf-8')
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('command', choices=['init', 'render', 'plan', 'space']); p.add_argument('folder', type=Path); p.add_argument('plan', type=Path)
+    p.add_argument('command', choices=['init', 'check', 'render', 'plan']); p.add_argument('folder', type=Path); p.add_argument('plan', type=Path)
     p.add_argument('--step', type=float, default=32, help='init: longest comfortable jump in pixels between two frames')
+    p.add_argument('--fps', type=float, default=0, help='init: the pictures are consecutive frames of a video at this rate, so no in-betweens are added')
     p.add_argument('--quality', type=int, default=0, help='render: 0 keeps the exact source, 1..100 uses WebP')
     a = p.parse_args()
     try:
         book = Book(a.folder)
-        if a.command != 'render': check(not a.plan.exists(), f'{a.plan} exists. Delete it or choose another name.')
+        if a.command in ('init', 'plan'): check(not a.plan.exists(), f'{a.plan} exists. Delete it or choose another name.')
         if a.command == 'plan':
             a.plan.write_text(json.dumps(book.need('motion')['plan'], ensure_ascii=False, indent=1), 'utf-8'); print(a.plan)
-        elif a.command == 'space':
-            d = book.need('motion'); check(d.get('space'), 'The Motion step has no 3D motion. Add space to its plan and render again.')
-            a.plan.write_text(json.dumps(dict(title=d['title'], files=d['files'], note='time 0 is image 1, metres, y up, floor y = 0', **d['space']), ensure_ascii=False), 'utf-8')
-            print(a.plan, len(d['space']['items']), 'items,', len(d['space']['components']), 'components'); c = d['space'].get('clock')
-            if c: print('Seconds of each picture, for form3d.py:  --clock ' + ','.join(f'{i:g}:{s:g}' for i, s in c if i == int(i)))
         else:
-            data = book.need('bbox')
+            data, parts = source(book)
             check(len(data['files']) >= 1, 'Need a source image')
             if a.command == 'init':
-                check(a.step > 0, 'Use a positive step'); init(data, a.plan, a.step)
-            else: render(book, data, json.loads(a.plan.read_text('utf-8-sig')), a.quality)
+                check(a.step > 0 and a.fps >= 0, 'Use a positive step and fps'); init(data, a.plan, a.step, parts, a.fps)
+            else: render(book, data, json.loads(a.plan.read_text('utf-8-sig')), a.quality, parts, a.command == 'render')
     except (ValueError, KeyError) as e: sys.exit(f'Error: {e}')

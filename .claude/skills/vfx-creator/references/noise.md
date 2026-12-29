@@ -12,6 +12,7 @@ Nhiễu trả lời **một** trong bốn việc. Nói được việc nào rồ
 | Đẩy UV đi | `warp` | mềm, không cạnh gắt, đốm to |
 | Làm vân nhìn thấy | `main`, vân thứ hai | có dáng đọc được, thớ theo chiều chạy |
 | Che lặp, chia đậm nhạt | `mask` | to hơn vân 3 lần trở lên |
+| **Là chính hình đó** (vành lửa sôi, lưỡi lửa mỗi khung một khác) | `erode`, cùng `params.noise` | độ xám trải đều 0..1, đốm đúng cỡ đo trên video, `tex.main` là mask |
 
 Mục: [Vẽ và soát](#vẽ-và-soát) · [Chọn hình](#chọn-hình) · [Vì sao một ô nhiễu tan xấu](#vì-sao-một-ô-nhiễu-tan-xấu) · [Các núm](#các-núm) · [Vỡ từng mảnh](#vỡ-từng-mảnh) · [Nhiễu xoáy](#nhiễu-xoáy) · [Chi phí](#chi-phí) · [Nguồn](#nguồn)
 
@@ -25,6 +26,8 @@ python scripts/noise.py sheet TAM/nhieu.png smoke fire ink    # lát 2×2 và h�
 python scripts/noise.py check TAM/tex/*.png                   # mép ghép, dồn cục, thớ, lưới
 python scripts/noise.py even kho.png TAM/tex/nz-kho.png       # trải đều độ xám một ô có sẵn
 ```
+
+Có video ref thì đừng chọn bằng cảm giác: `python ../vfx-texture/scripts/noisefit.py fit` tìm công thức, số ô, uốn, tốc độ trôi và ra luôn `nz-ID.png`, `nz-ID-uon.png`, mask, số cho `params.noise` ([from-video.md](../../vfx-texture/references/from-video.md)). Mỗi part nhiễu một ô riêng.
 
 Nhìn tờ `sheet` trước khi chọn. Cột tan 50% nói thật hơn ảnh ô: hai ô nhìn giống nhau có thể tan ra hai dáng khác hẳn.
 
@@ -97,7 +100,7 @@ Lấy một nhiễu cao độ, đi vuông góc với sườn dốc của nó: đ
 
 - Hình cuộn trong sprite: `params.curl` ([techniques.md](techniques.md#trôi-theo-xoáy)).
 - Vân sợi: công thức `wisp`.
-- Đường bay của hạt: `vfx-motion`, xem [curves.md](../../vfx-motion/references/curves.md) của skill đó.
+- Đường bay của hạt: `vfx-3d`, xem [curves.md](../../vfx-3d/references/curves.md) của skill đó.
 
 ## Chi phí
 

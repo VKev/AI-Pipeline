@@ -16,7 +16,7 @@ Người xem chê nhát chém vì ba lỗi này trước mọi thứ khác. `pag
 Tay và kiếm quay quanh vai, nên mũi kiếm vẽ **một cung tròn trên một mặt phẳng**. Cả nhát chém, kể cả bổ xuống rồi quét về, thường vẫn là một vòng tròn duy nhất đi tiếp. Đo trong thư viện: các mesh `SM_Trail_*` dùng nhiều nhất vênh khỏi mặt phẳng 0–0,1%, bán kính ngoài không đổi, cung 288°.
 
 - Không đoán độ sâu cho từng điểm trên đường kiếm rồi nối lại. Ở camera ref nhìn khớp, xoay đi thì gãy khúc. Lần làm sai: vênh 6–7%, bán kính lệch 16–33% (KN: chém stylized).
-- Tìm vòng tròn bằng `../vfx-motion/scripts/arc.py fit`, rồi `arc.py mesh` cắt ra từng đoạn vành phẳng. Mọi lớp dải, mực, sương tan dùng chung vòng đó. Lưỡi kiếm lúc dừng nằm đúng trên bán kính.
+- Tìm vòng tròn bằng `../vfx-3d/scripts/arc.py fit`, rồi `arc.py mesh` cắt ra từng đoạn vành phẳng. Mọi lớp dải, mực, sương tan dùng chung vòng đó. Lưỡi kiếm lúc dừng nằm đúng trên bán kính.
 - Mỗi nhát trong combo có thể nghiêng một kiểu, nhưng **trong một nhát** không vặn, không lượn sóng. Muốn nhìn ngang vẫn thấy mặt thì nghiêng cả mặt phẳng, hoặc thêm nhát thứ hai lệch 10–20°.
 - Nhìn dọc theo mặt chém thì dải mảnh lại, đúng như kiếm thật. Ghi `"flat": true` cho component dải, đừng vặn dải để chữa góc này.
 
@@ -56,7 +56,7 @@ Móc, vuốt, lưỡi lửa, vành gai, sao: phóng to, xoay rồi mờ đi vẫ
 Đúng cung, đúng nhịp mà lòng dải là vài thoi vẽ sẵn thì vẫn như giấy dán. Lỗi này không lộ ở ảnh toàn cảnh, chỉ lộ khi phóng to.
 
 - Ảnh hình giữ dáng, hai lớp sợi trượt bên trong và **ăn vào mép**. Công thức: [techniques.md](../techniques.md#mask-chồng-texture-này-cắt-theo-hình-của-texture-kia).
-- Có video ref thì dáng từng khung lấy từ ref: `closeup.py strip` để đọc, `trace.py take` để lấy khuôn khe, lỗ, chỗ trắng, `water.py band` để dựng. Đừng thay bằng một dáng co giãn.
+- Có video ref thì đọc từ nó cỡ, giờ tới, giờ rút, chỗ khe và lỗ (`closeup.py strip`), rồi dựng bằng **một** dáng cộng `head`, `tail`, `dissolve` và sợi chảy. Lấy khuôn khe, lỗ từ khung rõ nhất bằng `trace.py take` khi vẽ tay không ra.
 - Chất lỏng, lửa: dải là **nhiều dòng tách nhau**. Mask cắt mở lỗ dần theo tuổi, hai ba dòng rõ nhất làm lớp riêng lệch cao độ. [mask cắt](../liquid.md#mask-cắt-từ-một-tấm-thành-nhiều-dòng) và [dòng riêng lệch cao độ](../liquid.md#dòng-riêng-lệch-cao-độ).
 - Đỉnh dải thường dạt ra ngoài thêm 5–20 cm sau khi kiếm qua (KN: chém nước). Nắn bằng `closeup.py fit`, soát bằng `closeup.py ride`.
 - Đầu dải tới và đuôi dải rút theo từng quãng. Cả dải cùng hiện hoặc cùng mờ là hỏng.

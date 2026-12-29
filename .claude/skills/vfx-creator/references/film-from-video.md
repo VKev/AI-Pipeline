@@ -2,7 +2,17 @@
 
 **Loại:** Cách làm.
 
-Đọc khi đủ ba điều: ref là video **của chính người dùng**, hình đổi đường bao gần như mỗi khung (khói rách, lửa, vết nứt, ký hiệu nhiều vòng), và dựng bằng công thức hai lần vẫn trượt `likeness.py`. Được đúng hình, đúng nhịp. Mất khả năng đổi dáng, kéo dài, đặt nhiều bản cạnh nhau: người dùng cần nhiều biến thể thì đừng dùng cho hình chính. Luôn báo tờ nào nhấc từ video.
+**Lựa chọn cuối, cho từng lớp một, không bao giờ cho cả effect.** Cách mặc định là [layers.md](layers.md): tách lớp, mỗi lớp một hình vẽ, biến đổi bằng nhiễu và thời gian. Chỉ đọc tệp này khi đủ cả năm điều:
+
+1. ref là video **của chính người dùng**;
+2. đã tách tới lớp nhỏ nhất và đang nói về đúng **một** lớp;
+3. lớp đó đã dựng thử bằng nhiễu, thời gian, nhiều hạt lệch giờ, nhìn thấy còn thiếu gì và ghi được vào `whyFrames`;
+4. thứ còn thiếu là hoa văn riêng không theo luật nào (ký hiệu nhiều vòng, một khung nổ đặc biệt), không phải lửa, khói, bụi, bọt, vệt sáng;
+5. người dùng chấp nhận lớp đó chỉ đúng một nhịp, một góc, không đổi dáng được. Không chắc thì hỏi.
+
+Mất: khả năng đổi dáng, kéo dài, đặt nhiều bản cạnh nhau, nhìn từ góc khác. Hay kéo theo: người và vật khác dính vào hình, lỗ ở chỗ bị che, quầng mang nét của lớp dưới. Luôn báo tờ nào nhấc từ video.
+
+Hay gặp hơn là chỉ cần **một** khung rõ nhất làm khuôn để vẽ một hình tĩnh: [lifting.md](lifting.md).
 
 Mục: [Cách nghĩ](#cách-nghĩ) · [Mỗi thứ thuộc mặt nào](#mỗi-thứ-thuộc-mặt-nào) · [Các bước](#các-bước) · [Mặt khác](#mặt-khác) · [Hàm dùng lại](#hàm-dùng-lại) · [Lỗi đã gặp](#lỗi-đã-gặp)
 
@@ -23,9 +33,10 @@ Hỏi: *camera đi vòng quanh thì nó ở yên trên sàn, đứng tại chỗ
 | vòng ký hiệu, vòng sóng, vũng sáng, vết nứt, vết cháy, ánh hắt lên sàn | sàn | `face:"floor"`, `z:"fit"` | tự đúng |
 | ký hiệu **bay lơ lửng** thật (thấy bóng, thấy khe hở với sàn) | mặt ngang ở độ cao h | `face:"floor"`, `y:"fit"` | tự đúng |
 | tia laser, cột sáng, tia sét | tấm đứng | `face:"stand"`, `with` phim sàn | thêm `top:true` |
-| lửa cháy trên sàn | tấm đứng, **chân chạm sàn**, vẽ sau sàn | xem [Mặt khác](#mặt-khác) | bản tròn |
-| sương, quầng, hơi phía sau | tấm quay về camera, **tan dần ở chân** | xem [Mặt khác](#mặt-khác) | bản tròn |
-| quả cầu, vỏ đá | mặt cầu | xem [Mặt khác](#mặt-khác) | vỏ kín |
+| lửa cháy trên sàn | không làm phim: nhiều lưỡi lửa, xem [layers.md](layers.md) | | tự đúng |
+| sương, quầng, hơi phía sau | không làm phim: `fall` hoặc cụm khói có `curl` | | tự đúng |
+| vỏ nổ rách, vỏ điện, chùm gai, sét quanh lõi | tấm quay về camera, 2–3 lớp lệch sâu | `card` ở bước 3D | tự đúng |
+| quả cầu, vỏ đá: vật đặc, kín | mặt cầu | xem [Mặt khác](#mặt-khác) | vỏ kín |
 | vành khói thấp | dải cong ôm trục | xem [Mặt khác](#mặt-khác) | vành kín |
 | hạt, tia bắn, đá | không làm phim: hạt 3D | `foam.py`, `camera.py lift` | tự đúng |
 

@@ -18,7 +18,7 @@ Một góc không nói được độ sâu. Mảng bọt đặt gần camera g�
 
 ## Vòng làm việc
 
-1. **Camera của từng góc ref.** Giải một lần ở bước Motion: [several-views.md](../../vfx-motion/references/several-views.md) ra `views.json`. Ref một góc thì bỏ qua mục này.
+1. **Camera của từng góc ref.** Giải một lần ở bước 3D: [several-views.md](../../vfx-3d/references/several-views.md) ra `views.json`. Ref một góc thì bỏ qua mục này.
 2. **Chọn góc và giây sẽ soi.** Mặc định ba giây: lúc nhiều thứ cùng hiện nhất, giữa chừng, lúc tan. Lúc tan hay bị bỏ quên và thường sai nhiều nhất. Effect dài hoặc nhiều pha thì tự đặt `--at`, mỗi pha một giây.
 
    ```sh
@@ -48,9 +48,9 @@ Số góc cùng báo một lỗi là manh mối chính, `measure` đã gộp s�
 
 | Lỗi | Ở hầu hết các góc | Chỉ ở một hai góc |
 |---|---|---|
-| **thiếu** hình | thiếu hẳn một part hoặc một lớp: `vfx-parts`; cung đi chưa đủ dài: `vfx-motion` | có nét chỉ thấy từ góc đó: thêm vào kiểm kê ở `vfx-bbox` rồi `vfx-parts`; hoặc dạng quá mỏng khi nhìn cạnh: `vfx-3d` |
+| **thiếu** hình | thiếu hẳn một part hoặc một lớp: `vfx-parts`; cung đi chưa đủ dài: `vfx-3d` | có nét chỉ thấy từ góc đó: thêm vào kiểm kê ở `vfx-bbox` rồi `vfx-parts`; hoặc dạng quá mỏng khi nhìn cạnh: `vfx-3d` |
 | **thừa** hình | to quá, sống lâu quá: cỡ, curve | tấm quay về camera hoặc tấm sàn xòe ra ở góc đó: đổi dạng ở `vfx-3d`, hoặc cho mờ theo góc nhìn (`edgeOn`, `band.graze`) |
-| **lệch** chỗ | sai tâm hoặc sai giờ: `vfx-motion`. Góc chính khớp mà **mọi góc còn lại** cùng lệch: sai độ sâu | sai trục, độ nghiêng, hoặc sai **kiểu quay**: `axis`, `lean`, `form` ở `vfx-3d` |
+| **lệch** chỗ | sai giờ hoặc sai hướng ngay trên ảnh: `vfx-motion`; sai tâm: `vfx-3d`. Góc chính khớp mà **mọi góc còn lại** cùng lệch: sai độ sâu, `vfx-3d` | sai trục, độ nghiêng, hoặc sai **kiểu quay**: `axis`, `lean`, `form` ở `vfx-3d` |
 | **sáng** hơn, tối hơn | mức sáng, `ramp` | lớp cộng sáng chồng nhau theo hướng nhìn đó, hoặc mặt trước mặt sau khác nhau |
 | **quầng** thiếu | quầng hẹp hoặc tắt sớm: curve của lớp quầng | quầng nằm trong một mặt nên mất ở góc nhìn sát mép: cho quầng quay về camera dọc đúng đường của hình. Quầng lệch hẳn sang một bên thì sai tâm |
 | **nét** nhiều hơn, ít hơn | mật độ nét của texture: `vfx-texture` | texture bị ép hoặc giãn ở góc đó: chiều UV, cỡ |
@@ -124,16 +124,17 @@ Khi ghép phần ref không cho thấy:
 
 ## Đi một vòng: máy chặn gì, mắt chấm gì
 
-`measure` không kèm `--view` tự đi một vòng: từng component đứng một mình, ở mười một góc và ở góc giữa lúc đổi bản, năm giây trong đời nó, so với **chính nó ở góc ref**. Bản đo cả khung hình không thấy gì: bản hỏng và bản đúng ra cùng một số.
+`measure` không kèm `--view` tự đi một vòng: từng component đứng một mình, ở mười một góc và ở góc giữa lúc đổi bản, năm giây trong đời nó, so với **chính nó ở góc ref**. Camera xoay quanh tâm các hạt đang sống ở giây đó, nên component nổ ở nhiều chỗ khác nhau vẫn đứng giữa khung. Bản đo cả khung hình không thấy gì: bản hỏng và bản đúng ra cùng một số.
 
 | Máy báo | Thường là | Sửa |
 |---|---|---|
-| hở N° ở phía camera ref không thấy | khói hoặc vỏ chỉ có nửa trước | vòng kín khi nhìn từ trên, hoặc vỏ đủ 360° |
-| thủng, hình vỡ, rỗng một bên | nửa vỏ cầu, tấm ghép ở hông | vỏ đủ 360°, hoặc `rig` |
+| hở N° ở phía camera ref không thấy | khói hoặc vỏ chỉ có nửa trước (component có dải chạy dọc đường thì không xét) | vòng kín khi nhìn từ trên, hoặc vỏ đủ 360° |
+| thủng, hình vỡ, rỗng một bên | nửa vỏ cầu, tấm ghép ở hông | vật đặc, khiên: vỏ đủ 360°, hoặc `rig`. Vỏ nổ, cụm điện vốn đã rách: đừng làm vỏ, dùng 2–3 tấm quay về camera lệch sâu (`card` của `vfx-3d`) |
+| quả bóng nhăn, mảnh vỏ cong, lưỡi liềm ôm một quả tròn; góc ref vẫn trùng khít | hình của một góc trải lên cầu, chén, vòm thật | về bước 3D: đổi sang `card`, thứ có trục thì tấm khóa trục `velocity` kèm một `disc` chỉ hiện khi mắt gần thẳng trục (`graze`). `form3d.py check` báo `DÁN CONG` khi uv là đúng phép chiếu của một camera; trường hợp đã vẽ lại theo kinh vĩ thì nó im, phải xoay gần mà nhìn |
 | chỉ còn N% diện tích, mất hẳn hình | tấm đứng yên nhìn đúng mép | `rig`, hoặc bản thứ hai với `sight` |
-| tối còn N% | phim trải tới chỗ trống | lấp từ mảng thấy được |
+| tối còn N% | hình vẽ chưa trọn, trải tới chỗ trống | vẽ cho trọn |
 
-Còn lỗi thì `publish` từ chối. Component vốn chỉ có một phía (bụi hất về trước, máu văng theo nhát chém) thì ghi `"oneSide": "lý do"` vào component đó, từ 20 chữ trở lên. Đừng dùng nó để cho qua một khối làm dở.
+Lỗi **nặng** (mất hẳn hình, thủng, hở) thì `publish` từ chối; lỗi nhẹ (co, tối, dẹt, phình) thì chỉ nhắc, mắt quyết. Thứ nằm sàn dẹt khi nhìn thấp là đúng, máy không tính. Component vốn chỉ có một phía (bụi hất về trước, máu văng theo nhát chém) thì ghi `"oneSide": "lý do"` vào component đó, từ 20 chữ trở lên. Đừng dùng nó để cho qua một khối làm dở.
 
 **Máy không thấy** mép cắt thẳng, mép đĩa lộ, góc nhọn, mảng xám sống một khung: effect vẽ tay vốn đầy mép thẳng nên không có số nào tách được. Hai tờ `*-vong1.jpg`, `*-vong2.jpg` dành cho việc đó: mười hai góc, mười bốn giây, hàng đầu là góc ref. Đọc **từng cột**, hỏi hàng nào kém hàng đầu. Rồi phóng to từng khung của đoạn chớp và đoạn khối này nhường chỗ cho khối kia, vì lỗi hay chỉ sống một tới ba khung.
 

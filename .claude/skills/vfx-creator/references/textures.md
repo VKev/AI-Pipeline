@@ -62,7 +62,7 @@ Nhóm `puff` (7 lưới ô, vẽ tay cho một vụ nổ: hai dáng lửa, khói
 
 Hình và vân phải là **hai ảnh khác nhau**. Một ảnh vừa giữ dáng vừa có vân thì cuộn nó là mất dáng, để yên là đứng hình. Cách chồng: [techniques.md](techniques.md#mask-chồng-texture-này-cắt-theo-hình-của-texture-kia). Họ `splash` có `drift` cũng dùng ảnh dữ liệu: A khoảng cách tới mép, R độ đặc, G B hướng trôi. Họ `water` có thêm ô `foam` và `clip` (mask cắt khoét lỗ); ô `main` là ảnh dữ liệu bốn kênh (chỗ trắng, tông, mép nước dày, mép ngoài) chứ không phải tranh, mở ra thấy có màu là đúng.
 
-Có ref thì khuôn của ô `main` lấy bằng cách kéo thẳng ref, bọt và mảnh văng lấy từng mảng của ref thành flipbook khoảng cách tới mép: cả hai ở [from-ref.md](from-ref.md).
+Có ref thì khuôn của ô `main` lấy bằng cách kéo thẳng ref, bọt và mảnh văng vẽ 4–6 hình theo dáng mảng của ref: cả hai ở [from-ref.md](from-ref.md).
 
 Ô không dùng thì để trắng.
 
@@ -110,7 +110,7 @@ Với các mesh `arc-*` và texture `slash-*`: trái ảnh (u = 0) là **đầu*
 
 ## Vẽ texture mới
 
-Hình chính của effect thì vẽ riêng, theo [painting.md](painting.md): chọn cách vẽ, bộ cọ `scripts/paint.py`, tờ soát. Mục này giữ phần đồ nét từ ref và các luật chung về hình.
+Có ref thì hình chính đã cắt sẵn ở bước Texture ([from-video.md](../../vfx-texture/references/from-video.md)), dùng nguyên. Không có thì vẽ riêng, theo [painting.md](painting.md): chọn cách vẽ, bộ cọ `scripts/paint.py`, tờ soát. Mục này giữ phần đồ nét từ ref và các luật chung về hình.
 
 Realistic: mô phỏng khói lửa rồi render ra lưới 6×6 hoặc 8×8, kênh xám giữ sáng tối hoặc nhiệt, alpha giữ độ phủ; hoặc tô màu lại `real-*`. Hai cách dưới đây dành cho **hình vẽ tay**, nơi hình méo, lệch, dày mỏng khác nhau là yêu cầu chứ không phải lỗi:
 

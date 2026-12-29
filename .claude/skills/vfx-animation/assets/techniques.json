@@ -65,7 +65,7 @@
  },
  "flipbook": {
   "name": "Chạy từng ô",
-  "does": "Mỗi khung một hình vẽ khác. Dùng khi dáng đổi hẳn: lửa bùng, khói cuộn. Hình khung sau vẫn là hình khung trước thì dùng Trôi theo vector.",
+  "does": "Lựa chọn cuối, khi luật đổi, nhiều hạt lệch giờ và tách thêm lớp đều không ra. Mỗi ô một hình vẽ mới, 4–16 ô, không chép khung video.",
   "needs": "Sheet 4–16 ô, cùng tâm, cùng cỡ",
   "set": "frame.grid, frame.frames, họ flipbook",
   "seen": "9% số lớp; lưới hay gặp 2×4, 3×2, 4×4; khoảng 15 hình mỗi giây",
@@ -73,7 +73,7 @@
  },
  "vectors": {
   "name": "Trôi theo vector",
-  "does": "Mỗi điểm trên hình biết mình trôi đi đâu ở bước sau. Hình cũ trôi tới, hình mới trôi lui, gặp nhau giữa chừng: sợi dời, uốn, mảnh đi, đứt, chứ không nháy sang dáng khác.",
+  "does": "Lựa chọn cuối, cùng điều kiện với Chạy từng ô. Mỗi điểm trên hình biết mình trôi đi đâu ở bước sau, nên sợi dời, uốn, đứt chứ không nháy sang dáng khác.",
   "needs": "Sheet nhiều bước của cùng một mảng: A khoảng cách tới mép, R độ đặc, G B hướng trôi",
   "set": "params.drift, frame.run, frame.blend, film theo giờ thật; họ splash",
   "seen": "Không có trong thư viện 342 effect. Là cách làm quen dùng cho sheet khói, lửa, nước mô phỏng",
@@ -121,7 +121,7 @@
  },
  "morph": {
   "name": "Biến hình",
-  "does": "Trộn dáng A sang dáng B trong vài khung, không cắt cứng.",
+  "does": "Lựa chọn cuối. Trộn dáng A sang dáng B trong vài khung. Thử hai lớp nối nhau trước: lớp sau lộ ra khi lớp trước tan.",
   "needs": "Hai ô cùng tâm, cùng khối lượng",
   "set": "tex.from, morph",
   "seen": "Dùng ở chỗ khối nổ chuyển sang khói",

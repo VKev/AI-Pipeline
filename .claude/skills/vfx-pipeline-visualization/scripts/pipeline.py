@@ -17,12 +17,20 @@ import argparse, json, os, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from book import HERE, LEGACY, RUNTIME, SKILL, SOURCE, Book, layers_of, package, stop
+from book import GATED, HERE, LEGACY, RUNTIME, SKILL, SOURCE, Book, layers_of, package, stop
 
 # thứ tự chạy, và câu nói bước đó cho biết gì
-ORDER = [("bbox", "trong ảnh có gì"), ("motion", "lực và đường bay 3D"), ("parts", "gộp thành part và nhóm"), ("d3", "part nào là khối 3D, mesh, hay tấm quay về camera"),
-         ("texture", "part nào cần texture, kiểu gì, hình gì; phần nào để shader"), ("animation", "part nào động nhờ shader đổi texture"),
-         ("post", "hiệu ứng nào chạy trên cả khung hình: tách màu, chớp, rung, nhiễu rìa"), ("creator", "dựng effect chạy được")]
+ORDER = [("bbox", "trong ảnh có gì"), ("parts", "gộp thành part và nhóm, mỗi part một đồng hồ"), ("motion", "lực và đường bay 3D của từng part"), ("d3", "part nào là khối 3D, mesh, hay tấm quay về camera"),
+         ("post", "hiệu ứng nào chạy trên cả khung hình: tách màu, chớp, rung, nhiễu rìa; ảnh ref nào vì thế bị méo"),
+         ("texture", "part nào cần texture, kiểu gì, hình gì, lấy từ đâu; phần nào để shader"), ("animation", "part nào động nhờ shader đổi texture"), ("creator", "dựng effect chạy được")]
+
+
+def gated(b, k):
+    """cổng dựng lại của bước này: qua, còn lỗi, hay chưa đo"""
+    if k not in (*GATED, "creator") or not b.has(k):
+        return ""
+    g = b.meta.get("gates", {}).get(k) or {}
+    return " | cổng CHƯA ĐO" if g.get("rev") != b.rev(k) else (" | cổng QUA" + ("" if g["n"] else " (máy không đo được gì, chỉ dựa vào mắt)")) if g["ok"] else f" | cổng HỎNG {sum(not q.get('why') for q in g['bad'])} lỗi"
 
 
 def status(folder):
@@ -31,8 +39,8 @@ def status(folder):
     print(b.path, "" if b.path.exists() else "| chưa có trang")
     for k, what in ORDER:
         v = late.get(k)
-        print(f"  {'xong ' if b.has(k) and not (v or {}).get('hard') else 'KHÓA ' if v and v['hard'] else 'chưa '} {SKILL[k]:14} {what}" + (f" | {made[k]['at'][:16].replace('T', ' ')}" if k in made else "") + (f" | {v['text']}" if v else ""))
-    nxt = next((k for k, _ in ORDER if not b.has(k) or late.get(k, {}).get("hard")), None)
+        print(f"  {'xong ' if b.has(k) and not (v or {}).get('hard') else 'KHÓA ' if v and v['hard'] else 'chưa '} {SKILL[k]:14} {what}" + (f" | {made[k]['at'][:16].replace('T', ' ')}" if k in made else "") + (f" | {v['text']}" if v else "") + gated(b, k))
+    nxt = next((k for k, _ in ORDER if not b.has(k) or late.get(k, {}).get("hard") or any(w in gated(b, k) for w in ("CHƯA ĐO", "HỎNG"))), None)
     print("Tiếp theo:", SKILL[nxt] if nxt else "đủ các bước. Viết lời giải thích bằng init, story nếu cần" if not b.has("story") else "đủ các bước")
     loose = [f.name for f in b.path.parent.glob("vfx-*.html") if f != b.path and ".v1" not in f.name] if b.path.parent.exists() else []
     if loose:
@@ -60,7 +68,8 @@ def handed(b):
         for k, v in points(p, tx.get(p["id"], {}), d3.get(p["id"], {})).items():
             said = str((carry.get(p["id"]) or {}).get(k) or "").strip()
             if not said:
-                out.append((p["id"], k, v, "bước dựng chưa trả lời"))
+                if not layers_of(p["id"], made.get("layers") or []):      # part đã có lớp riêng thì coi như đã trả lời: mỗi lớp một hình, nhìn là biết
+                    out.append((p["id"], k, v, "bước dựng chưa trả lời và part không có lớp nào"))
             elif not said.lower().startswith("bỏ:") and not live & set(re.findall(r"[\w-]+", said)):
                 out.append((p["id"], k, v, f"trả lời “{said}” mà không có lớp nào như vậy"))
     return out
@@ -125,13 +134,13 @@ def gather(folder):
             d["runtime"] = run[1]
             if b.has("images") and len(d.get("refs") or []) == len(b.get("images")):
                 d["refs"] = None
-        b.put(k, d)
+        b.put(k, d, old=True)
         took.append(k)
     old = b.path if b.old else None
     if old and not b.has("story"):
         story = json.loads(SOURCE.search(old.read_text(encoding="utf-8"))[1]).get("story")
         if story:
-            b.put("story", story)
+            b.put("story", story, old=True)
             took.append("story")
     if not took:
         stop("không có gì để gom: trang đã có đủ, hoặc thư mục .output không có báo cáo rời nào")
@@ -261,7 +270,14 @@ def check(folder):
     sys.exit(0 if all(r["ok"] for r in rows) else 1)
 
 
+SAME = {"d3": "mesh", "3d": "mesh", "parts": "part", "animation": "anim"}
+
+
 def shot(folder, out, a):
+    known = {"all", *(s["id"] for s in json.loads((HERE / "assets" / "steps.json").read_text(encoding="utf-8")))}
+    a.step = a.step if a.step in known else SAME.get(a.step, a.step)
+    if a.step not in known:
+        sys.exit(f"Không có bước {a.step} trên trang. Có: {', '.join(sorted(known))}")
     q = [f"step={a.step}"] + ([f"part={a.part}"] if a.part else []) + ([f"t={a.t}"] if a.t is not None else []) + ([f"yaw={a.yaw}"] if a.yaw else []) + ([f"pitch={a.pitch}"] if a.pitch else []) + ([f"src={a.src}"] if a.src else []) + ([f"view={a.view}"] if a.view else []) + ([f"tab={a.tab}"] if a.tab else [])
     b = Browser(Book(folder).path, a.width, a.height, "#" + "&".join(q), a.ratio)
     b.p.wait_for_timeout(900)
@@ -281,7 +297,7 @@ def main():
     q = sub.add_parser("init"); q.add_argument("folder"); q.add_argument("out")
     q = sub.add_parser("story"); q.add_argument("folder"); q.add_argument("file"); q.add_argument("--take", action="store_true")
     q = sub.add_parser("shot"); q.add_argument("folder"); q.add_argument("out")
-    q.add_argument("--step", default="all"); q.add_argument("--part"); q.add_argument("--t", type=float); q.add_argument("--yaw", type=float); q.add_argument("--pitch", type=float); q.add_argument("--src", choices=["plan", "built"])
+    q.add_argument("--step", default="all"); q.add_argument("--part"); q.add_argument("--t", type=float, help="giây, không phải số ảnh"); q.add_argument("--yaw", type=float); q.add_argument("--pitch", type=float, help="độ nghiêng so với góc ref, âm là nhìn từ trên xuống: -50"); q.add_argument("--src", choices=["plan", "built"])
     q.add_argument("--view", choices=["plan", "built"], help="bước 3D, Texture, Animation: xem bản phân tích hay bản dựng"); q.add_argument("--tab", help="bước Animation: wall hoặc map")
     q.add_argument("--width", type=int, default=1500); q.add_argument("--height", type=int, default=950); q.add_argument("--ratio", type=float, default=1); q.add_argument("--full", action="store_true")
     a = ap.parse_args()
@@ -298,4 +314,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import journal
+    journal.start(__file__)
     main()

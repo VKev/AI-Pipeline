@@ -145,6 +145,13 @@ def seam(A, B, err=None):
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
+    sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) > 3 and sys.argv[1] == "up":
         k = int(sys.argv[sys.argv.index("--k") + 1]) if "--k" in sys.argv else 4; save(sys.argv[3], upscale(load(sys.argv[2]), k)); print(sys.argv[3])
     else: print(__doc__)

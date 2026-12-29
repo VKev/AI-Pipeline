@@ -4,6 +4,45 @@
 
 Đọc khi chọn `tech` cho từng part. Số để đặt và ô nhiễu: [numbers.md](numbers.md). Cách làm riêng của thân xoáy, dải chảy, chém, nước, khói: [matters.md](matters.md).
 
+## Thang kỹ thuật: thử từ trên xuống
+
+Một part là **một hình vẽ đứng yên cộng một luật đổi**. Luôn chọn bậc cao nhất trong bảng mà vẫn ra được thứ ref có. Mỗi bậc xuống là đắt hơn, cứng hơn, khó chỉnh hơn.
+
+| Bậc | Cách | Ra được |
+|---|---|---|
+| 1 | hạt: cỡ, dài, xoay, độ đặc theo `curve`; lực, đường bay, kéo dài theo tốc độ | bung, hãm, co, rơi, xoáy, tắt, rung |
+| 2 | dải màu theo tuổi (`ramp`), nhiệt riêng từng hạt | nóng rồi nguội, lửa thành khói |
+| 3 | đổi trên mặt hình. UV: `pan`, `sweep`, `strata`. Mask: `masked`. Ảnh thứ tự: `wipe`, `drain`. Nhiễu: `dissolve`, `warp`, `flow`. Dời đỉnh: dải lượn, mesh nở | chảy, quét, mọc, cháy lan, thủng, liếm, cuộn, uốn |
+| 4 | nhiều hạt của 3–4 hình vẽ, lệch giờ, cỡ, góc | khối lửa, đám khói, hoa lửa: đường bao của **cả đám** đổi liên tục dù hình nào cũng đứng yên |
+| 5 | tách thêm lớp rồi quay lại bậc 1 | mọi thứ còn thấy "đổi hẳn mỗi khung" |
+| 6 | vẽ theo khung: `flipbook`, `morph`, `vectors` | dáng đổi có thứ tự mà năm bậc trên không ra |
+
+Bậc 3 không chỉ là nhiễu. Hỏi thứ gì làm nó đổi rồi mới chọn: cháy lan từ gốc thì ảnh thứ tự, chảy dọc thì UV, bị xé thì nhiễu. Bảng đủ các món và khóa để đặt: [Bộ đồ nghề](../../vfx-creator/references/layers.md#bộ-đồ-nghề). `check` nhắc khi quá nửa số part cùng dựa vào một món nhiễu.
+
+Có video ref **không** phải lý do để xuống bậc 6. Video dùng để đo cỡ, giờ, số lượng, màu, và để biết **nhiễu nào đang chạy**. "Mỗi khung một hình khác" nghĩa là một ô nhiễu trượt trong một mask, không phải một chồng tranh.
+
+Bước Texture đã đo và ghi `made`. Lấy thẳng, đừng đoán lại:
+
+| `made` | Kỹ thuật | Số lấy từ đâu |
+|---|---|---|
+| `drawn` | `none`, hoặc `ramp` | curve của hạt |
+| `erode` | `dissolve` bằng bản đồ cháy của chính ô đó | curve ngưỡng do `warp.py` đo theo tuổi |
+| `pan` | `masked` hoặc `pan` | `noise.pan`, đồng hồ `noise.clock` |
+| `noise` | `flow`: nhiễu cắt trong mask, uốn bằng ô thứ hai | `noise.scale`, `noise.pan`, `noise.bend`, `noise.clock` |
+
+**Hai đồng hồ.** Mọi bản giống nhau ở cùng **giây của video** thì nhiễu chạy theo giờ chung (`world`). Giống nhau ở cùng **tuổi** thì chạy theo tuổi hạt (`age`).
+
+### Khi nào được vẽ theo khung
+
+Đủ cả bốn điều mới dùng, và ghi vào `whyFrames` của part (thử gì rồi, thiếu gì):
+
+1. Part đã tách tới lớp nhỏ nhất, đứng một mình vẫn thấy dáng đổi hẳn.
+2. Đã dựng thử bằng bậc 1–4 và nhìn thấy cái còn thiếu, gọi tên được nó.
+3. Nó sống từ 0,25 s, to, và là chỗ mắt nhìn vào. Hạt nhỏ, chớp ngắn thì không ai thấy khác.
+4. Từ 4 tới 16 ô vẽ mới. Quá 16 ô là đang chép video chứ không phải vẽ hoạt hình.
+
+Cả effect tối đa **một phần năm** số part ở bậc 6. `check` nhắc khi vượt.
+
 ## Bốn câu hỏi
 
 Hỏi từng part, theo thứ tự.
@@ -22,10 +61,11 @@ Hỏi từng part, theo thứ tự.
    | đuôi rút dần dọc dải thay vì tắt cả tấm | `drain` |
    | mép uốn, rung như hơi nóng | `warp` |
    | ruột cuộn mà viền đứng | `flow` |
-   | vẫn hình đó nhưng uốn, giãn, thủng dần khi bay | `vectors` |
-   | dáng đổi hẳn qua từng khung, có thứ tự | `flipbook` |
+   | vẫn hình đó nhưng uốn, giãn, thủng dần khi bay | `warp` hoặc `flow`, cộng `dissolve`, cộng kéo dài |
+   | đường bao của cả đám đổi liên tục | `none` hoặc `dissolve` trên từng hạt, `vary` rộng: nhiều hạt của 3–4 hình lệch giờ |
+   | dáng đổi hẳn, có thứ tự, đã thử các dòng trên | `flipbook` 4–16 ô, xem [điều kiện](#khi-nào-được-vẽ-theo-khung) |
    | dáng đổi hẳn, không thứ tự | `flicker` |
-   | dáng A thành dáng B một lần | `morph` |
+   | dáng A thành dáng B một lần | hai lớp nối nhau, lớp sau lộ ra khi lớp trước tan; không được mới `morph` |
    | chỉ màu đổi | `ramp` |
 
 3. **Bao lâu?** Đời dưới 0,3 s thì mắt không kịp thấy cuộn đều: dùng `sweep`, hoặc bỏ. Trên 1,2 s mà vẫn nhìn thấy thì phải có thứ gì đó tiếp tục động (`pan`, `flow`), không được đứng hình.
@@ -47,8 +87,8 @@ Chạy được chưa chắc nên chạy. Hỏi ba câu, đủ ba "có" thì cho
 | **Dải nước, dải năng lượng, vệt chém nguyên tố** | rất đẹp: hình giữ chỗ, sợi trượt bên trong | `masked`, đuôi `drain` |
 | **Khe nứt, ký hiệu phát sáng** | chỉ ánh sáng chạy, hình đứng yên | `pan` ở ô `mask` |
 | **Cung chém** | nét trượt, rồi dừng | `sweep` |
-| Múi khói, cụm bụi, cụm mây | không trượt. Đổi dáng | `flipbook`, ruột `flow` nhẹ |
-| Tấm quay về camera có hình rõ | xấu: mép đứng, ruột trôi | `none`, hoặc `flipbook` |
+| Múi khói, cụm bụi, cụm mây | không trượt. Cuộn viền, ăn dần | `flow` có `swirl`, `dissolve`; vài cụm chồng nhau lệch giờ |
+| Tấm quay về camera có hình rõ | xấu: mép đứng, ruột trôi | `none`; cần sống thì `warp` nhẹ và `dissolve` |
 | Một nét cọ có đầu có đuôi (gai, lưỡi, liềm) | xấu: đầu nét trôi khỏi mép | để hạt bay, `none` |
 | Đá, băng, kim loại, tấm sàn | xấu: vật rắn thành thạch | `none`, ánh quét ở `mask` |
 | Hoa văn, chữ, mặt vật đọc được | xấu: mất chữ | `wipe` lúc hiện, rồi đứng yên |
@@ -69,26 +109,26 @@ Quay phim và engine đều để lại vệt nhòe khi vật đi xa hơn nửa 
 | Dạng | Quét UV | Tan | Đứng yên | Nghĩa là |
 |---|---|---|---|---|
 | mesh thật (vòng, cung, ống, vỏ) | 42% | 47% | 25% | mesh đứng chỗ, texture chạy trên mặt nó |
-| tấm quay về camera | 2% | 22% | 67% | đổi cỡ, độ đặc; cần động hơn thì sheet hoặc `flow` |
+| tấm quay về camera | 2% | 22% | 67% | đổi cỡ, độ đặc; cần động hơn thì `flow`, `dissolve`, hoặc thêm hạt lệch giờ |
 
 | Part | Thường dùng | Kèm trên hạt |
 |---|---|---|
 | cung chém | `sweep` u trong **cả đời**: nét đi cùng lưỡi kiếm rồi còn trượt lên lưỡi, chậm dần, không dừng hẳn. `dissolve` từ 60% đời, lỗ tan trôi cùng nét | mesh đứng yên, giữ cỡ |
 | nét chạy trên dải chém | `pan` hoặc `sweep` nhanh hơn thân 2–3 lần, tắt trước thân | |
-| dải nước, dải lửa, dải năng lượng có video ref | `masked` + `drain`; dáng từng khung lấy từ ref | mesh đứng, đỉnh dạt ra 5–20 cm |
-| mảnh nước văng, chỉ có ảnh tĩnh | `flipbook` 6 bước lưu khoảng cách tới mép, trộn ô rồi mới cắt | bung nhanh rồi hãm, bay theo tiếp tuyến |
-| bọt, nước văng, khói, mảnh vỡ **có video ref** | `vectors`, mỗi khung ref đúng một bước, mỗi mảng giờ riêng; dáng và hướng trôi lấy từ ref. `flipbook` chỉ khi đo thấy đổi hẳn | đường đi đo từ chính mảng đó, không rải ngẫu nhiên |
-| móc, vuốt, lưỡi lửa, sao của cú trúng, sống từ 0,4 s | `flipbook` 8–16 dáng: bung, đúng dáng ref, mỏng dần, gãy | bay ra rồi hãm, xoay ít, mỗi vệt lệch nhịp |
+| dải nước, dải lửa, dải năng lượng | `masked` + `drain`: một dáng, sợi chảy trong lòng, đầu tới đuôi rút | mesh đứng, đỉnh dạt ra 5–20 cm |
+| mảnh nước văng, bọt, mảnh vỡ | `dissolve` nhiễu to + `warp`: mòn từ mép, đứt ở cổ. 4–6 hình vẽ sẵn lỗ và cổ hẹp | bung nhanh rồi hãm, kéo dài theo hướng bay; hướng xếp và khoảng trống theo ref |
+| móc, vuốt, lưỡi lửa, sao của cú trúng | 3–5 hình, mỗi hạt một giờ: `dissolve` từ gốc, `ramp` nguội | `lenCurve` vọt rồi hãm, xoay ít, mỗi vệt lệch 0–3 khung |
+| hoa lửa, cú trúng lớn | tách: lõi, khe tối, 5–12 lưỡi, vòng, quầng, kim. Không lớp nào mang cả bông | mỗi lưỡi một góc, một cỡ, một giờ |
 | vòng sóng, vết sàn | `sweep` v, rồi `dissolve` | nở nhanh rồi chững |
 | vết nứt, băng lan, chữ phép | `wipe` theo ảnh thứ tự, xong trong 0,2–0,6 s đầu | đứng yên |
 | thân lốc, miệng xoáy, cổng | `strata` 3–4 tầng, `dissolve` lúc vỡ, sợi rách trước | mesh thắt lại rồi bung |
 | thân beam, dòng năng lượng | `strata` 2–3 tầng, `warp` nhẹ ở tầng trong | co bề ngang lúc tắt |
 | khiên, vỏ cầu | `pan` chậm, `dissolve` lúc hết | nở quá cỡ rồi về |
-| luồng khói, hơi có dáng | `flipbook` 8–16 khung (hoặc `morph` 3 dáng) + `dissolve` cuối đời | gốc bám nguồn, ngọn chạy trước, chậm dần |
+| luồng khói, hơi có dáng | `flow` có `swirl` + `dissolve`, nhiễu trôi từ gốc ra ngọn; 2–4 dáng luồng | gốc bám nguồn, ngọn chạy trước, chậm dần, dài thêm 1,3–2 lần |
 | mù nền không dáng | `flow` 0,15–0,3 và `dissolve` | trôi rất chậm, mỗi mảng một hướng |
-| lửa | `flipbook`, hoặc `pan` nhiễu lên trên cộng `dissolve` | |
+| lửa cháy | `pan` nhiễu lên trên ở ô erode cộng `dissolve` theo chiều cao, `warp` | nhiều lưỡi lệch nhịp |
 | sét, tia điện | `flicker` | hiện nguyên, tắt trong 2–3 khung |
-| lõi nổ thành khói | `ramp` nguội, `morph` dáng lửa sang dáng khói | |
+| lõi nổ thành khói | `ramp` nguội trên cùng cụm bông; khói là lớp riêng ở lại sau | 8–20 cụm nở lệch giờ |
 | gai, lóe dưới 0,4 s, tia lửa, mảnh | `none` | dài ra rồi co, bay rồi hãm |
 
 ## Tổ hợp hay gặp

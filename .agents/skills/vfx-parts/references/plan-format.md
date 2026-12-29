@@ -11,6 +11,7 @@ Read this before editing the draft of `parts.py init`.
   "parts": [{
     "id": "V05", "group": "HIT", "name": "Thân lửa", "members": ["L01@1-3"],
     "shape": "Cụm quay về camera, đổi ô", "texture": "Cụm lửa cuộn nhiều múi", "blend": "alpha-hdr",
+    "carrier": "card", "copies": 1, "holds": "cả cụm 9 múi lửa, khe tối giữa múi, 12 tia ngắn quanh mép (họ thorn)",
     "motion": "Nở nhanh rồi chững", "clock": [1, 2.3, 3.9], "order": 6,
     "split": [["colour", "Tự phát sáng, còn V04 che nền."], ["clock", "Tắt trước V04."]],
     "merge": "", "style": "Múi to nhỏ lẫn lộn, năm tông đỏ tối tới vàng, mép ngoài sắc, mép trong mất dần",
@@ -35,6 +36,11 @@ Read this before editing the draft of `parts.py init`.
 | `group` | ID of the component it belongs to |
 | `members` | `ID`, `ID@2`, `ID@1-3` or `ID@1,4`, with image numbers from 1 |
 | `boxes` | optional, one `[left, top, width, height]` or null per image, for inferred layers |
+| `carrier` | required. `card`, `sheet`, `cluster`, `grains`, `trail`, `solid` or `light`: what one quad or mesh of this part already carries. Meaning and how to tell them apart: [one-part.md](one-part.md#seven-carriers) |
+| `copies` | required. How many quads or meshes are alive together, a number or `[least, most]`. Not the number of IDs |
+| `holds` | required for `card`, `sheet` and `cluster`: what is painted inside **one** of them, with counts and the codes of the stroke families. The drawing step works from this line |
+| `apart` | why one texture cannot hold this part and its neighbour together. Name the neighbour's ID. Needed when they share place, time and blend and the split has only weak reasons (`look`, `size`, `colour`, `layer`) |
+| `against` | only when `check` measures something else than `carrier` says: what the measurement got wrong, seen on `one.py sheet` |
 | `shape`, `texture` | what the layer looks like in a few words |
 | `blend` | `additive`, `alpha`, or `alpha-hdr` for bright art drawn with alpha |
 | `order` | 0 is furthest back |

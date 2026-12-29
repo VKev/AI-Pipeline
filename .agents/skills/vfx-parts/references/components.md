@@ -18,7 +18,7 @@ A component is something **a player can name** and that **hangs on one place**. 
 
 - Two things that hang on two places never share a component. Same place, other moment and other job (gathering, then release) is also two components.
 - Under 3 parts: merge into the nearest one. Over 14 parts: look again, it usually does two jobs.
-- The Motion step already has components: keep their IDs and names. Add one only for something motion could not see, such as light on the floor.
+- The component IDs written here are the components of the Motion step: it refuses other ones. Include what has no box of its own, such as light on the floor.
 - A small effect with one attachment point (one hit, one slash) is one component. Still write it down.
 
 Each component becomes one entry of `groups`. Its `why` says where it hangs and what job it does. The later steps and vfx-creator go through the effect component by component under these IDs, and the page shows one step at a time for the chosen one.
@@ -37,12 +37,14 @@ Every line of the inventory needs one home: its own part, `painted` on the part 
 
 ## 3. Own part or drawn into the carrier
 
+The inventory counts what is visible. The part list counts quads and meshes. Fifteen lines of inventory often end as three parts, because one texture holds many of them: [one-part.md](one-part.md). Start in the right column and move a line to the left only when its test is met.
+
 | Own part | Drawn into the carrier (`painted`) |
 |---|---|
 | moves, flickers or dies by its own clock | only slides along with the carrier |
 | crosses the outline of the carrier | stays inside the outline |
 | glows on its own, or covers what is behind | same light as the carrier |
-| the same stroke repeats in several places | one place, one drawing |
+| it lies on another surface: floor, around an axis, facing the eye | same surface as the carrier |
 
 ## 4. Hero shapes, joins and stacking
 

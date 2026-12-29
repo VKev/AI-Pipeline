@@ -4,7 +4,7 @@
 
 Đọc trước component đầu tiên, và đọc lại mục **Đúng khi xoay** khi có lớp phẳng, trượt hoặc mất hình lúc xoay camera.
 
-Component, part, chi tiết đã chia ở `vfx-parts`, dạng 3D ở `vfx-3d`, lực và chỗ giữ hay đổi so với ref ở `vfx-motion`. `page.py start` đã đưa hết vào `effect.json`. Ở đây chỉ còn việc **dựng cho đẹp**, từng component một.
+Component, part, chi tiết đã chia ở `vfx-parts`, lực trên ảnh ở `vfx-motion`, dạng, UV, đường bay 3D và chỗ giữ hay đổi so với ref ở `vfx-3d`. `page.py start` đã đưa hết vào `effect.json`. Ở đây chỉ còn việc **dựng cho đẹp**, từng component một.
 
 Trong `effect.json`:
 
@@ -24,7 +24,7 @@ Trong `effect.json`:
 ```
 
 - `at` là tâm mà camera quay quanh. `radius` (m) bao trọn component. `when` là khoảng giây để soát. `ref[].i` đếm từ 0. `long: true` cho thứ dài như beam: bỏ góc nhìn dọc trục khi so diện tích. `flat: true` cho thứ vốn nằm phẳng: vết sàn, vòng phép, dải của một nhát chém.
-- `changes`: chỗ nào bản dựng khác ref thì một dòng. Nháp mới có một câu chung cho component mà bước Motion chọn `remake`, viết lại cho cụ thể. Không đổi thầm.
+- `changes`: chỗ nào bản dựng khác ref thì một dòng. Nháp mới có một câu chung cho component mà bước 3D chọn `remake`, viết lại cho cụ thể. Không đổi thầm.
 - `details`: dòng nào cũng phải có lớp dựng nó hoặc lý do bỏ. `make` nói phần nhìn thấy đến từ đâu: `painted` hình vẽ, `ramp` hình đơn giản sống nhờ màu đổi theo nhiệt, `noise`, `shader`, `mesh`. Hai loại tia không chung một dòng.
 - Effect không có trang phân tích thì tự khai ba mục này, cách chia nằm ở `../vfx-parts/references/components.md`.
 
@@ -120,7 +120,7 @@ Dạng đã chọn ở bước 3D. Dựng xong mà xoay vẫn sai thì gần nh�
 
 ## Công cụ đặt hình
 
-`start` lấy đường bay từ bước Motion. Muốn đặt lại hoặc thêm:
+`start` lấy đường bay từ bước 3D. Muốn đặt lại hoặc thêm:
 
 ```sh
 # tụ lực: mười dải hút vào từ mọi phía
@@ -134,6 +134,6 @@ python scripts/form3d.py make strike --at 0,1.9,0 --core 0.3 --radius 1.6 --coun
 python scripts/form3d.py make helix --at -3.6,1.43,7.7 --to 0,1.9,0 --radius 0.35 --turn 900 --count 4 --time 0,0.2 --life 2.5,2.8
 ```
 
-`converge` chỉ dùng cho hạt rời và cho tụ lực không có hình xoáy trong ref. Ref có cánh xoáy thì vẽ từng cánh theo bước Motion (`vortex`, đúng `arms`).
+`converge` chỉ dùng cho hạt rời và cho tụ lực không có hình xoáy trong ref. Ref có cánh xoáy thì vẽ từng cánh theo bước 3D (`vortex`, đúng `arms`).
 
 Kết quả là phần `mesh, orient, emit…` của một lớp, thay vào lớp đang có. Số chỉ là điểm xuất phát: sửa tay vài dải chính cho có dáng, vì rải đều tuyệt đối cũng là một kiểu nhàm.

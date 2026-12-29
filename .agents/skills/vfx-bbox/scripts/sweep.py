@@ -79,6 +79,9 @@ def regions(mask):
     return out
 
 
+FAINT = 5.                                                                  # grey levels of contrast below which there is no edge to point at: glow and noise of the video
+
+
 def gaps(d, pics, i):
     im = pics[i]
     cell = max(4, round(im.width / 160))
@@ -94,7 +97,7 @@ def gaps(d, pics, i):
     for s in d.get('skip', []):
         if s['image'] == i + 1: mark(told, s['box'], 0)
     inside = e[area]
-    level, light = np.percentile(inside, 62), np.percentile(top[area], 45)
+    level, light = max(FAINT, np.percentile(inside, 62)), np.percentile(top[area], 45)      # a share alone always finds something, even in a plain glow
     hit = area & ~told & (e > level) & (top > light)
     out = []
     for g in regions(hit):
@@ -240,7 +243,7 @@ def main():
     f.add_argument('--base', type=int); f.add_argument('--sheet', type=Path); f.add_argument('--top', type=int, default=30)
     for p in (g, f, t): p.add_argument('folder', type=Path); p.add_argument('manifest', type=Path); p.add_argument('--image', type=int)
     g.add_argument('--sheet', type=Path); g.add_argument('--top', type=int, default=40)
-    t.add_argument('out', type=Path); t.add_argument('--rect', nargs=4, type=int); t.add_argument('--tile', type=int, default=160); t.add_argument('--scale', type=float, default=4)
+    g.add_argument('--hold', type=int, default=1, help='list only spots that are there in this many pictures in a row. 3 for a video: what flickers for one frame is a texture that slides'); t.add_argument('out', type=Path); t.add_argument('--rect', nargs=4, type=int); t.add_argument('--tile', type=int, default=160); t.add_argument('--scale', type=float, default=4)
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     d, pics = load(a.folder, a.manifest)
@@ -270,12 +273,21 @@ def main():
             cards += [(i, b, [(t['id'], t['boxes'][i][:4]) for t in d['tracks'] if t['boxes'][i] and t['boxes'][i][2] * t['boxes'][i][3] > 900]) for _, b, _ in out[:a.top]]
         for q in (say := doubts(d, pics[0].size)): print('LOOK', *q, sep=' | ')
         left += len(say)
-    for i in which if a.do == 'gaps' else ():
-        out, leaf, big = gaps(d, pics, i)
+    found = {i: gaps(d, pics, i) for i in which} if a.do == 'gaps' else {}
+    lies = lambda b, i: any(abs(b[0] + b[2] / 2 - q[0] - q[2] / 2) < .6 * max(b[2], q[2]) and abs(b[1] + b[3] / 2 - q[1] - q[3] / 2) < .6 * max(b[3], q[3]) for _, q, _ in found.get(i, ((),))[0])
+    def held(b, i):
+        n = 1
+        for s in (-1, 1):
+            j = i + s
+            while n < a.hold and lies(b, j): n += 1; j += s
+        return n >= a.hold
+    for i in found:
+        out, leaf, big = found[i]; out = [q for q in out if a.hold < 2 or held(q[1], i)]
         left += len(out)
         print(f'image {i + 1}: {len(leaf)} describing boxes, containers {", ".join(k for k, _ in big) or "none"}, {len(out)} spots without a description')
         for e, b, at in out[:a.top]: print(f'  {b}  strength {e:.0f}  in {", ".join(at)}')
         cards += [(i, b, leaf) for _, b, _ in out[:a.top]]
+    if a.sheet and len(cards) > 600: print(f'{len(cards)} spots, the sheet shows the 600 strongest per picture first. Box or skip the families, then run again'); cards = [c for k in range(a.top) for c in cards[k::a.top]][:600]
     if a.sheet and cards:
         S, C = 220, 6
         sheet = Image.new('RGB', (C * S, -(-len(cards) // C) * (S + 14)), '#222')
@@ -290,4 +302,11 @@ def main():
     sys.exit(1 if left else 0)
 
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__, 2)
+    except ImportError:
+        pass
+    main()

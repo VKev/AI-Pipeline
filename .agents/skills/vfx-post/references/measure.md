@@ -31,6 +31,31 @@
 - Nhiễu rìa: chỉnh `ink` cho tới khi cột "nhiễu màu ở rìa" của mẫu bằng ref, rồi mới chỉnh `scale`, `polar`, `split` bằng mắt.
 - Vân đỏ và lam cùng hình lệch nhau: `apart` là 0 và `split` là khoảng lệch. Hai vân khác hẳn nhau: `split` là 0, `apart` khác 0.
 
+## Méo cục bộ
+
+`measure.py` đo cả khung bằng một con số, nên méo chỉ quanh một cú nổ thì chìm mất: 95% ô gạch đứng yên. **Mỗi cú bắn, cú trúng, cú nổ đều phải hỏi riêng**: mở khung lúc nổ cạnh khung sạch, lần theo một hàng gạch, một mép tường, viền người.
+
+```sh
+python scripts/bend.py read KHUNG_DIR TAM/bend.json TAM/bend.png    # độ dời của nền theo bán kính quanh từng cú; thêm "build" để đặt bản dựng cạnh ref
+```
+
+| `bend.py` in | Là | Đặt |
+|---|---|---|
+| mỗi chỗ dời một hướng, nhỏ dần ra ngoài | nhiễu bẻ, hơi nóng | `warp`: `radius` là chỗ số về gần 0, `amount` theo độ dời ở vòng trong |
+| cùng tỏa ra khỏi tâm, vành dời chạy ra theo thời gian | sóng nở | `shock` |
+| `KHÔNG TIN ĐƯỢC` | máy quay đã đổi góc, hoặc mảnh vụn bay qua | chọn khung sạch gần hơn, hoặc xem bằng mắt |
+
+- Vòng sát tâm hay trống vì lửa che nền. Số ở đó, nếu có, là lửa đang chạy: đừng chỉnh theo.
+- Nền trống một màu thì không đo được và người xem cũng không thấy.
+
+## Độ mạnh bloom: dò trên cả đoạn
+
+Một khung không quyết được bloom. Tăng từng nấc (.1, .14, .18, .22, .25…), mỗi nấc đếm trên **mọi** ảnh ref: bao nhiêu khung thiếu quầng, bao nhiêu khung thừa. Dừng ở nấc mà số khung thiếu thôi giảm, hoặc số khung thừa bắt đầu tăng.
+
+Rồi kiểm luật quầng: `python ../vfx-creator/scripts/halo.py TAM/effect.json TAM/RA.html INPUT_DIR` đo phần sáng thêm theo **khoảng cách tới mép hình**. Ref mà cú nào cũng theo một đường cong thì đó là bloom, chỉnh một số chung. Đừng thêm đĩa sáng riêng cho từng cú.
+
+*(KN: fire arrow)* Từ .11 lên .25: khung thiếu quầng 42 xuống 21 trên 100, khung thừa vẫn 2.
+
 ## Hay báo nhầm
 
 | Báo | Vì | Cách biết |

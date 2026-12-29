@@ -2,11 +2,11 @@
 
 **Loại:** Cách làm.
 
-Đọc khi nét ref cầu kỳ mà công thức vẽ không ra, và ảnh ref là của người dùng.
+Đọc khi ref là **ảnh tĩnh** vẽ tay lớn, nét cầu kỳ. **Ref là video thì dùng `warp.py` và `noisefit.py` của `vfx-texture`** ([from-video.md](../../vfx-texture/references/from-video.md)): cắt từng part ở khung nó đứng một mình, bóc lớp đè lên, tìm ô nhiễu. Bước Texture đã làm thì lấy tệp ở đó, không nhấc lại.
 
-Khi ref vẽ tay cầu kỳ và công thức sinh hình vẽ mãi vẫn "na ná": lấy thẳng nét cọ của ref, tách khỏi nền, nắn thẳng, rồi đặt vào không gian 3D. Hai lần thử vẽ lại mà `style.py match` vẫn báo khác thì chuyển sang cách này, đừng chỉnh số thêm vòng thứ ba.
+Lấy thẳng nét cọ của ref, tách khỏi nền, nắn thẳng, rồi đặt vào không gian 3D. Làm cách này **trước**, đừng đợi vẽ lại hai ba vòng vẫn "na ná" rồi mới chuyển.
 
-**Chỉ nhấc từ ảnh của chính người dùng**, và nói rõ trong lời kết texture nào lấy từ ref. Ảnh của game khác, tranh của người khác thì chỉ đo màu, đọc dáng, rồi vẽ mới.
+Nói rõ trong lời kết texture nào lấy từ ref. Lấy từ game khác, tranh của người khác thì chỉ để học và dựng thử: ghi vào `notes` là **phải vẽ lại trước khi phát hành**.
 
 ## Chọn cách theo loại nét
 
@@ -16,7 +16,7 @@ Khi ref vẽ tay cầu kỳ và công thức sinh hình vẽ mãi vẫn "na ná"
 | dải sương, vệt lạnh, khói mỏng dài trên 90 px | nắn thẳng theo `path`, tách nền | `liftstrip` |
 | vỏ, sàn, vòng chữ, quả cầu | chiếu ngược từ camera ref lên mặt 3D rồi lấy mẫu | tự viết bằng `lift.py`, mục dưới |
 | lụa, thân tia, vệt sáng: nét mềm, chảy, dài hơn mọi đoạn thấy được trên ref | vẽ mới, bậc màu đo thẳng trên nét ref | `silkband`, `beambody`, `beamdash`, `beamsilk` |
-| hình đổi đường bao mỗi khung trong video | xếp thành phim theo mặt 3D | mục [Phim](#phim-nhấc-cả-chuỗi-khung-từ-video) |
+| hình đổi đường bao mỗi khung trong video | không nhấc từng khung: `noisefit.py` tìm ô nhiễu và mask, hoặc `warp.py` đo bản đồ cháy | [from-video.md](../../vfx-texture/references/from-video.md) |
 | lóe tâm trắng | vẽ mới | `softburst` |
 | nét gọn, nền đơn giản, dưới 90 px | đồ lại | `refpaint`, `reftile` |
 
@@ -53,7 +53,7 @@ Mặt gần như nằm ngang (sàn xa) có rất ít điểm ảnh theo chiều 
 
 ## Phim: nhấc cả chuỗi khung từ video
 
-Ref là video của chính người dùng, hình đổi đường bao gần như mỗi khung, dựng bằng công thức hai lần vẫn trượt: làm theo [film-from-video.md](film-from-video.md). Có sẵn `scripts/film.py` cho sàn và tấm đứng, cách làm cho cầu, lửa, sương, vành khói, và bảng lỗi.
+Lựa chọn cuối cho đúng một lớp đã thử hết cách khác. Năm điều kiện, cách làm và `scripts/film.py`: [film-from-video.md](film-from-video.md).
 
 ## Lấy mẫu nhiều bộ số rồi chấm
 

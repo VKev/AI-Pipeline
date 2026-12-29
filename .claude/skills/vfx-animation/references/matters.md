@@ -33,9 +33,9 @@ Số trong bảng là kinh nghiệm từ một lốc xoáy: giữ thứ tự ch�
 - Số lọn một vòng của tầng nhanh ít thôi: mỗi khung hình đi quá một phần ba khoảng cách hai lọn là mắt thấy quay ngược.
 - Sinh lệch: nền có trước, sợi có sau cùng. Lúc vỡ sợi rách trước, nền giữ lại vài khung.
 - Chừa mảng tối rộng không lọn sáng nào đi qua trong chốc lát. Chỗ nào cũng có lọn thì lại phẳng.
-- Dải gió, bụi, lá **bay ngoài** thân không phải tầng. Chúng có đường bay riêng ở bước Motion.
+- Dải gió, bụi, lá **bay ngoài** thân không phải tầng. Chúng có đường bay riêng ở bước 3D.
 
-Tốc độ lấy từ `layers` của gió ở bước Motion, đừng tự đặt con số khác. Trong `effect.json`: mỗi tầng một lớp cùng `mesh: "wind"`, `shell` giống hệt nhau trừ `flow`, `climb`, `lift`, `uv`; ống và vòm thì khác `params.panWarpMain`.
+Tốc độ lấy từ `layers` của gió ở bước 3D, đừng tự đặt con số khác. Trong `effect.json`: mỗi tầng một lớp cùng `mesh: "wind"`, `shell` giống hệt nhau trừ `flow`, `climb`, `lift`, `uv`; ống và vòm thì khác `params.panWarpMain`.
 
 ## Vân trượt trong mask (`masked`)
 
@@ -57,13 +57,13 @@ Một ảnh không thể vừa giữ dáng vừa chảy. Tách làm hai: **ảnh
 
 Một `wipe` chạy theo mũi kiếm rồi thôi thì dải thành tấm dán trong suốt phần đời còn lại. Mỗi lớp trên dải ghi **hai** kỹ thuật chạy cùng lúc: `wipe` hoặc `dissolve` cho hình, và `sweep` cho nét. Trong `how` của `sweep` ghi đủ ba chặng: cùng tốc độ kiếm, chậm dần sau khi kiếm dừng, trôi nốt lúc tan. Các lớp khác tốc độ nhau 1,2–1,6 lần, bằng nhau thì cả dải trượt như một tấm.
 
-Cỡ, xoay, độ đặc không tính là đổi dáng. Vệt trúng đòn lớn nào chỉ có ba thứ đó thì quay lại chọn `flipbook` hoặc `morph`, và ghi `stages`.
+Cỡ, xoay, độ đặc không tính là đổi dáng. Vệt trúng đòn lớn nào chỉ có ba thứ đó thì thêm `dissolve` ăn từ gốc hoặc từ hai mép với nhiễu to, và chia thành vài vệt lệch giờ. Ghi `stages`.
 
 ## Khói: đổi dáng, không chỉ trôi
 
-`flow`, `warp`, `dissolve` khuấy bên trong và khoét mép. **Đường bao vẫn là một.** Một dáng sống hai giây mà chỉ trôi đi thì mắt đọc ra con dấu, dù bên trong có cuộn. Khói cần ba thứ cùng lúc:
+`flow` thường, `warp` nhẹ chỉ khuấy bên trong. **Đường bao vẫn là một.** Một dáng sống hai giây mà chỉ trôi đi thì mắt đọc ra con dấu, dù bên trong có cuộn. Khói cần ba thứ cùng lúc:
 
-1. **Đổi đường bao theo tuổi**, ghi vào `stages`, ít nhất ba mốc: `[[0, "gốc dày, ngọn tù"], [0.35, "ngọn cuộn chữ S, màng hai trượt ra"], [0.7, "thủng hai lỗ, ngọn xé ba ngón"], [1, "đứt khỏi gốc, còn vài sợi"]]`. Dựng bằng `flipbook` có trộn khung, hoặc `morph`.
+1. **Đổi đường bao theo tuổi**, ghi vào `stages`, ít nhất ba mốc: `[[0, "gốc dày, ngọn tù"], [0.35, "ngọn cuộn chữ S, màng hai trượt ra"], [0.7, "thủng hai lỗ, ngọn xé ba ngón"], [1, "đứt khỏi gốc, còn vài sợi"]]`. Dựng bằng `flow` có `swirl` (viền cuộn theo xoáy), `dissolve` nhiễu to với ngưỡng cao dần về ngọn, kéo dài theo tuổi, và hai ba luồng chồng nhau lệch giờ. Vẽ theo khung chỉ khi đủ [bốn điều kiện](choose-technique.md#khi-nào-được-vẽ-theo-khung).
 2. **Mỗi bản một đời riêng**, ghi vào `vary`: `{"life": [1.4, 3.2], "speed": [0.5, 1.5], "size": [0.6, 1.5], "shape": "4 luồng gốc, lật ngẫu nhiên, vào ở khung 0–3, cuộn trái phải xen nhau"}`. `speed` và `size` là hệ số. Dưới 1,7 lần là cả đám đi như một.
 3. **Sinh theo cơn**: hai ba cơn to nhỏ khác nhau, giữa các cơn gần như trống. Sinh đều tăm tắp là băng chuyền.
 

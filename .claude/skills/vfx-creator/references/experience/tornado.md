@@ -2,7 +2,7 @@
 
 **Loại:** Kinh nghiệm. **Nguồn:** một lốc xoáy stylized dựng rồi nổ tan, theo ảnh ref tĩnh.
 
-**Đọc khi** dựng lốc, vòi rồng, cột gió. Khóa `winds`, `shell` và cách dựng ở [wind.md](../wind.md), vì sao thân phải chạy nhiều tầng ở `../vfx-motion/references/whirl.md`.
+**Đọc khi** dựng lốc, vòi rồng, cột gió. Khóa `winds`, `shell` và cách dựng ở [wind.md](../wind.md), vì sao thân phải chạy nhiều tầng ở `../vfx-3d/references/whirl.md`.
 
 ## Nhịp khi ref chỉ có ảnh tĩnh
 

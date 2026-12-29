@@ -65,9 +65,9 @@ class Steps:
     def __init__(self, folder):
         b = self.b = Book(folder)
         self.parts, self.motion = b.need("parts", "motion")
-        self.space = self.motion.get("space")
+        self.space = b.space()
         if not self.space or not self.space.get("items"):
-            stop("bước motion chưa có phần 3D, chạy lại vfx-motion")
+            stop("trang chưa có mô phỏng 3D, chạy vfx-3d trước")
         late = b.stale()
         self.lack = [k for k in ("d3", "texture", "animation") if not b.has(k) or late.get(k, {}).get("hard")]
         of = lambda k: {q["id"]: q for q in b.get(k)["parts"]} if k not in self.lack else {}
@@ -221,8 +221,8 @@ def layer(s, q, order):
             if k in got:
                 got[k] = thin(got[k])
         L.update(got)
-        if form in ("streak", "spike", "sprite", "upright", "solid"):
-            L["orient"] = {"streak": "velocity", "spike": "velocity", "sprite": "billboard", "upright": "upright", "solid": d.get("orient") if d.get("orient") in ("velocity", "random", "along") else "random"}[form]
+        if form in ("streak", "spike", "sprite", "card", "bulge", "upright", "solid"):
+            L["orient"] = {"streak": "velocity", "spike": "velocity", "sprite": "billboard", "card": "billboard", "bulge": "billboard", "upright": "upright", "solid": d.get("orient") if d.get("orient") in ("velocity", "random", "along") else "random"}[form]
             for p in L["emit"]["points"]:
                 if "track" in p and form in ("streak", "spike"):
                     p["len"] = p.pop("size")
@@ -250,14 +250,16 @@ def layer(s, q, order):
             L.update(orient="upright", pivot=[.5, 0])
         elif form == "streak":
             L.update(orient="velocity")
+    if form in ("card", "bulge"):                                             # quay về camera: billboard, xếp lớp để xoay thấy xô lệch
+        todo.append("card: tách hình thành 2–3 nhóm, mỗi nhóm một điểm at lệch sâu 5–15% bề rộng, bù size theo độ sâu" if form == "card" else "bulge: dựng mesh vòm nông, orient billboard, bụng +z về phía mắt")
     if form in ("ring", "disc"):
         flat = form == "disc" or t.get("wrap") != "repeat-u"
         L.update({"mesh": "quad", "orient": "face", "axis": V(ax)} if flat else {"mesh": "flat-ring-narrow", "orient": "fixed", "euler": euler(ax)})
     elif form == "ground":
         L.update(mesh="flat-ring" if t.get("wrap") == "repeat-u" else "plane", orient="ground", lift=.02)
-    elif form in ("tube", "helix", "cross", "dome", "wall", "arc"):
-        L.update(mesh={"tube": "tube", "helix": "helix", "cross": "cross-planes", "dome": "sphere" if ax != [0, 1, 0] else "dome", "wall": "wall-ring-straight", "arc": "arc-flat"}[form], orient="fixed", euler=euler(ax))
-        if form in ("tube", "helix"):
+    elif form in ("tube", "cone", "helix", "cross", "flower", "dome", "wall", "arc"):
+        L.update(mesh={"tube": "tube", "cone": "cone", "helix": "helix", "cross": "cross-planes", "flower": "cross-planes", "dome": "sphere" if ax != [0, 1, 0] else "dome", "wall": "wall-ring-straight", "arc": "arc-flat"}[form], orient="fixed", euler=euler(ax))
+        if form in ("tube", "cone", "helix"):
             length = size(sub(B, A)) if B else long
             L.update(scale3=V([wide, length, wide]), size=1)
             L["emit"] = {"points": [{"at": V(add(A, mul(ax, length / 2)))}]}
@@ -385,13 +387,15 @@ def screen(post):
         elif q["kind"] == "bloom":
             out["bloom"] = p["amount"]
         elif q["kind"] == "shake":
-            out["shake"] = {"at": q["t0"], "amp": p["amp"], "life": F(max(.05, q["t1"] - q["t0"])), "freq": p["freq"]}
+            out.setdefault("shake", []).append({"at": q["t0"], "amp": p["amp"], "life": F(max(.05, q["t1"] - q["t0"])), "freq": p["freq"], "id": q["id"]})
         elif q["kind"] == "zoom":
             punch = {"at": q["t0"], "life": F(max(.05, q["t1"] - q["t0"])), "punch": p["amount"]}
         else:
             say.append(f"{q['name']} ({', '.join(f'{k} {v}' for k, v in p.items())}) lúc {q['t0']} s: việc của đồng hồ trận đấu, bản web không chạy")
     if punch:
-        out["shake"] = {**{"amp": 0, "freq": 1}, **punch, **out.get("shake", {}), "punch": punch["punch"]}
+        out.setdefault("shake", []).append({"amp": 0, "freq": 1, **punch})
+    if len(out.get("shake", [])) == 1:
+        out["shake"] = out["shake"][0]
     return out, say
 
 
@@ -457,6 +461,14 @@ def start(folder, out):
     spec = {"title": s.parts["title"], "situation": "", "style": "stylized" if sum(x in ("brush", "cel", "line", "flat") for x in styles) > len(styles) / 4 else "", "fps": 30, "duration": [0, F(end, 2)],
             "film": marks, "bloom": .045, **over, "groups": [{"id": "main", "name": s.parts["title"], "at": 0}], "cameras": cams, "stage": {"actors": actors(sp)}, "components": comps, "refs": refs, "layers": layers, "details": detail, "changes": change,
             "notes": [*([f"Camera suy từ ảnh: {cam['why']}"] if cam.get("why") else []), *remind], "review": []}
+    if cam.get("shots"):          # nhiều góc máy: target nằm ngang tầm effect của đoạn đó, để xoay thì effect ở giữa
+        spec["shots"] = []
+        for q in cam["shots"]:
+            near = [c["at"] for c in sp["components"] if c.get("shot") == q["id"]] or [mid]
+            m = mul([sum(p[k] for p in near) for k in range(3)], 1 / len(near))
+            deep = sum(a * b for a, b in zip(sub(m, q["pos"]), q["f"]))
+            spec["shots"].append({"id": q["id"], "name": q["name"], "time": q["time"], "pos": q["pos"], "target": [round(a + b * deep, 4) for a, b in zip(q["pos"], q["f"])], "vfov": q["vfov"], "grid": q.get("grid")})
+        spec["cameras"]["game"].update({k: spec["shots"][0][k] for k in ("pos", "target", "vfov")})
     out.write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
     fresh = sorted({v[3:] for L in layers for v in L["tex"].values() if v.startswith("nz-")} - {f.stem[3:] for f in (out.parent / "tex").glob("nz-*.png")})
     if fresh:

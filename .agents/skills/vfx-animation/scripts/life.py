@@ -176,14 +176,36 @@ def settle(P, I):
 
 
 # ---------------------------------------------------------------- một mảng qua các khung
+def plates_of(folder):
+    """[(ảnh đầu, nền)] của từng góc máy, đọc từ biến môi trường VFX_PLATES="0:a.png,22:b.png". Không có thì một nền chung"""
+    import os
+    v = os.environ.get("VFX_PLATES")
+    return [(int(x.split(":", 1)[0]), np.asarray(Image.open(x.split(":", 1)[1]).convert("RGB"), np.float32)) for x in v.split(",")] if v else []
+
+
+class Plates:
+    """nền đã khớp của từng ảnh, chỉ tính khi cần"""
+    def __init__(self, R):
+        self.R, self.done = R, {}
+
+    def __getitem__(self, i):
+        if i not in self.done:
+            R = self.R
+            base = next((p for k, p in reversed(R.shot) if i >= k), R.base)
+            self.done[i] = settle(base, R.im[i])
+        return self.done[i]
+
+
 class Reel:
     """ảnh ref ở độ phân giải gốc, và nền"""
     def __init__(self, folder, files):
         big = [np.asarray(Image.open(Path(folder) / f).convert("RGB")) for f in files]
         self.s = native(big)
         self.im = [shrink(a.astype(np.float32), self.s) if self.s > 1 else a.astype(np.float32) for a in big]
-        self.base = np.median(np.stack(self.im), 0) if len(big) >= 5 else None
-        self.plate = [settle(self.base, a) for a in self.im] if self.base is not None else [None] * len(big)
+        shots = plates_of(folder)                                          # video nhiều góc máy: mỗi góc một nền sạch riêng
+        self.shot = shots
+        self.base = (shots[0][1] if shots else np.median(np.stack(self.im), 0)) if len(big) >= 5 else None
+        self.plate = Plates(self) if self.base is not None else [None] * len(big)
 
 
 def matte(I, P, F):
@@ -436,7 +458,7 @@ def sums(all_, fps):
     out["peakAt"] = med(first)                                                          # to nhất ở khung thứ mấy kể từ lúc hiện
     out["fps"] = fps
     need = []
-    need.append("vectors" if out["kept"] >= .4 or out["bend"] >= .06 else "flipbook")
+    need.append("warp" if out["kept"] >= .4 or out["bend"] >= .06 else "split")          # đổi hẳn mỗi khung: thường là hai lớp dính nhau, tách tiếp trước khi nghĩ tới vẽ theo khung
     if out["torn"] >= .25 or (out["rim"] or 1) < .72:
         need.append("dissolve")
     if out["fade"] >= .4:
@@ -476,7 +498,7 @@ def main():
         return print(a.file, O.size)
     P = {q["id"]: q for q in b.need("parts")["parts"]}
     plan = json.loads(a.file.read_text(encoding="utf-8-sig"))
-    K = ((b.get("motion") or {}).get("space") or {}).get("clock")
+    K = (b.space() or {}).get("clock")
     fps = a.fps or ((K[-1][0] - K[0][0]) / ((K[-1][1] - K[0][1]) or 1) if isinstance(K, list) else 0) or 25
     want = a.part.split(",") if a.part else [q["id"] for q in plan["parts"] if q.get("evolve") is not None]
     if not want:
@@ -534,4 +556,10 @@ def main():
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__, 2)
+    except ImportError:
+        pass
     main()

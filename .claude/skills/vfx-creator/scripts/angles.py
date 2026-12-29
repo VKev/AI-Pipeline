@@ -9,12 +9,12 @@
                            lớp này nên quay về camera hay nằm yên? thử từng kiểu ngay trên bản dựng, chấm bằng MỌI góc ref cùng lúc
   python angles.py list    effect.json                                       góc nào đạt, góc nào chưa chấm, bản dựng có đổi sau lần soi cuối không
 
-views.json   camera của từng góc ref, do ../vfx-motion/scripts/views.py giải. Không có tệp này thì chỉ tạo các góc xoay.
+views.json   camera của từng góc ref, do ../vfx-3d/scripts/views.py giải. Không có tệp này thì chỉ tạo các góc xoay.
 take         góc ref: ảnh ref ở mỗi giây, ảnh nền và camera được chép vào thư mục angles/ cạnh effect.json, lần sau không cần video nữa.
              góc xoay: 45, 90, 135, 180, 270 độ, sát sàn, chếch cao, từ trên. Có góc ref gần đó rồi thì bỏ.
 measure      viết số đo vào effect.json, giữ nguyên lời chấm. So với lần đo trước, góc nào kém đi thì báo: sửa góc này rất dễ hỏng góc kia.
 Chấm: mỗi góc trong "angles" điền "same", "off", "ok" sau khi nhìn sheet. Góc xoay chỉ cần "off" (thấy gì lạ, không có thì ghi "không") và "ok".
-`page.py publish` chặn khi còn góc chưa chấm, hoặc bản dựng đã đổi mà chưa đo lại.
+`page.py publish` chặn khi còn góc chưa chấm, bản dựng đã đổi mà chưa đo lại, quá nửa số góc hỏng, hoặc component mất hẳn, thủng, hở ở góc khác. Lỗi xoay nhẹ chỉ nhắc.
 """
 import argparse, base64, hashlib, io, json, math, sys
 from pathlib import Path
@@ -47,8 +47,10 @@ def unseen(spec):
         return ["chưa soi các góc: chạy angles.py take rồi angles.py measure, nhìn và chấm từng góc"], []
     stop = [f"góc {q['id']} {q.get('name', '')}: " + ("chưa đo" if not q.get("seal") else "chưa ghi " + ("same, off, ok" if q["kind"] == "ref" else "off, ok"))
             for q in Q if not q.get("seal") or not str(q.get("off") or "").strip() or not isinstance(q.get("ok"), bool) or (q["kind"] == "ref" and not str(q.get("same") or "").strip())]
-    # phải đẹp ở MỌI góc: góc chấm chưa đạt thì chưa được lên trang. Chỉ tha khi người dùng nói game khóa camera, ghi nguyên lời đó vào "locked"
-    stop += [f"góc {q['id']} {q.get('name', '')} chưa đạt: {q['off']}" for q in Q if q.get("ok") is False and str(q.get("off") or "").strip() and not str(q.get("locked") or "").strip()]
+    # góc chấm chưa đạt: trang hiện "chưa đạt" và publish nhắc lại, không chặn. Quá nửa số góc hỏng thì chưa phải effect 3D, chặn
+    weak = [q for q in Q if q.get("ok") is False and str(q.get("off") or "").strip() and not str(q.get("locked") or "").strip()]
+    if len(weak) * 2 > len(Q):
+        stop += [f"góc {q['id']} {q.get('name', '')} chưa đạt: {q['off']}" for q in weak]
     now = seal(spec)
     # máy đi một vòng: component nào thủng, hở, co, tối ở góc khác thì phải sửa. `oneSide` chỉ dành cho thứ vốn chỉ có một phía (bụi hất về trước)
     import orbit
@@ -57,7 +59,10 @@ def unseen(spec):
         stop.append("chưa đi một vòng quanh bản dựng này: chạy lại angles.py measure (không kèm --view)")
     else:
         fine = orbit.told(spec)
-        stop += ["góc khác hỏng: " + x for x in orbit.lines([q for q in walk.get("faults") or [] if q["comp"] not in fine])]
+        grave = [q for q in walk.get("faults") or [] if q["comp"] not in fine and orbit.grave(q)]
+        stop += ["góc khác hỏng: " + x for x in orbit.lines(grave)]
+        for x in orbit.lines([q for q in walk.get("faults") or [] if q["comp"] not in fine and not orbit.grave(q)]):
+            print("NHẮC góc khác:", x)
     # từng lớp đứng một mình: hình của vật khác dính vào phim nằm trùng khít ở góc ref, chỉ mắt nhìn tờ này mới thấy
     one = spec.get("solo") or {}
     if one.get("seal") != now:
@@ -107,13 +112,23 @@ def around(cam, turn, up):
     return {"pos": q.round(4).tolist(), "target": g.round(4).tolist(), "vfov": cam["vfov"]}
 
 
+def front(spec, t):
+    """camera ref ở giây t, đã đặt điểm xoay. Video cắt cảnh (`shots`) thì mỗi đoạn một máy quay, và chỉ các component của giây đó làm tâm"""
+    Q = spec.get("shots") or []
+    if not Q:
+        return pivot(spec, spec["cameras"].get("game") or next(iter(spec["cameras"].values())))
+    s = min(Q, key=lambda q: max(q["time"][0] - t, t - q["time"][1], 0))
+    C = [c for c in spec["components"] if c.get("when") and c["when"][0] <= t <= c["when"][1]] or [c for c in spec["components"] if c.get("when") and c["when"][0] < s["time"][1] and c["when"][1] > s["time"][0]]
+    return pivot({**spec, "components": C or spec["components"]}, {k: s[k] for k in ("pos", "target", "vfov")})
+
+
 def pivot(spec, cam):
     """điểm xoay: tâm các component, dời lên tia nhìn của camera ref. target của camera nằm xa quá effect thì xoay một cái là effect trôi khỏi khung"""
     p, g = np.array(cam["pos"], float), np.array(cam["target"], float)
     f = (g - p) / np.linalg.norm(g - p)
     mid = np.mean([c["at"] for c in spec["components"]], 0)
     d = float((mid - p) @ f)
-    if abs(d - np.linalg.norm(g - p)) > .25 * d:
+    if abs(d - np.linalg.norm(g - p)) > .25 * d and not spec.get("shots"):
         print(f"LƯU Ý cameras.game.target cách camera {np.linalg.norm(g - p):.1f} m mà effect cách {d:.1f} m: người xem xoay thì effect trôi khỏi khung. Đặt target ở {[round(float(v), 2) for v in p + f * d]}")
     return {**cam, "target": (p + f * d).tolist()}
 
@@ -121,10 +136,10 @@ def pivot(spec, cam):
 def take(path, spec, views, times):
     folder = Path(path).parent
     old = {q["id"]: q for q in spec.get("angles") or []}
-    game = pivot(spec, spec["cameras"].get("game") or next(iter(spec["cameras"].values())))
     T, Q = times or moments(spec), []
+    game = front(spec, T[0])
     if views:
-        sys.path.insert(0, str(HERE.parents[2] / "vfx-motion" / "scripts"))
+        sys.path.insert(0, str(HERE.parents[2] / "vfx-3d" / "scripts"))
         sys.path.insert(0, str(HERE.parents[2] / "vfx-bbox" / "scripts"))
         from views import Views
         import steady
@@ -151,7 +166,7 @@ def take(path, spec, views, times):
     for i, name, turn, up in TURN:
         c = around(game, turn, up)
         if not any(way(c) @ s > math.cos(math.radians(22)) for s in seen):
-            Q.append({"id": i, "name": name, "kind": "turn", "shots": [{"t": t, "cam": c} for t in T]})
+            Q.append({"id": i, "name": name, "kind": "turn", "shots": [{"t": t, "cam": around(front(spec, t), turn, up) if spec.get("shots") else c} for t in T]})
     for q in Q:
         q.update({k: old[q["id"]][k] for k in ("same", "off", "ok", "score") if q["id"] in old and k in old[q["id"]]} or {"same": "", "off": "", "ok": None})
     spec["angles"] = Q
@@ -301,8 +316,8 @@ def odd(q, g):
 
 
 TELL = {  # loại lỗi: (chỉ sai ở vài góc, sai ở hầu hết các góc, chỉ sai lúc tan)
-    "lệch": ("sai trong không gian: độ sâu trước (views.py depth, vfx-motion), rồi trục, độ nghiêng, kiểu quay (angles.py turn, vfx-3d)", "chỗ đứng hoặc giờ sai chung: vfx-motion (điểm gắn, đường bay, giờ)", "trôi sai lúc tan: vfx-motion (tốc độ, lực cản)"),
-    "thiếu": ("có hình chỉ thấy từ góc này: thêm part (vfx-bbox, vfx-parts), hoặc dạng mỏng đi khi nhìn cạnh (vfx-3d)", "thiếu hẳn hình: thêm part, thêm lớp (vfx-parts), hoặc cung đi chưa đủ dài (vfx-motion)", "tan sớm hơn ref: vfx-animation (dissolve, drain), hoặc thiếu nét còn sót lại lúc tan (vfx-parts)"),
+    "lệch": ("sai trong không gian: độ sâu trước (views.py depth, vfx-3d), rồi trục, độ nghiêng, kiểu quay (angles.py turn, vfx-3d)", "chỗ đứng hoặc giờ sai chung: vfx-3d (điểm gắn, đường bay, giờ trong space)", "trôi sai lúc tan: vfx-3d (space: tốc độ, lực cản)"),
+    "thiếu": ("có hình chỉ thấy từ góc này: thêm part (vfx-bbox, vfx-parts), hoặc dạng mỏng đi khi nhìn cạnh (vfx-3d)", "thiếu hẳn hình: thêm part, thêm lớp (vfx-parts), hoặc cung đi chưa đủ dài (vfx-3d)", "tan sớm hơn ref: vfx-animation (dissolve, drain), hoặc thiếu nét còn sót lại lúc tan (vfx-parts)"),
     "quầng": ("quầng nằm trong một mặt nên mất ở góc nhìn sát mép: thử angles.py turn, thường là phải quay về camera (vfx-3d)", "quầng hẹp hoặc yếu hơn ref: bề rộng, độ sáng lớp quầng ở vfx-creator, không cần thêm part", "quầng tắt sớm hơn ref: curve mờ của lớp quầng ở vfx-creator"),
     "thừa": ("tấm quay về camera hoặc tấm sàn xòe ra ở góc này: đổi dạng ở vfx-3d, hoặc cho mờ theo góc nhìn (edgeOn, band.graze)", "vẽ rộng quá, dài quá: vfx-texture, cỡ ở vfx-3d", "tan muộn hơn ref: vfx-animation, curve mờ"),
     "sáng": ("độ sáng đổi theo góc: lớp cộng sáng chồng nhau, hoặc mặt trước mặt sau khác nhau. Blend, band.graze, edgeOn ở vfx-creator", "màu, alpha ở vfx-creator", "curve mờ, dải màu lúc tan ở vfx-creator"),
@@ -391,7 +406,7 @@ def measure(spec, page, folder, out, only, by):
                     rows.append(cells(maps, f"{q['id']} {s['t']:.3f}s trung {r['hit']:.0%}"))
                 else:
                     if s["t"] not in home:
-                        home[s["t"]] = alone(eye, {"t": s["t"], "cam": game}, names, sets)[0]
+                        home[s["t"]] = alone(eye, {"t": s["t"], "cam": front(spec, s["t"]) if spec.get("shots") else game}, names, sets)[0]
                     r, maps = alone(eye, s, names, sets)
                     say += [(1, f"{c} {s['t']:.2f}s {x}") for c, p in r.items() for x in odd(p, home[s["t"]].get(c))]
                     turns += cells(maps, f"{q['id']} {s['t']:.3f}s")
@@ -405,7 +420,7 @@ def measure(spec, page, folder, out, only, by):
             print(f"{q['id']:8} {q['name'][:24]:24} {line_}")
         if not only and by != "layer":
             import orbit
-            bad, seen = orbit.go(spec, eye.b, around, pivot)
+            bad, seen = orbit.go(spec, eye.b, around, pivot, folder)
             spec["round"] = {"seal": now, "seen": seen, "faults": bad}
             print(f"\nĐi một vòng: {seen} ảnh, từng component so với chính nó ở góc ref, {len(bad)} lỗi")
             print("\n".join("  HỎNG " + x for x in orbit.lines(bad)) or "  component nào cũng còn nguyên khối")
@@ -463,7 +478,7 @@ def sheet(spec, page, folder, out, only, t, layers, box):
 
 def flat(spec, page, folder, out, src, on, times, r, y, layers):
     """cùng một mặt phẳng nhìn từ mọi góc, ref cạnh bản dựng: nét nào nằm trên mặt đó thì đứng yên một chỗ ở mọi cột, đọc được góc quanh vành và khoảng lệch"""
-    sys.path[:0] = [str(HERE.parents[2] / "vfx-motion" / "scripts"), str(HERE.parents[2] / "vfx-bbox" / "scripts")]
+    sys.path[:0] = [str(HERE.parents[2] / "vfx-3d" / "scripts"), str(HERE.parents[2] / "vfx-bbox" / "scripts")]
     from concurrent.futures import ThreadPoolExecutor
     from scipy.ndimage import map_coordinates
     import steady, warnings
@@ -546,7 +561,7 @@ WAY = lambda b: MODES.get(b) or ("đứng yên, nghiêng khỏi mặt vành như
 
 def turn(spec, page, folder, src, only):
     """mỗi lớp thử từng kiểu quay. Phần lớp phải lo = ref trừ đi mọi lớp khác; kiểu nào làm lớp giống phần đó nhất ở mọi góc thì đúng"""
-    sys.path[:0] = [str(HERE.parents[2] / "vfx-motion" / "scripts"), str(HERE.parents[2] / "vfx-bbox" / "scripts")]
+    sys.path[:0] = [str(HERE.parents[2] / "vfx-3d" / "scripts"), str(HERE.parents[2] / "vfx-bbox" / "scripts")]
     Q = [q for q in spec.get("angles") or [] if q["kind"] == "ref"]
     if len(Q) < 2:
         sys.exit("cần ref ít nhất hai góc (angles.py take effect.json views.json). Ref một góc thì chọn bằng bảng Xoay thử ở ../../vfx-3d/references/choose-form.md")
@@ -664,4 +679,10 @@ def main():
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     main()

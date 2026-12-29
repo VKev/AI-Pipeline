@@ -98,6 +98,12 @@ def sheet(lib, name, cols=8, w=200, h=130):
     return out
 
 if __name__ == '__main__':
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest='do', required=True)
     a = s.add_parser('find'); a.add_argument('lib', type=Path); a.add_argument('word', nargs='+')

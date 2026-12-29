@@ -7,7 +7,7 @@
 | Nguồn | Giấy phép | Skill dùng thế nào |
 |---|---|---|
 | [FastNoise Lite](https://github.com/Auburn/FastNoiseLite) | MIT | một phần `vfx-creator/scripts/noise.py` viết lại theo, giữ thông báo dưới đây |
-| [Mathfs](https://github.com/FreyaHolmer/Mathfs) | MIT | một phần `vfx-motion/scripts/curve.py` viết lại theo, giữ thông báo dưới đây |
+| [Mathfs](https://github.com/FreyaHolmer/Mathfs) | MIT | một phần `vfx-3d/scripts/curve.py` viết lại theo, giữ thông báo dưới đây |
 | [tinyrenderer](https://github.com/ssloy/tinyrenderer) | cho dùng tự do, bản sửa phải nói rõ là đã sửa | chỉ học ý về bóng, pháp tuyến, tọa độ; không có mã |
 | [The Book of Shaders](https://github.com/patriciogonzalezvivo/thebookofshaders) | giữ toàn quyền | chỉ học ý, viết lại bằng lời và mã riêng. Không chép chữ, hình, mã |
 | [LYGIA](https://github.com/patriciogonzalezvivo/lygia) | Prosperity 3.0: chỉ phi thương mại | chỉ dùng như danh mục để biết có kỹ thuật nào. **Không chép hàm nào** vào skill, trang hay game; muốn dùng trong sản phẩm bán thì mua giấy phép của tác giả |

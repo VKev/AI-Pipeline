@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX Pipeline"
+  short_description: "Dẫn đường qua các skill vfx-*: thứ tự, sai thì về đâu, lặp tới khi nào"
+  default_prompt: "Dùng $vfx-pipeline để chạy bộ skill vfx-* theo đúng thứ tự cho video hoặc ảnh ref này, qua cổng từng bước, chỗ nào sai thì quay về bước sai đầu tiên rồi đi lại, tới khi bản dựng giống ref."

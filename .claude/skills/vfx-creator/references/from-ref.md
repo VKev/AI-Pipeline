@@ -45,9 +45,9 @@ Cách này dùng cho mọi hình bám đường cong: vệt chém, đuôi lửa,
 
 ## Theo dõi từng mảng của ref
 
-Dùng khi ref là video có thứ rời thành mảng: bọt, nước văng, tàn lửa lớn, mảnh vỡ, cụm khói rời. Là bọt hoặc nước thì đọc thêm [experience/water.md](experience/water.md).
+Dùng cho **vài mảng lớn mắt nhìn thẳng vào**, sau khi đã thử 4–6 hình vẽ sẵn mòn bằng `dissolve` ([layers.md](layers.md)) mà vẫn ra giấy vụn. Không dùng cho cả đám, không dùng cho lửa và khói. Là bọt hoặc nước thì đọc thêm [experience/water.md](experience/water.md).
 
-Rải hạt ngẫu nhiên thì đủ số mảnh vẫn ra giấy vụn. Mắt nhận ra một đám mảng rời bằng **mảng lớn liền khối, hướng xếp và khoảng trống giữa các mảng**. Có video ref thì mỗi mảng là một vật: dáng riêng ở từng khung, đường đi riêng, sinh và tan đúng lúc nó sinh và tan.
+Mắt nhận ra một đám mảng rời bằng **mảng lớn liền khối, hướng xếp và khoảng trống giữa các mảng**. Lấy ba thứ đó từ ref trước, thường đã đủ. Theo dõi từng mảng thì mỗi mảng là một vật: đường đi riêng, sinh và tan đúng lúc nó sinh và tan.
 
 ```sh
 python scripts/foam.py mark effect.json INPUT_DIR SO.png --at 4,5,6,7            # mọi mảng sáng, để khoanh vùng

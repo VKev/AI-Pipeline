@@ -54,7 +54,7 @@ Giá trị p25 / p50 / p75, giây.
 | `spin-ease` | nhanh ở đầu, êm về cuối | xoay |
 | `burst-speed` | còn 63% ở u = .2, 22% ở u = .5, 8% khi chết | tốc độ hạt |
 
-Curve chưa có trong bảng, hoặc cần dốc hơn, vọt, nảy: `python ../vfx-motion/scripts/curve.py ease list` rồi `ease out --k 4 --from .3 --to 1` ra mốc dán thẳng vào `effect.json`. Cỡ đi từ rất nhỏ tới rất lớn thì nội suy theo tỉ lệ, không theo hiệu.
+Curve chưa có trong bảng, hoặc cần dốc hơn, vọt, nảy: `python ../vfx-3d/scripts/curve.py ease list` rồi `ease out --k 4 --from .3 --to 1` ra mốc dán thẳng vào `effect.json`. Cỡ đi từ rất nhỏ tới rất lớn thì nội suy theo tỉ lệ, không theo hiệu.
 
 Dữ liệu lấy mẫu 30 Hz, nên lớp sống dưới 0.15 s chỉ có 3–5 điểm; với chúng, tin con số life hơn là dáng curve.
 

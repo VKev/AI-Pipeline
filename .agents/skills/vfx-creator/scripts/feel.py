@@ -191,7 +191,7 @@ def main():
     S = json.loads(Path(a.src).read_text(encoding="utf8"))
     if a.cmd == "cause":
         return cause(S)
-    R = Ref(S, a.rest[1]) if a.cmd != "between" else None
+    R = Ref(S, a.rest[1], Path(a.src).parent) if a.cmd != "between" else None
     B = Built(a.rest[0], R.size if R else tuple(S.get("size") or (1362, 792)))
     at = [int(x) for x in a.at.split(",")] if a.at else list(range(1, len(S["refs"]) + 1))
     if a.cmd == "between":
@@ -211,4 +211,10 @@ def main():
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     main()

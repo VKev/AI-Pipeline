@@ -1,6 +1,6 @@
 ---
 name: vfx-animation
-description: Phân tích hình trên từng hạt của một VFX tự đổi thế nào từ lúc sinh tới lúc tan (dời, uốn, trôi, thủng, đứt, mờ) và chọn kỹ thuật shader cho từng part như cuộn UV, quét, dissolve, méo, flipbook, motion vector, morph, vân trượt trong mask, nhiều tầng lệch tốc, hoặc để texture đứng yên. Dùng khi hỏi shape motion của particle, bọt nước, khói đổi hình ra sao qua từng khung, shader animation, dissolve, distortion, noise nào, tốc độ pan; khi lọn xoáy thiếu chiều sâu, effect nhìn đứng hình hoặc như tấm dán trôi; hoặc là bước của quy trình VFX sau vfx-texture, trước vfx-post. Chỉ phân tích, có mẫu chạy thử. Đường bay của hạt là việc của vfx-motion, dựng effect là vfx-creator.
+description: Phân tích hình trên từng hạt của một VFX tự đổi thế nào từ lúc sinh tới lúc tan (dời, uốn, trôi, thủng, đứt, mờ) và chọn kỹ thuật shader cho từng part, ưu tiên nhiễu và thời gian, ví dụ cuộn UV, quét, dissolve, méo, vân trượt trong mask, nhiều tầng lệch tốc, đổi màu theo tuổi, hoặc để texture đứng yên; flipbook, morph chỉ khi thật cần. Dùng khi hỏi shape motion của particle, bọt nước, khói đổi hình ra sao qua từng khung, shader animation, dissolve, distortion, noise nào, tốc độ pan; khi lọn xoáy thiếu chiều sâu, effect nhìn đứng hình hoặc như tấm dán trôi; hoặc là bước của quy trình VFX sau vfx-texture, trước vfx-creator. Chỉ phân tích, có mẫu chạy thử. Đường bay của hạt là việc của vfx-motion, dựng effect là vfx-creator.
 compatibility: Python 3.10+; life.py cần thêm Pillow, numpy, scipy. Các thư mục skill vfx-* phải nằm cạnh nhau.
 ---
 
@@ -10,14 +10,17 @@ Trả lời một câu cho mỗi part: **hình trên hạt thay đổi thế nà
 
 | | |
 |---|---|
-| Đọc | bước Motion, Part, 3D, Texture của `INPUT_DIR/.output/vfx-pipeline-visualization.html`. Nên có đủ bước 3D và Texture trước, vì dạng hình quyết định một nửa câu trả lời |
+| Đọc | bước Motion, Part, 3D, Màn hình, Texture của `INPUT_DIR/.output/vfx-pipeline-visualization.html`. Nên có đủ bước 3D và Texture trước, vì dạng hình quyết định một nửa câu trả lời |
 | Ghi | bước Animation của chính trang đó. Không tạo HTML nào khác |
 | Tệp làm việc | `TAM/anim.json`, trong thư mục tạm, ngoài `.output` |
-| Bước kế | `vfx-post` |
+| Cổng | `python ../vfx-pipeline-visualization/scripts/gate.py animation INPUT_DIR --save`. Bước sau chỉ ghi được khi cổng này QUA ([gates.md](../vfx-pipeline-visualization/references/gates.md)) |
+| Bước kế | `vfx-creator` |
 
 Đường dẫn script tính từ thư mục skill này.
 
+- **Khung có hiệu ứng màn hình không kể đời của hạt.** Sóng méo, tách màu, nhòe làm mọi thứ cùng méo một lúc. Ảnh nào phải tránh, ảnh nào phải gỡ thì bước Màn hình đã ghi: `python ../vfx-post/scripts/clean.py list INPUT_DIR`. Hình méo ở đúng khung đó mà khung sau lành lại thì là màn hình, không phải `warp` của hạt.
 - Một hạt thường là cả một mảng bọt, một lọn khói: phải đọc được mảng đó sinh, uốn, thủng, đứt, mất ra sao rồi mới chọn kỹ thuật.
+- **Một hình vẽ, một luật đổi.** Biến đổi thấy trên ref gần như luôn tái tạo được bằng nhiễu, thời gian, và nhiều hạt lệch giờ. Vẽ từng khung là bậc cuối của [thang kỹ thuật](references/choose-technique.md#thang-kỹ-thuật-thử-từ-trên-xuống), kể cả khi có video ref.
 - **Đứng yên cũng là một câu trả lời.** Gần một nửa số lớp trong thư viện để texture nguyên, chỉ đổi cỡ và độ đặc. Lớp nào cũng cuộn thì cả effect sôi như nhau, mắt không có chỗ nghỉ.
 
 ## Kiến thức, cách làm, kinh nghiệm
@@ -30,7 +33,7 @@ Dòng **Loại** ở đầu mỗi tài liệu cho biết nó thuộc loại nào
 | **Cách làm** | quy trình, kỹ thuật, công cụ dùng lại được ở nhiều effect | theo khi điều kiện "đọc khi", "dùng khi" đúng |
 | **Kinh nghiệm** | rút từ một effect đã làm, hoặc đếm trên thư viện của một game. Trong file chung thì ghi *(KN: nguồn)* | điểm xuất phát khi effect đang làm **cùng chất, cùng loại**; đo lại trên ref rồi mới chốt |
 
-Kinh nghiệm trái với lời người dùng hoặc số đo trên ref thì bỏ kinh nghiệm. Không có cái nào cùng chất thì dùng kiến thức và cách làm, đừng mượn số của chất khác. Bọt, nước văng: [references/experience/water.md](references/experience/water.md).
+Kinh nghiệm trái với lời người dùng hoặc số đo trên ref thì bỏ kinh nghiệm. **Effect đã dựng sẵn trong dự án là bản cũ, có thể sai:** phân tích từ chính ảnh ref của effect đang làm, không chép part, dạng, lực hay số từ trang của effect khác, không lấy nó làm bằng chứng. Không có cái nào cùng chất thì dùng kiến thức và cách làm, đừng mượn số của chất khác. Bọt, nước văng: [references/experience/water.md](references/experience/water.md).
 
 ## Quy trình
 
@@ -88,12 +91,13 @@ Mười lăm kỹ thuật nằm trong `assets/techniques.json`, mỗi cái ghi n
 
 | Trường hợp | Ghi thêm |
 |---|---|
-| Thân ôm kín (xoáy, ống, vòm) sống trên 1,2 s | `strata`: chia tầng, `"layers": [{"name": "Nền chàm", "speed": 0.55, "climb": 0.2, "lift": 0, "cover": 1, "look": "mảng to, tối, đặc"}, …]` từ trong ra ngoài. `speed` lấy theo `layers` của gió ở bước Motion. Đây là lọn **trong** thân; dải gió bay ngoài thân là hạt, không ghi vào đây |
+| Thân ôm kín (xoáy, ống, vòm) sống trên 1,2 s | `strata`: chia tầng, `"layers": [{"name": "Nền chàm", "speed": 0.55, "climb": 0.2, "lift": 0, "cover": 1, "look": "mảng to, tối, đặc"}, …]` từ trong ra ngoài. `speed` lấy theo `layers` của gió ở bước 3D. Đây là lọn **trong** thân; dải gió bay ngoài thân là hạt, không ghi vào đây |
+| Part vẽ theo khung: `flipbook`, `vectors`, `morph` | `whyFrames`, **bắt buộc**: đã thử nhiễu, thời gian, nhiều hạt lệch giờ ra sao, còn thiếu gì |
 | Khói, bụi, hơi nước dùng `flow` | thêm `"swirl": true` khi cả viền cũng phải cuộn; bỏ trống khi dáng ngoài đứng yên |
 | Dải mà lòng phải chảy trong khi dáng đứng đúng chỗ | `masked`, `"layers": [{"name": "Sợi lớn", "speed": 4.2, "look": "dài, mềm, tông giữa"}, …]`, `speed` là mét mỗi giây dọc đường |
 | Đuôi rút dần | `drain`, cần `curve` từ 1 về 0 và `dir` |
 | Khói, hơi, xoáy | `stages`, **bắt buộc**: ít nhất ba mốc `[tuổi, đường bao lúc đó]`. Bốn mốc cùng một dáng nghĩa là hình đứng yên trôi đi |
-| Đám hạt từ 6 bản trở lên (`place: particles`) và mọi khói, hơi, xoáy | `vary`, **bắt buộc**. `life` (giây), `speed`, `size` (hệ số), mỗi cái `[nhỏ nhất, lớn nhất]`; khói thêm `shape`: bản nào lấy dáng nào, lật, cuộn chiều nào, vào ở khung nào |
+| Đám hạt từ 6 bản trở lên (`place: particles`) và mọi khói, hơi, xoáy | `vary`, **bắt buộc**. `life` (giây), `speed`, `size` (hệ số), mỗi cái `[nhỏ nhất, lớn nhất]`; khói thêm `shape`: bản nào lấy dáng nào, lật, cuộn chiều nào, vào ở khung nào. Part mà bước Texture ghi `made: noise` là một thân, không cần `vary`, trừ khi có từ 6 bản |
 | Đám hạt đổi hình khi ref là chuỗi ảnh, và mọi họ `spray` | `evolve`, **bắt buộc**: đời của một mảnh, bước 2 |
 | Part dùng lại của part khác (`reuse` ở bước Part) | giữ nguyên kỹ thuật, nhiễu và curve của nguồn, đổi giờ sinh, chỗ bắt đầu của nhiễu và tốc độ một chút. Hai bản tan cùng lúc cùng chỗ thì lộ ngay là một |
 | `wipe` không theo một chiều | `order`: `centre` là lan từ tâm ra (băng, vết loang), `steps` là từng khúc mọc xong mới tới khúc kế |
@@ -109,11 +113,12 @@ python scripts/anim.py render INPUT_DIR TAM/anim.json
 `check` **chặn**:
 
 - thân xoáy, ống, vòm quay cả tấm một tốc độ; các tầng gần bằng tốc độ nhau hoặc chạy ngược chiều; trượt tầng trên tấm quay về camera;
-- luồng khói không đổi đường bao; đám đông có đời, tốc độ, cỡ gần bằng nhau;
+- luồng khói mà viền đứng yên (không `flow` có `swirl`, không `warp`, không `dissolve`); đám đông có đời, tốc độ, cỡ gần bằng nhau;
+- part vẽ theo khung (`flipbook`, `vectors`, `morph`) mà thiếu `whyFrames`, hoặc quá 16 ô một dáng;
 - biên độ nhỏ tới mức mắt không thấy;
 - với `evolve`: mốc chỉ tả dáng mà không nói cái gì đổi, cả đời không nói chỗ nào trôi hay chỗ nào mất trước, số đo hỏng, và chọn hình mới mỗi khung trong khi ref vẫn là hình cũ.
 
-`check` **hỏi lại**: hai lớp khói cạnh nhau động y hệt nhau, chỗ cuộn mà ô để Clamp, cuộn quá nhanh, quét UV trên sprite, sheet không khớp lưới, sét không nháy dáng, mesh đứng hình, curve quá chậm nên mắt không thấy.
+`check` **hỏi lại**: quá một phần năm số part vẽ theo khung, hai lớp khói cạnh nhau động y hệt nhau, chỗ cuộn mà ô để Clamp, cuộn quá nhanh, quét UV trên sprite, sheet không khớp lưới, sét không nháy dáng, mesh đứng hình, curve quá chậm nên mắt không thấy.
 
 Sửa, hoặc giữ và nói vì sao trong `note`. Chạy lại `check` tới khi không còn dòng chặn rồi mới `render`.
 
@@ -122,7 +127,7 @@ Sửa, hoặc giữ và nói vì sao trong `note`. Chạy lại `check` tới kh
 Báo người dùng tải lại trang, rồi tự mở bước **Animation**: tường mẫu chạy cả effect cùng lúc, bấm một part để xem mẫu lớn, curve và ghi chú. Soát:
 
 - Bấm dừng rồi nhích từng nhịp: không mẫu nào nhảy hình, trừ `flicker` và khung chạm.
-- Mảng bọt, mảng khói: dừng giữa hai khung ref, phải thấy một mảng đang uốn, không thấy hai hình mờ chồng nhau.
+- Mảng bọt, mảng khói: dừng ở giây bất kỳ, phải thấy một mảng đang uốn và mòn, không thấy hai hình mờ chồng nhau.
 - Che hết trừ một luồng khói, dừng ở 1/4, 1/2, 3/4 đời: ba lần phải ra ba dáng.
 - Nhìn cả tường: có chỗ động mạnh, có chỗ yên. Mọi ô cùng một nhịp là sai.
 - Mẫu lặp thì không thấy chỗ nối.
@@ -137,13 +142,16 @@ Bao nhiêu part cần shader đổi texture, bao nhiêu đứng yên; texture n�
 
 ## Bẫy hay gặp
 
-- Trộn mờ hai ô không phải là uốn: ra hai hình chồng nhau, mép nhòe rồi béo. Hình cũ còn nhận ra được thì dùng `vectors`.
+- Trộn mờ hai ô không phải là uốn: ra hai hình chồng nhau, mép nhòe rồi béo. Hình cũ còn nhận ra được thì giữ một hình, uốn bằng `warp`, mòn bằng `dissolve`.
+- Thấy "đổi hẳn mỗi khung" thì hoặc hai lớp đang dính nhau (quay lại bước Part tách tiếp), hoặc một ô nhiễu đang chạy trong mask (bước Texture ghi `made: noise`). Không cái nào là `flipbook`.
 - `flow`, `warp`, `dissolve` khuấy bên trong, **đường bao vẫn là một**. Khói phải có `stages`.
 - Vân chạy nhanh theo lưỡi kiếm thì ra băng chuyền: nước ở lại phía sau gần như đứng.
 - Đời dưới 0,3 s thì mắt không kịp thấy cuộn đều.
 - Đứng lâu rồi mất ào là do độ xám của ô nhiễu dồn ở giữa, không phải lỗi của curve.
 
 ## Script
+
+Chạy script kèm `INPUT_DIR`: chữ nó in ra và ảnh nó xuất tự vào hồ sơ của bước này trên trang ([cách giữ](../vfx-pipeline-visualization/SKILL.md#hồ-sơ-của-từng-bước)). Lệnh nào xuất được ảnh thì cứ xuất, để người dùng thấy đúng thứ bạn đã nhìn.
 
 | Script | Việc |
 |---|---|

@@ -8,21 +8,27 @@
   b.save()                       ghi lại trang; người xem chỉ cần tải lại trong trình duyệt
 
 Trang nằm ở INPUT_DIR/.output/vfx-pipeline-visualization.html. Dữ liệu từng bước nằm trong thẻ
-<script type="application/json" id="step-…">, ảnh ref chỉ lưu một lần ở step-images.
+<script type="application/json" id="step-…">, ảnh ref chỉ lưu một lần ở step-images. Lệnh đã chạy, kết quả in ra và ảnh
+script đã ghi nằm ở book-log, lấy từ INPUT_DIR/.output/nhat-ky (xem journal.py).
 Tệp này chỉ dùng thư viện chuẩn của Python, trừ khi trang có bản dựng 3D (cần Pillow để đọc cỡ texture).
 """
 import base64, hashlib, io, json, math, os, re, sys, time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import journal
+
 HERE = Path(__file__).resolve().parent.parent
 NAME = "vfx-pipeline-visualization.html"
 MARK, OLD = "<!-- vfx-pipeline-visualization:2 -->", "<!-- vfx-pipeline-visualization:1 -->"
-SKILL = {"bbox": "vfx-bbox", "motion": "vfx-motion", "parts": "vfx-parts", "d3": "vfx-3d", "texture": "vfx-texture", "animation": "vfx-animation",
-         "post": "vfx-post", "creator": "vfx-creator", "story": "vfx-pipeline-visualization"}
+SKILL = {"bbox": "vfx-bbox", "parts": "vfx-parts", "motion": "vfx-motion", "d3": "vfx-3d", "post": "vfx-post", "texture": "vfx-texture",
+         "animation": "vfx-animation", "creator": "vfx-creator", "story": "vfx-pipeline-visualization"}
 KEYS = ("images", *SKILL)
 # mỗi bước đọc những bước nào: để biết bước nào đã cũ khi bước trước nó đổi
-READS = {"motion": ("bbox",), "parts": ("bbox", "motion"), "d3": ("parts", "motion"), "texture": ("parts",), "animation": ("parts", "d3", "texture"),
-         "post": ("bbox", "motion"), "creator": ("parts", "motion", "d3", "texture", "animation", "post"), "story": ("creator",)}
+READS = {"parts": ("bbox",), "motion": ("bbox", "parts"), "d3": ("parts", "motion"), "post": ("bbox", "motion", "d3"), "texture": ("parts", "d3", "post"),
+         "animation": ("parts", "d3", "post", "texture"), "creator": ("parts", "motion", "d3", "post", "texture", "animation"), "story": ("creator",)}
+# bước có cổng dựng lại (gate.py). Bước đọc nó chỉ ghi được khi cổng đã qua với đúng bản đang có
+GATED = ("bbox", "parts", "motion", "d3", "texture", "animation")
 LEGACY = {"bbox": "<!-- vfx-bbox:1 -->", "motion": "<!-- vfx-motion:1 -->", "parts": "<!-- vfx-parts:1 -->", "creator": "<!-- vfx-creator:1 -->"}
 SOURCE = re.compile(r'<script type="application/json" id="source">(.*?)</script>', re.S)
 RUNTIME = re.compile(r"<script>(/\* VFX runtime.*?)</script>", re.S)
@@ -63,7 +69,7 @@ def place(target):
 class Book:
     def __init__(self, target):
         self.folder, self.path = place(target)
-        self.raw, self.meta, self.cache, self.touched, self.old = {}, {"made": {}}, {}, set(), False
+        self.raw, self.meta, self.cache, self.touched, self.old, self.log = {}, {"made": {}}, {}, set(), False, {}
         self._load()
 
     def _load(self):
@@ -72,7 +78,8 @@ class Book:
         text = self.path.read_text(encoding="utf-8")
         if MARK in text[:200]:
             self.raw = blocks_of(text)
-            self.meta = json.loads(blocks_of(text, "book-")["meta"])
+            own = blocks_of(text, "book-")
+            self.meta, self.log = json.loads(own["meta"]), json.loads(own.get("log", "{}"))
         elif OLD in text[:200]:
             self.old = True                                        # trang bản cũ: giữ lại bên cạnh, xem save()
         else:
@@ -89,6 +96,10 @@ class Book:
         d = self.cache[k]
         return {**d, "images": self.get("images")} if k in ("bbox", "motion", "parts") else d
 
+    def space(self):
+        """Mô phỏng 3D: camera, điểm gắn, vector lực, đường bay theo mét và giây. Bước 3D giữ nó; trang cũ thì nằm ở bước motion."""
+        return (self.get("d3") or {}).get("space") or (self.get("motion") or {}).get("space")
+
     def need(self, *keys):
         """Dữ liệu các bước trước. Thiếu hoặc lệch nhau thì dừng, nói rõ phải chạy skill nào."""
         for k in keys:
@@ -103,9 +114,10 @@ class Book:
         got = [self.get(k) for k in keys]
         return got[0] if len(got) == 1 else got
 
-    def put(self, k, data):
+    def put(self, k, data, old=False):
         if k not in KEYS or k == "images":
             raise ValueError(f"không có bước {k}")
+        old or self.passed(k)          # old: gom báo cáo rời của bản cũ, chưa có cổng nào để hỏi
         if k in ("bbox", "motion", "parts"):
             data = dict(data)
             pics = data.pop("images", None)
@@ -116,6 +128,16 @@ class Book:
         self.touched.add(k)
         self.meta.setdefault("made", {})[k] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "rev": self.rev(k), "from": {q: self.rev(q) for q in READS.get(k, ()) if q in self.raw}}
         self.meta["last"] = k
+
+    def passed(self, k):
+        """Dừng nếu một bước mà k đọc chưa qua cổng: phân tích sai từ bước trước thì làm bước sau chỉ tốn công"""
+        for q in READS.get(k, ()):
+            if q not in GATED or q not in self.raw:
+                continue
+            g = self.meta.get("gates", {}).get(q) or {}
+            why = "chưa đo cổng" if "ok" not in g else "đã sửa sau lần đo cổng" if g.get("rev") != self.rev(q) else "" if g["ok"] else f"cổng còn {sum(not z.get('why') for z in g['bad'])} lỗi"
+            if why:
+                stop(f"bước {SKILL[q]} {why}, nên chưa ghi được bước {SKILL.get(k, k)}. Chạy: python scripts/gate.py {q} INPUT_DIR --save (trong vfx-pipeline-visualization), sửa ở bước {SKILL[q]} rồi đo lại.")
 
     def drop(self, k):
         for q in (self.raw, self.cache, self.meta.get("made", {})):
@@ -129,7 +151,7 @@ class Book:
         """Bước nào không còn khớp với bước trước nó. hard: khác bộ hộp, trang phải khóa; mềm: chỉ báo là cũ hơn."""
         out, b = {}, self.get("bbox")
         ids = {t["id"]: [q and q[:4] for q in t["boxes"]] for t in b["tracks"]} if b else {}
-        for k in ("motion", "parts"):
+        for k in ("parts", "motion"):
             d = self.get(k)
             if not d:
                 continue
@@ -165,6 +187,19 @@ class Book:
     def save(self):
         """Ghi trang. Skill khác vừa ghi bước khác trong lúc này thì phần đó được giữ."""
         self.path.parent.mkdir(exist_ok=True)
+        with journal.hold(self.path):
+            self._write()
+        journal.PAGES.add(self.path)
+        self.touched.clear()
+        late = self.stale()
+        done = [k for k in SKILL if k in self.raw and k != "story"]
+        print(f"{self.path} | {self.path.stat().st_size / 1e6:.1f} MB | đã có: {', '.join(done)}")
+        for k, v in late.items():
+            print(f"  {'KHÓA' if v['hard'] else 'cũ hơn'} {k}: {v['text']}")
+        print("Tải lại trang trong trình duyệt để xem phần vừa cập nhật.")
+        return self.path
+
+    def _write(self):
         if self.path.exists() and not self.old:
             now = Book(self.path)
             for k in (*KEYS,):
@@ -187,14 +222,6 @@ class Book:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(page, encoding="utf-8", newline="\n")
         os.replace(tmp, self.path)
-        self.touched.clear()
-        late = self.stale()
-        done = [k for k in SKILL if k in self.raw and k != "story"]
-        print(f"{self.path} | {len(page) / 1e6:.1f} MB | đã có: {', '.join(done)}")
-        for k, v in late.items():
-            print(f"  {'KHÓA' if v['hard'] else 'cũ hơn'} {k}: {v['text']}")
-        print("Tải lại trang trong trình duyệt để xem phần vừa cập nhật.")
-        return self.path
 
 
 def layers_of(part, layers):
@@ -367,12 +394,12 @@ def respace(space, stand, parts):
     solids = []
     for q in space.get("solids") or []:                          # vật cứng dời theo điểm gắn, giữ nguyên cỡ thật
         far = sub(new[q["anchor"]], old[q["anchor"]]) if q.get("anchor") in new else [0, 0, 0]
-        solids.append({**{k: q.get(k) for k in ("id", "name", "shape", "matter", "hold", "gives", "why", "jolt", "bad", "say")}, "shift": far,
+        solids.append({**{k: q.get(k) for k in ("id", "name", "shape", "matter", "hold", "gives", "why", "jolt", "bad", "say")}, **({"shot": q["shot"]} if q.get("shot") else {}), "shift": far,
                        "look": {k: add(v, far) if k in ("a", "b", "c", "p") else v for k, v in q["look"].items()}})
     shift = {q["id"]: q.pop("shift") for q in solids}
     contacts = [{**m, "at": add(m["at"], shift.get(m["solid"], [0, 0, 0]))} for m in space.get("contacts") or []]
     return {"camera": cam, "anchors": new, "clock": space.get("clock"), "fps": space.get("fps"), "items": items, "vectors": vectors, "solids": solids, "contacts": contacts,
-            "components": [{**{k: c.get(k) for k in ("id", "name", "mode", "why", "anchor", "toward")}, "at": new[c["anchor"]]} for c in space["components"]],
+            "components": [{**{k: c.get(k) for k in ("id", "name", "mode", "why", "anchor", "toward")}, **({"shot": c["shot"]} if c.get("shot") else {}), "at": new[c["anchor"]]} for c in space["components"]],
             "forces": [{k: f.get(k) for k in ("id", "name", "kind", "at", "time")} for f in space.get("forces") or []]}
 
 
@@ -383,13 +410,15 @@ def package(book):
     b, m, p, c, story = use("bbox"), use("motion"), use("parts"), book.get("creator"), book.get("story") or {}
     title = story.get("title") or (c or {}).get("spec", {}).get("title") or (p or b or {}).get("title") or book.folder.name
     data = {"title": title, "story": story, "stale": late, "space": None, "motions": {}, "code": {}, "dims": {}, "folder": book.folder.name,
-            "steps": json.loads((HERE / "assets" / "steps.json").read_text(encoding="utf-8"))}
+            **{k: json.loads((HERE / "assets" / f"{k}.json").read_text(encoding="utf-8")) for k in ("steps", "flow", "fields")},
+            "reads": READS, "skills": SKILL, "gated": [*GATED, "creator"], "sizes": {k: len(v) for k, v in book.raw.items()}}
     im = book.get("images") or []
     shots = (c or {}).get("refs") or []
     data["frame"] = [im[0]["w"], im[0]["h"]] if im else size(shots[0]) if shots else [1344, 756]
     data["words"] = {k: json.loads((HERE.parent / f).read_text(encoding="utf-8")) for k, f in WORDS.items()}
-    if m and m.get("space"):
-        data["space"] = respace(m["space"], story.get("stand"), p)
+    room = (use("d3") or {}).get("space") or (m or {}).get("space")
+    if room:
+        data["space"] = respace(room, story.get("stand"), p)
     runtime = "window.VFX=null;"
     if c:
         run = c.get("runtime", "")
@@ -423,14 +452,16 @@ def compose(book):
     views = {k: (HERE.parent / f).read_text(encoding="utf-8") for k, f in VIEWS.items() if k in book.raw and (HERE.parent / f).exists()}
     tag = lambda i, t: f'<script type="application/json" id="{i}">{t}</script>'
     fill = {"@@TITLE@@": re.sub(r"[<>&]", "", data["title"]), "@@RUNTIME@@": runtime, "@@MOTION@@": asset("motion3d.js"), "@@ANALYSIS@@": "\n".join([asset("analysis.js"), screen_kit(), asset("post.js")]),
-            "@@BLOCKS@@": "\n".join([tag("book-meta", pack(book.meta)), *(tag("step-" + k, book.raw[k]) for k in KEYS if k in book.raw), tag("views", pack(views)), tag("source", pack(data))])}
+            "@@FLOW@@": asset("flow.js"), "@@FLOWCSS@@": asset("flow.css"),
+            "@@BLOCKS@@": "\n".join([tag("book-meta", pack(book.meta)), tag("book-log", pack(journal.gather(book.folder, book.log))), *(tag("step-" + k, book.raw[k]) for k in KEYS if k in book.raw), tag("views", pack(views)), tag("source", pack(data))])}
     return re.sub("|".join(fill), lambda q: fill[q[0]], asset("viewer.html"))
 
 
-def desk(doc, key, draft, audit, extra=None):
+def desk(doc, key, draft, audit, extra=None, back=None):
     """Dòng lệnh chung của ba skill phân tích (vfx-3d, vfx-texture, vfx-animation): init, plan, check, render.
 
-    draft(book) → plan nháp. audit(book, plan, base) → (lỗi, nghi ngờ, dữ liệu để nhúng). extra: {tên lệnh: (tham số, hàm)}."""
+    draft(book) → plan nháp. audit(book, plan, base) → (lỗi, nghi ngờ, dữ liệu để nhúng). extra: {tên lệnh: (tham số, hàm)}.
+    back(dữ liệu đã nhúng) → plan để sửa tiếp, khi hai thứ khác nhau."""
     import argparse
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8")
@@ -455,6 +486,7 @@ def desk(doc, key, draft, audit, extra=None):
             stop(f"{a.file} đã có, không ghi đè. Sửa tiếp tệp đó hoặc chọn tên khác")
         if a.cmd == "plan":
             plan = b.need(key)
+            plan = back(plan) if back else plan
             plan = {**plan, "parts": [{k: v for k, v in q.items() if k != "draft" or not str(v).startswith("data:")} for q in plan["parts"]]}
             for q in plan["parts"]:                                                   # ảnh nhúng của băng hình không chép ra tệp: lúc ghi lại, trang tự lấy bản đang có
                 if (q.get("evolve") or {}).get("strips"):
@@ -463,7 +495,7 @@ def desk(doc, key, draft, audit, extra=None):
             plan = draft(b)
             old = {q["id"]: q for q in (b.get(key) or {}).get("parts", [])} if not a.fresh else {}
             kept = [q["id"] for q in plan["parts"] if q["id"] in old]
-            plan["parts"] = [{k: v for k, v in old[q["id"]].items() if k != "draft"} if q["id"] in old else q for q in plan["parts"]]
+            plan["parts"] = [{k: v for k, v in old[q["id"]].items() if k not in ("draft", "play")} if q["id"] in old else q for q in plan["parts"]]
             if kept:
                 print(f"Giữ lại {len(kept)} part đã phân tích trong trang. Muốn nháp lại hết thì thêm --fresh.")
         a.file.parent.mkdir(parents=True, exist_ok=True)
@@ -479,7 +511,7 @@ def desk(doc, key, draft, audit, extra=None):
         more, doubt, data = audit(b, plan, a.file.resolve().parent)
         bad += more
     if bad:
-        stop("\n  ".join([f"{a.file.name} chưa dùng được", *bad]))
+        stop("\n  ".join([f"{a.file.name} chưa dùng được", *bad]) + (f"\nCHƯA GHI GÌ. Trang vẫn giữ bản {key} cũ, và cổng của bước này vẫn đo bản cũ đó: QUA lúc này không nói gì về {a.file.name}" if a.cmd == "render" and b.get(key) else ""))
     for x in doubt:
         print("XEM LẠI", x)
     print(f"{len(ids)} part, {len(doubt)} chỗ nên xem lại")

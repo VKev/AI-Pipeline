@@ -17,7 +17,7 @@ Mục: [Chọn theo cái đang thiếu](#chọn-theo-cái-đang-thiếu) · [Mas
 | Mép nhẵn như cắt giấy | cho vân ăn vào mép, méo nhẹ trước khi cắt | [Tan](#tan-cắt-ngưỡng-mềm-theo-nhiễu), [Méo UV](#méo-uv) |
 | Tan bằng cách mờ đều | cắt ngưỡng mềm theo nhiễu, viền sáng ở mép cắt | [Tan](#tan-cắt-ngưỡng-mềm-theo-nhiễu) |
 | Vệt hiện một lần rồi đứng, hoặc tắt cả tấm | giờ tới và giờ rút theo từng quãng | [Giờ tới và giờ rút](liquid.md#giờ-tới-và-giờ-rút) |
-| Dáng ngoài phải đổi từng khung như ref | hình theo khung bằng trường khoảng cách | [Hình theo khung bằng trường khoảng cách](liquid.md#hình-theo-khung-bằng-trường-khoảng-cách) |
+| Dáng ngoài đổi liên tục trên ref | tách thêm lớp, nhiều hạt lệch giờ, nhiễu khoét mép; dải chính của effect mà vẫn thiếu thì vài dáng bằng trường khoảng cách | [Đổi dáng mà không vẽ từng khung](layers.md#đổi-dáng-mà-không-vẽ-từng-khung), [Hình theo khung](liquid.md#hình-theo-khung-bằng-trường-khoảng-cách) |
 | Nước, kính đục như sơn | khúc xạ nền, độ đặc theo tông | [Trong mờ và khúc xạ](liquid.md#trong-mờ-và-khúc-xạ) |
 | Trắng chỗ nào cũng trắng | nén nửa trên của tông | [Tông và quầng](liquid.md#tông-và-quầng) |
 | Quầng như ống neon, ngả kem trên nền vàng | quầng một phía, nửa phủ nửa cộng | [Tông và quầng](liquid.md#tông-và-quầng) |
@@ -26,7 +26,7 @@ Mục: [Chọn theo cái đang thiếu](#chọn-theo-cái-đang-thiếu) · [Mas
 | Sợi như vạch kẻ trên giấy phẳng | bóng nổi lấy từ độ cao | [Bóng nổi](liquid.md#bóng-nổi) |
 | Đúng ở góc ref, xoay ra thì phẳng | dòng riêng kéo về phía máy quay | [Dòng riêng lệch cao độ](liquid.md#dòng-riêng-lệch-cao-độ) |
 | Không biết khe, lỗ, chỗ trắng nằm đâu; vẽ tay mãi không giống | kéo thẳng ref rồi suy ra texture | [Kéo thẳng ref rồi suy ra texture](from-ref.md#kéo-thẳng-ref-rồi-suy-ra-texture) |
-| Bọt, mảnh văng đủ số lượng mà vẫn như giấy vụn, thưa hoặc sai chỗ | theo dõi từng mảng của ref thành flipbook riêng | [Theo dõi từng mảng của ref](from-ref.md#theo-dõi-từng-mảng-của-ref) |
+| Bọt, mảnh văng đủ số lượng mà vẫn như giấy vụn, thưa hoặc sai chỗ | mảng lớn trước, hướng xếp và khoảng trống theo ref, hình có lỗ và cổ hẹp; vài mảng lớn nhất thì theo dõi riêng | [Theo dõi từng mảng của ref](from-ref.md#theo-dõi-từng-mảng-của-ref) |
 | Khói, bụi nở xong thì đứng hình, hoặc chỉ to ra | trôi theo xoáy, viền cũng cuộn | [Trôi theo xoáy](#trôi-theo-xoáy) |
 | Sprite xoay, lật, dùng lại ở phía kia thì mặt sáng sai chỗ | đèn tính theo hướng màn hình | [Đèn theo hướng màn hình](#đèn-theo-hướng-màn-hình) |
 | Ô tan lát nhiều lần, thấy cùng một đốm xếp hàng | đọc ô ở chỗ lệch riêng từng vùng | [Phá lặp của ô tan](#phá-lặp-của-ô-tan) |
@@ -84,7 +84,7 @@ Hướng chảy lấy vuông góc với sườn dốc của nhiễu nên chỉ x
 
 - **Khác `params.flow`**: `flow` méo ruột bằng nhiễu thẳng, viền gần như đứng. `curl` cuộn cả viền lẫn ruột. Thân cầu năng lượng giữ dáng thì `flow`, khói thì `curl`.
 - Rìa ô tự đứng yên, nên hình chừa lề từ 8% là không lộ mép tấm.
-- Biên độ trên .25 thì chi tiết nhỏ nhòe vì hai bản lệch nhau xa. Muốn đổi dáng lớn thì flipbook hoặc `morph`, `curl` chỉ là phần sống thêm giữa hai khung.
+- Biên độ trên .25 thì chi tiết nhỏ nhòe vì hai bản lệch nhau xa. Muốn đổi dáng lớn thì chồng nhiều cụm lệch giờ và khoét bằng `dpx`, đừng tăng `curl`.
 - Đừng cho nét stylized mép cứng: trộn hai bản ra hai viền chồng nhau. Không chạy cùng `morph`.
 - Hạt sống dưới .4 s thì không ai thấy, mà mỗi điểm tốn thêm sáu lần đọc ảnh.
 

@@ -16,7 +16,7 @@ Vệt không hiện và tắt cùng lúc. Mỗi quãng đường có một giây
 
 ## Hình theo khung bằng trường khoảng cách
 
-Có video ref thì dáng ngoài của từng khung là dữ liệu, đừng thay bằng một dáng rồi co giãn.
+Dùng khi dải là **hình chính của cả effect** và dáng ngoài đổi rõ mà giờ tới, giờ rút, `wear` và mask cắt chưa tả hết. Bình thường một dáng cộng bốn thứ đó là đủ. Bốn tới sáu dáng là nhiều, không cần đủ mọi khung của ref.
 
 1. Trải phẳng dải ở từng khung: `closeup.py strip`. Đọc mép trên, mép dưới theo cột, thành mảnh `[cột, trên, dưới]`.
 2. Vẽ mỗi khung thành **khoảng cách tới mép** (0,5 là mép), xếp mỗi khung một hàng: `water.py band`.

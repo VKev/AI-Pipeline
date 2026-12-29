@@ -12,14 +12,14 @@ Inspect each adjacent pair at native resolution. Compare object centers, signed 
 |---|---|
 | `origin` | burst origin on the picture. Confirm that it is inside the effect. For a directional effect or several simultaneous origins use individual paths. Check for camera movement before interpreting screen displacement as object motion |
 | `preroll` | hypothetical poses added before source 1. Keep it separate from inserts |
-| `inserts` | list of counts between each adjacent pair, each 0–60. The draft stays within 8. Use more for a phase that has to last, such as a beam held for three seconds. Choose by displacement, emergence and decay, not by count mismatch alone |
+| `inserts` | list of counts between each adjacent pair, each 0–60. The draft stays within 8. **Consecutive frames of a video keep 0 everywhere** (`init --fps 30`): nothing is missing between them. Use more for a phase that has to last, such as a beam held for three seconds. Choose by displacement, emergence and decay, not by count mismatch alone |
 | `roles`, `tracks.ID.role` | role by type, and the override for one ID. Match by meaning, never by the ID prefix alone |
 | `candidates` | uncertain matches, inert. Move only visually supported consecutive pairs into `links` |
 | `links` | accepted ID changes. Revisit inherited links on revisions. Reject weak matches, occlusions, incompatible appearance and implausible speeds. Never merge source IDs. A gap remains empty unless explicitly reviewed and marked with `fill` true |
 | `drop` | zero-based observations to bypass in the simulation. Retain at least one trusted sample. A reversed burst can extinguish before a dropped key. Keep the drop metadata for rejected original positions |
 | `tracks.ID.poses` | a full replacement path, see below |
-| `tail` | 0–60 frames after the last picture, see Time in [space.md](space.md#time) |
-| `space` | the motion in 3D, see [space.md](space.md) |
+| `tail` | 0–60 frames after the last picture. All of it is a proposal |
+| `points`, `forces`, `bodies`, `laws` | the forces, see [forces-2d.md](forces-2d.md#keys) |
 
 Missing projectiles are not evidence of a continuous shot.
 

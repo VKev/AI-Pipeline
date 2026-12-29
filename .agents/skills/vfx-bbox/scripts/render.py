@@ -1,11 +1,12 @@
 """Validate an inspected VFX sequence and put it into the shared pipeline page.
 
   render.py INPUT_DIR MANIFEST.json         write the BBox step of INPUT_DIR/.output/vfx-pipeline-visualization.html
+  render.py INPUT_DIR MANIFEST.json --quality 92   long video: keep the pictures as WebP, a page of 200 frames is a tenth as heavy
   render.py INPUT_DIR MANIFEST.json --plan  recover the manifest of the current page into a new file
 """
-import argparse, base64, json, re, sys
+import argparse, base64, io, json, re, sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageOps
 from families import check_families, doubts
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'vfx-pipeline-visualization' / 'scripts'))
@@ -21,7 +22,7 @@ def check(value, message):
 def nonempty(value):
     return isinstance(value,str) and bool(value.strip())
 
-def build(folder, data):
+def build(folder, data, quality=0):
     folder=folder.resolve()
     files=data['files']
     check(isinstance(files,list) and files and all(nonempty(f) for f in files),'Provide frame filenames')
@@ -38,7 +39,11 @@ def build(folder, data):
             if im.getexif().get(274,1) in (5,6,7,8):w,h=h,w
             mime=Image.MIME[im.format]
             im.load()
-        images.append(dict(w=w,h=h,src='data:'+mime+';base64,'+base64.b64encode(path.read_bytes()).decode('ascii')))
+            raw=path.read_bytes()
+            if quality:
+                buf=io.BytesIO(); ImageOps.exif_transpose(im).convert('RGB').save(buf,'WEBP',quality=quality,method=4)
+                if buf.tell()<len(raw):raw,mime=buf.getvalue(),'image/webp'
+        images.append(dict(w=w,h=h,src='data:'+mime+';base64,'+base64.b64encode(raw).decode('ascii')))
     ids=set()
     counts=[0]*len(files)
     seen=set()
@@ -76,15 +81,24 @@ def build(folder, data):
     print('IDs',len(ids),'boxes',counts,'details inside a container',sum('in' in t for t in data['tracks']),'dismissed spots',len(data.get('skip',[])),'families',len(data.get('families',[])))
     if loose: print('strokes without a family',len(loose),', '.join(loose[:30]),'| see references/strokes.md')
     for q in doubts(data,(images[0]['w'],images[0]['h'])): print('LOOK',*q,sep=' | ')
+    if not quality and len(files)>60:print(f'NOTE {len(files)} pictures at full weight. --quality 92 makes the page about ten times lighter')
     book.save()
 
 if __name__=='__main__':
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__, 1)
+    except ImportError:
+        pass
     for stream in (sys.stdout,sys.stderr):stream.reconfigure(encoding='utf-8')
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('folder',type=Path)
     p.add_argument('manifest',type=Path)
+    p.add_argument('--quality',type=int,default=0,help='0 keeps the exact files. 90..95 for a video of more than about 60 frames: later steps measure on these pictures, so not lower')
     p.add_argument('--plan',action='store_true',help='write the manifest of the current page to MANIFEST.json')
     args=p.parse_args()
+    if args.quality and not 85<=args.quality<=100:p.error('--quality is 85..100')
     try:
         if args.plan:
             check(not args.manifest.exists(),f'{args.manifest} exists. Choose another name.')
@@ -92,5 +106,5 @@ if __name__=='__main__':
             args.manifest.write_text(json.dumps({k:v for k,v in data.items() if k!='images'},ensure_ascii=False,indent=1),'utf-8')
             print(args.manifest)
         else:
-            build(args.folder,json.loads(args.manifest.read_text('utf-8-sig')))
+            build(args.folder,json.loads(args.manifest.read_text('utf-8-sig')),args.quality)
     except (ValueError,KeyError) as e:sys.exit(f'error: {e}')

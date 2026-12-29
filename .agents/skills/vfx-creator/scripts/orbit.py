@@ -128,33 +128,74 @@ def wrong(v, q, g):
     return w
 
 
-def go(spec, browser, around, pivot):
+def front(spec, t):
+    from angles import front as f
+    return f(spec, t)
+
+
+def centred(cam, at):
+    """camera ref dời ngang để nhìn thẳng vào tâm component, giữ hướng và khoảng cách"""
+    p, g, c = (np.array(v, float) for v in (cam["pos"], cam["target"], at))
+    f = (g - p) / np.linalg.norm(g - p)
+    far = max(.5, float((c - p) @ f))
+    return dict(cam, pos=(c - f * far).tolist(), target=c.tolist())
+
+
+def heart(spec, comp, t):
+    """tâm thật của component ở giây t. Một component có khi nổ ở nhiều chỗ khác nhau (tay cung đổi chỗ sau mỗi cú lướt), xoay quanh `at` cố định thì nó ra khỏi khung và bị kể oan là mất hình"""
+    P = []
+    for L in spec["layers"]:
+        for q in (L.get("emit") or {}).get("points") or [] if L["comp"] == comp["id"] else []:
+            a = q["delay"] if q.get("delay") is not None else L.get("delay") or 0
+            if a <= t <= a + (q.get("life") or L.get("life") or 0):
+                if isinstance(q.get("at"), list):
+                    P.append(np.array(q["at"], float))
+                elif isinstance(q.get("track"), list) and q["track"]:
+                    P.append(np.array(min(q["track"], key=lambda k: abs(a + k[0] - t))[1], float))
+                elif isinstance(q.get("path"), list):                          # dải chạy theo đường: tâm là chỗ đầu dải đang ở, không phải giữa cả đường
+                    Q, u = np.array(q["path"], float), (t - a) / max(1e-6, q.get("life") or L.get("life") or 1)
+                    k = np.interp(u, *zip(*L["head"])) if L.get("head") else .5
+                    P.append(Q[int(np.clip(k, 0, 1) * (len(Q) - 1))])
+    return np.mean(P, 0).tolist() if P else comp["at"]
+
+
+def go(spec, browser, around, pivot, base=None):
     """→ (danh sách lỗi [{comp, view, t, why}], số ảnh đã xét)"""
     with contextlib.redirect_stdout(io.StringIO()):
         game = pivot(spec, spec["cameras"].get("game") or next(iter(spec["cameras"].values())))
     V = VIEWS + mids(spec, game)
-    cams = [game if n == "ref" else around(game, y, e) for n, y, e in V]
-    shoot = lambda t, ids: [pic(u) for u in browser.p.evaluate(JS, [t, cams, ids, W, H])]
-    bare, bad, seen = shoot(spec["duration"][0], 0), [], 0
+    shoot = lambda t, ids, cams: [pic(u) for u in browser.p.evaluate(JS, [t, cams, ids, W, H])]
+    bad, seen = [], 0
     for c in spec["components"]:
-        ids = [L["id"] for L in spec["layers"] if L["comp"] == c["id"]]
+        # thứ nằm sàn dẹt khi nhìn thấp là đúng: chỉ xét phần đứng của component. Xoay quanh tâm của chính nó, không thì khối ở xa trục co và chạy khỏi khung vì phối cảnh
+        flat = {L["id"] for L in spec["layers"] if L["comp"] == c["id"] and lies(L, base)}
+        ids = [L["id"] for L in spec["layers"] if L["comp"] == c["id"] and L["id"] not in flat]
+        along = any(L["comp"] == c["id"] and L.get("mesh") in ("path", "ribbon") for L in spec["layers"])      # thứ đi từ A tới B không ôm quanh tâm nào, đừng đòi nó phủ đủ hướng
         a, b = c.get("when") or spec["duration"]
         for t in sorted({round(a + k * (b - a), 3) for k in STEPS}) if ids else []:
-            Q = [shape(x, y) for x, y in zip(shoot(t, ids), bare)]
+            mid = heart(spec, c, t)
+            own = centred(game if not spec.get("shots") else front(spec, t), mid)
+            cams = [own if n == "ref" else around(own, y, e) for n, y, e in V]
+            Q = [shape(x, y) for x, y in zip(shoot(t, ids, cams), shoot(spec["duration"][0], 0, cams))]
             if Q[0]["area"] < .004:
                 continue
             seen += len(V) - 1
             for (n, _, _), q in list(zip(V, Q))[1:]:
                 bad += [{"comp": c["id"], "view": n, "t": t, "why": x} for x in wrong(n, q, Q[0])]
             i = [n for n, *_ in V].index("tren")
-            k = gap(ring(Q[i]["d"], cams[i], c["at"]))
-            if k >= 75:
+            k = gap(ring(Q[i]["d"], cams[i], mid))
+            if k >= 75 and not along:
                 bad.append({"comp": c["id"], "view": "tren", "t": t, "why": f"hở {k}° ở phía camera ref không thấy"})
     # hụt hình, tối, vỡ ở đúng một ảnh duy nhất thì thường là dải mỏng nhìn đúng mép: để mắt chấm, không chặn
     n = {}
     for q in bad:
         n[q["comp"], q["why"].split(" ")[0]] = n.get((q["comp"], q["why"].split(" ")[0]), 0) + 1
     return [q for q in bad if n[q["comp"], q["why"].split(" ")[0]] > 1 or q["why"].split(" ")[0] in ("thủng", "hở", "mất")], seen
+
+
+def grave(q):
+    """lỗi chặn publish: mất hẳn hình, thủng, hở. Co lại, tối đi, dẹt, phình thì mắt quyết"""
+    return q["why"].split(" ")[0] in ("mất", "thủng", "hở")
 
 
 def beats(spec, n=14):
@@ -169,8 +210,9 @@ def sheet(spec, browser, around, pivot, out):
     from pathlib import Path
     with contextlib.redirect_stdout(io.StringIO()):
         game = pivot(spec, spec["cameras"].get("game") or next(iter(spec["cameras"].values())))
-    cams, T, files = [game if n == "ref" else around(game, y, e) for n, y, e in VIEWS], beats(spec), []
-    cols = [[pic(u) for u in browser.p.evaluate(JS, [t, cams, 1, W, H])] for t in T]
+    T, files = beats(spec), []
+    look = lambda t: (lambda g: [g if n == "ref" else around(g, y, e) for n, y, e in VIEWS])(front(spec, t) if spec.get("shots") else game)
+    cols = [[pic(u) for u in browser.p.evaluate(JS, [t, look(t), 1, W, H])] for t in T]
     for k in (0, 1):
         part, rows = range(k * len(T) // 2, (k + 1) * len(T) // 2), []
         for i, (n, _, _) in enumerate(VIEWS):
@@ -185,7 +227,12 @@ def sheet(spec, browser, around, pivot, out):
 
 def life(L):
     """những giây đáng xem của một lớp: lớp sống lâu thì xem ba lúc"""
-    a, n = float(L.get("delay") or 0), float(L.get("life") or .5)
+    num = lambda v, d: float(v[0] if isinstance(v, list) else v) if v not in (None, 0, []) else d
+    a, n = num(L.get("delay"), 0.), num(L.get("life"), .5)
+    P = [q for q in (L.get("emit") or {}).get("points") or [] if q.get("delay") is not None]
+    if P:                                                                    # mỗi hạt có giờ riêng, như tấm vẽ theo khung: giờ của lớp không nói gì, chụp theo nó thì ra ô đen
+        mid = sorted(float(q["delay"]) + num(q.get("life"), n) * .45 for q in P)
+        return sorted({round(mid[int(k * (len(mid) - 1))], 3) for k in ((.12, .5, .85) if mid[-1] - mid[0] > 1.2 else (.12, .6) if mid[-1] - mid[0] > .2 else (.5,))})
     return [round(a + n * k, 3) for k in ((.12, .5, .85) if n > 1.2 else (.45,))]
 
 
@@ -199,6 +246,9 @@ def solo(spec, browser, around, pivot, out, only=None, w=1120, h=630, cell=(236,
         if only and L["id"] not in only:
             continue
         for t in life(L):
+            if spec.get("shots"):
+                g = front(spec, t)
+                cams = [g, around(g, 30, 8), around(g, 0, 84)]
             P = [pic(u) for u in browser.p.evaluate(JS, [t, cams, [L["id"]], w, h])]
             if t not in bare:
                 bare[t] = [pic(u) for u in browser.p.evaluate(JS, [t, cams, 0, w, h])]
@@ -226,8 +276,8 @@ def lies(L, base):
     """lớp này nằm sát sàn không: `ground`, hoặc mesh riêng phẳng"""
     if L.get("orient") == "ground":
         return True
-    f = base / "mesh" / f"{L.get('mesh')}.obj"
-    if L.get("orient") != "fixed" or not f.exists():
+    f = base / "mesh" / f"{L.get('mesh')}.obj" if base else None
+    if L.get("orient") != "fixed" or not f or not f.exists():
         return False
     V = np.array([[float(x) for x in q.split()[1:4]] for q in f.read_text(encoding="utf-8").splitlines() if q.startswith("v ")])
     d = np.ptp(V, 0)
@@ -240,6 +290,9 @@ def twins(spec, browser, around, pivot, base, w=640, h=360, zoom=2.2):
         cam = pivot(spec, spec["cameras"].get("game") or next(iter(spec["cameras"].values())))
     cam, best = dict(cam, vfov=cam["vfov"] / zoom), {}
     for t in beats(spec, 16):
+        if spec.get("shots"):
+            cam = front(spec, t)
+            cam = dict(cam, vfov=cam["vfov"] / zoom)
         A = [L for L in spec["layers"] if (L.get("delay") or 0) <= t <= (L.get("delay") or 0) + (L.get("life") or 9)]
         flat = {L["id"] for L in A if lies(L, base)}
         up = {L["id"] for L in A if L["id"] not in flat and L.get("orient") in ("upright", "billboard", "fixed") and len((L.get("emit") or {}).get("points") or []) <= 3}
@@ -269,7 +322,7 @@ def told(spec):
 
 
 def pairs(T):
-    return [f"NGHI: tấm đứng {i} mang cùng nét với tờ sàn {j} ở giây {t:.2f} (trùng {k:.0%}): hình của sàn dính vào nó, tách lại ở phim" for i, j, t, k in T]
+    return [f"NGHI: tấm đứng {i} mang cùng nét với tờ sàn {j} ở giây {t:.2f} (trùng {k:.0%}): hình của sàn dính vào nó, vẽ lại cho nó một hình riêng" for i, j, t, k in T]
 
 
 def lines(bad):
@@ -286,7 +339,7 @@ def main():
     import json
     import sys
     from pathlib import Path
-    from angles import around, pivot
+    from angles import around, front, pivot
     from page import Browser
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -309,8 +362,8 @@ def main():
         rows, h = [], round(a.w * 9 / 16)
         if a.cmd == "sheet":
             V = [v.partition("/") for v in cut(a.views)]
-            cams = [dict(c, vfov=c["vfov"] / a.zoom) for c in (around(game, float(y), float(e) if e else None) for y, _, e in V)]
-            cols = [[cv2.resize(pic(u), (a.w, h), interpolation=cv2.INTER_AREA).astype(np.uint8).copy() for u in eye.p.evaluate(JS, [t, cams, ids, 960, 540])] for t in T]
+            look = lambda t: [dict(c, vfov=c["vfov"] / a.zoom) for g in [front(spec, t) if spec.get("shots") else game] for c in (around(g, float(y), float(e) if e else None) for y, _, e in V)]
+            cols = [[cv2.resize(pic(u), (a.w, h), interpolation=cv2.INTER_AREA).astype(np.uint8).copy() for u in eye.p.evaluate(JS, [t, look(t), ids, 960, 540])] for t in T]
             for i, (y, _, e) in enumerate(V):
                 for c, t in zip(cols, T):
                     cv2.putText(c[i], f"{y}{'/' + e if e else ''} {t:.2f}s", (5, 14), 0, .42, (200, 255, 200), 1)
@@ -319,7 +372,7 @@ def main():
             for t in T:
                 r = cv2.imdecode(np.fromfile(a.ref % round(t * a.fps + a.zero), np.uint8), 1)
                 H_, W_ = r.shape[:2]
-                b = pic(eye.p.evaluate("([t,w,h,ids])=>{lab.resize(w,h);lab.draw(t,{cam:S.cameras.game,bg:'stage',person:false,show:i=>ids.includes(i)});return $lab.toDataURL('image/png')}", [t, W_, H_, ids])).astype(np.uint8)
+                b = pic(eye.p.evaluate("([t,w,h,ids])=>{lab.resize(w,h);lab.draw(t,{cam:lab.view(S.cameras.game,t),bg:'stage',person:false,show:i=>ids.includes(i)});return $lab.toDataURL('image/png')}", [t, W_, H_, ids])).astype(np.uint8)
                 x, y, w, k = [int(v) for v in cut(a.box)] if a.box else (0, 0, W_, H_)
                 c = [cv2.resize(q[y:y + k, x:x + w], (a.w, round(a.w * k / w)), interpolation=cv2.INTER_AREA) for q in (b, r)]
                 cv2.putText(c[0], f"{t:.2f}s", (5, 14), 0, .42, (200, 255, 200), 1)
@@ -332,4 +385,12 @@ def main():
 
 
 if __name__ == "__main__":
+    import sys
+    from pathlib import Path
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     main()

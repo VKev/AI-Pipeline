@@ -1,7 +1,7 @@
 """Đặt hạt và dải vào không gian để component có khối ở mọi góc, thay vì trải trên mặt phẳng của ảnh ref.
 
   python form3d.py motion SPACE.json CHG.ribbon --clock 0:0,1:0.17,2:2.8 [--out lop.json]
-        đổi motion 3D (motion.py space MOTION.html SPACE.json) thành phần mesh, orient, emit của một lớp.
+        đổi motion 3D (shape.py space INPUT_DIR SPACE.json) thành phần mesh, orient, emit của một lớp.
         CHG là cả component, CHG.ribbon là một emitter; --ids D01,D02 lấy riêng vài track. --clock: thời gian ảnh → giây của effect.
   python form3d.py make converge --at -3.6,1.4,7.7 --radius 1.1 --count 10 --time -1.8,-0.3 --life 0.9,1.3 --turn 150 [--out lop.json]
         converge  dải hút từ mọi phía vào tâm, mỗi dải một đường xoắn     → mesh path
@@ -141,7 +141,7 @@ def strike(o, g):
                 lenCurve=[[0, .55], [.1, 1], [1, 1.03]], widCurve=[[0, 1], [.55, 1], [1, .55]], alphaCurve=[[0, 0], [.07, 1], [.3, .82], [.42, 1], [.68, .85], [1, 0]])
 
 
-# ---------------------------------------------------------------- từ vfx-motion
+# ---------------------------------------------------------------- từ mô phỏng của vfx-3d
 def clock(text):
     k = sorted([float(v) for v in q.split(":")] for q in text.split(","))
     if len(k) < 2 or any(b[0] - a[0] < 1e-6 or b[1] <= a[1] for a, b in zip(k, k[1:])):
@@ -309,6 +309,63 @@ def facing(d, base):
     return out
 
 
+def pasted(d, base):
+    """Hình của một góc máy trải lên mặt cong: ở góc đó trùng khít từng điểm ảnh, xoay ra thì giãn ở hông và gấp nếp như quả bóng nhăn.
+    Nhận ra bằng hình học: uv của mọi đỉnh là đúng phép chiếu của MỘT camera lên mesh, mà mesh lại không phẳng. Trả về [(lớp, lý do)]."""
+    out, seen = [], {}
+    for l in d["layers"]:
+        m, tex = l.get("mesh"), (l.get("tex") or {}).get("main")
+        p = Path(base) / "mesh" / f"{m}.obj"
+        if l.get("orient") != "fixed" or tex in (None, "white") or not m or not p.is_file():
+            continue
+        if m not in seen:
+            seen[m] = projected(p)
+        if seen[m]:
+            out.append((l, f"{m}: {seen[m]}"))
+    return out
+
+
+def projected(path):
+    V3, T2, faces = [], [], []
+    for r in path.read_text(encoding="utf-8").splitlines():
+        q = r.split()
+        if q[:1] == ["v"]:
+            V3.append([float(x) for x in q[1:4]])
+        elif q[:1] == ["vt"]:
+            T2.append([float(x) for x in q[1:3]])
+        elif q[:1] == ["f"]:
+            c = [(int(a[0]) - 1, int(a[1]) - 1) for a in (x.split("/") for x in q[1:]) if len(a) > 1 and a[1]]
+            faces += [(c[0], c[i], c[i + 1]) for i in range(1, len(c) - 1)]
+    if len(faces) < 12 or not T2:
+        return None
+    X, uv = np.array([[V3[a[0]] for a in f] for f in faces]), np.array([[T2[a[1]] for a in f] for f in faces])
+    n = np.cross(X[:, 1] - X[:, 0], X[:, 2] - X[:, 0])
+    a3 = np.linalg.norm(n, axis=1) / 2
+    e = uv[:, 1:] - uv[:, :1]
+    a2 = np.abs(e[:, 0, 0] * e[:, 1, 1] - e[:, 0, 1] * e[:, 1, 0]) / 2
+    ok = a3 > a3.max() * 1e-5
+    N = n[ok] / (2 * a3[ok][:, None])
+    axis = np.linalg.eigh((N * a3[ok][:, None]).T @ N)[1][:, 2]
+    lean = np.degrees(np.arccos(np.clip(np.abs(N @ axis), 0, 1)))
+    if np.average(lean > 35, weights=a3[ok]) < .15:                          # gần phẳng: tấm, vết sàn, hình người dán: không có hông để giãn
+        return None
+    P, Q = X.reshape(-1, 3), uv.reshape(-1, 2)
+    P = (P - P.mean(0)) / (P.std() or 1)
+    one, z = np.ones((len(P), 1)), np.zeros((len(P), 4))
+    H = np.hstack([P, one])
+    A = np.vstack([np.hstack([H, z, -Q[:, :1] * H]), np.hstack([z, H, -Q[:, 1:] * H])])
+    h = np.linalg.eigh(A.T @ A)[1][:, 0].reshape(3, 4)
+    w = H @ h[2]
+    if np.abs(w).min() < 1e-9 or (w > 0).any() and (w < 0).any():
+        return None
+    off = np.sqrt((((H @ h[:2].T) / w[:, None] - Q) ** 2).sum(1).mean()) / max(1e-6, np.ptp(Q, axis=0).max())
+    if off > .01:                                                            # uv trải theo mặt (quanh trục, theo kinh vĩ): đúng cách
+        return None
+    big = (a3[ok] / np.maximum(a2[ok], 1e-9))
+    r = np.percentile(big, 95) / np.percentile(big, 10)
+    return f"uv là ảnh chụp từ một góc máy đem trải lên mặt cong, hông bị giãn tới {r:.1f} lần. Góc ref trùng khít, xoay ra thành quả bóng nhăn. Cụm rách, gai, điện: đổi sang tấm quay về camera, 2–3 lớp lệch sâu (`card` của vfx-3d); thứ có trục: tấm khóa trục `velocity`; vỏ thật: vẽ texture trải theo mặt" if r > 1.8 else None
+
+
 def check(src):
     d, by, bad = json.loads(Path(src).read_text(encoding="utf-8")), {}, 0
     names = {c["id"]: c for c in d.get("components") or []}
@@ -324,6 +381,9 @@ def check(src):
         if f < .3 and n > .2 and not on_floor:
             bad += 1
             print(f"PHẲNG  {l['id']} {l.get('name', '')}: dày {f * 100:.0f}% bề rộng")
+    for l, why in pasted(d, Path(src).parent):
+        bad += not l.get("pasteNote")
+        print("DÁN CONG" if not l.get("pasteNote") else "XEM LẠI ", l["id"], l.get("name", ""), "|", why)
     for hard, l, why in facing(d, Path(src).parent):
         hard = hard and not l.get("faceNote")
         bad += hard
@@ -389,4 +449,10 @@ def main():
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     main()

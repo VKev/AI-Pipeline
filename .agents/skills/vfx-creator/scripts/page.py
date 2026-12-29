@@ -60,7 +60,7 @@ def coloured(path):
 
 def swing(spec, base):
     """Ba lỗi hay gặp của nhát chém: dải bị vặn méo, nét đứng im sau khi kiếm đi qua, vệt trúng đòn giữ nguyên một dáng. Xem references/situations/slash.md."""
-    sys.path.insert(0, str(ASSETS.parents[1] / "vfx-motion" / "scripts"))
+    sys.path.insert(0, str(ASSETS.parents[1] / "vfx-3d" / "scripts"))
     from arc import measure
     own, out, still, stiff, size = Path(base) / "mesh", [], [], [], {}
     span = lambda c, a=0., b=1.: 0 if not isinstance(c, list) or not c or not isinstance(c[0], list) else max((v for t, v in c if a <= t <= b), default=0) - min((v for t, v in c if a <= t <= b), default=0)
@@ -80,7 +80,7 @@ def swing(spec, base):
             stiff.append(q["id"])
     for m, (flat, even, _) in size.items():
         if flat > 4 or even is not None and even > 6:
-            out.append(f"HỎNG chém: mesh {m} vênh khỏi mặt phẳng {flat:.0f}%" + (f", bán kính mép ngoài lệch {even:.0f}%" if even is not None else "") + ". Dải sẽ méo khi xoay: dựng lại bằng vfx-motion/scripts/arc.py fit rồi mesh.")
+            out.append(f"HỎNG chém: mesh {m} vênh khỏi mặt phẳng {flat:.0f}%" + (f", bán kính mép ngoài lệch {even:.0f}%" if even is not None else "") + ". Dải sẽ méo khi xoay: dựng lại bằng vfx-3d/scripts/arc.py fit rồi mesh.")
     if still:
         out.append("HỎNG chém: nét trên dải đứng im sau khi kiếm đi qua: " + ", ".join(still) + ". Cho dpz chạy về phía kiếm suốt đời lớp (params.scroll [1,0,0,0], lớp tan [1,0,1,0]).")
     if stiff:
@@ -562,8 +562,8 @@ def orbit(page, out, times, width):
     from PIL import Image, ImageDraw
     b, w, h = Browser(page), width, round(width * 9 / 16)
     pics = b.p.evaluate(
-        "([T,A,w,h])=>{const c=S.cameras.game||Object.values(S.cameras)[0],g=c.target,D=Math.hypot(...c.pos.map((v,i)=>v-g[i])),y0=Math.atan2(c.pos[0]-g[0],c.pos[2]-g[2]);lab.resize(w,h);"
-        "return T.map(t=>A.map(([y,p])=>{y=y0+y*Math.PI/180;p*=Math.PI/180;lab.draw(t,{cam:{...c,pos:[g[0]+D*Math.sin(y)*Math.cos(p),Math.max(.15,g[1]+D*Math.sin(p)),g[2]+D*Math.cos(y)*Math.cos(p)]},bg:'stage',person:((S.stage||{}).actors||[]).length>0});return $lab.toDataURL('image/png')}))}",
+        "([T,A,w,h])=>{lab.resize(w,h);"
+        "return T.map(t=>A.map(([y,p])=>{const c={...(lab.shotAt?lab.shotAt(t):S.cameras.game||Object.values(S.cameras)[0]),rel:false},g=c.target,D=Math.hypot(...c.pos.map((v,i)=>v-g[i])),y0=Math.atan2(c.pos[0]-g[0],c.pos[2]-g[2]);y=y0+y*Math.PI/180;p*=Math.PI/180;lab.draw(t,{cam:{...c,pos:[g[0]+D*Math.sin(y)*Math.cos(p),Math.max(.15,g[1]+D*Math.sin(p)),g[2]+D*Math.cos(y)*Math.cos(p)]},bg:'stage',person:((S.stage||{}).actors||[]).length>0});return $lab.toDataURL('image/png')}))}",
         [times, ORBIT, w, h])
     b.close()
     o = Image.new("RGB", (len(ORBIT) * (w + 4), len(times) * (h + 4)))
@@ -661,4 +661,10 @@ def main():
 
 
 if __name__ == "__main__":
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     main()

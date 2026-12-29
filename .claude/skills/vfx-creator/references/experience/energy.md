@@ -1,6 +1,6 @@
 # Kinh nghiệm: nổ năng lượng tím, laser khóa mục tiêu
 
-**Loại:** Kinh nghiệm. **Nguồn:** một video tham khảo 9,9 giây, 30 khung mỗi giây, hình gốc 640 × 339, một góc máy cố định. Dựng hai lần: lần đầu 74 lớp vẽ bằng công thức, trượt; lần sau dùng phim tách từ video, 60 lớp, sau khi tách lại vì xoay ra lộ tấm dựng đứng.
+**Loại:** Kinh nghiệm. **Nguồn:** một video tham khảo 9,9 giây, 30 khung mỗi giây, hình gốc 640 × 339, một góc máy cố định. Dựng hai lần: lần đầu 74 lớp vẽ bằng công thức, trượt vì dựng hết một lượt rồi mới so; lần sau dùng phim tách từ video, 60 lớp, khớp góc ref nhưng xoay ra lộ tấm và phải vá nhiều. **Đừng lấy cách làm phim ở đây làm mẫu**: cách mặc định là [layers.md](../layers.md), phần dùng lại được là nhịp, màu, độ mềm.
 
 **Đọc khi** effect là năng lượng, phép thuật, laser khóa rồi nổ trên nền tối. Nổ nói chung ở [situations/explosion.md](../situations/explosion.md), cách tách phim ở [film-from-video.md](../film-from-video.md) (có bảng lỗi khi tách và khi xoay), phần màn hình ở `../vfx-post/references/experience/energy.md`.
 
@@ -38,7 +38,7 @@ Lúc khóa dài gấp đôi phần nổ. Rút ngắn nó thì cú nổ mất s�
 | từng vùng tự ghi `ok` hết | kịch bản điền sẵn `ok:true` | để máy đo quyết, `off` viết sau khi nhìn |
 | dựng đủ 74 lớp rồi mới so | lỗi chồng lên nhau, không biết sửa đâu | xong một component thì so ngay |
 | quầng lúc khóa đo thiếu dù mắt thấy có | nền sạch tính từ các ảnh vốn đã có quầng | khai `empty` |
-| mười một múi lửa rời ra cục bông | hình trong video là một khối bị cắt khe | một mặt cầu mang phim |
+| mười một múi lửa rời ra cục bông | hình trong video là một khối bị cắt khe | một khối chung khoét khe bằng nhiễu, thêm lớp khe tối; (KN: lần đó đã dùng mặt cầu mang phim) |
 | vân rìa bằng nhiễu không bao giờ trùng | vị trí vân là ngẫu nhiên | `edge` chạy phim |
 | xoay ra có hai bộ vòng khóa, một bộ dựng đứng | phim laser ôm nửa sau của vòng | mỗi điểm ảnh một lớp; xem từng lớp một mình |
 | tấm sáng dựng 90° trên vũng trắng | thêm ụ sáng để góc thấp đỡ dẹt, và tấm sương ôm nửa sau của vũng | bỏ ụ sáng, trả vũng về sàn |

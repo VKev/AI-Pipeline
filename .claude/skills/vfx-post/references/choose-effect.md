@@ -14,6 +14,7 @@ Một thứ là hiệu ứng màn hình khi nó tính trên **ảnh đã dựng 
 |---|---|
 | Bốn góc khung cùng đổi một lúc | trên khung |
 | Nền tĩnh cũng dời, cong, lệch màu | trên khung |
+| Nền và người chỉ cong **quanh một cú**, xa thì yên | méo cục bộ (`warp`), vẫn là hiệu ứng màn hình |
 | Chỉ sáng quanh nguồn, xa thì hết | ánh hắt, trong cảnh |
 | Bị vật khác che | trong cảnh |
 | Có vân phối cảnh theo sàn | trong cảnh |
@@ -34,6 +35,7 @@ Trả lời cho từng hiệu ứng, không trả lời được câu nào thì 
 |---|---|---|
 | Báo trước, khóa mục tiêu | nhiễu rìa, tối góc, tách màu nhẹ lên dần | chớp, rung mạnh |
 | Gồng | ép khung từ từ, tối góc, bạc màu nhẹ | rung giật |
+| Phát bắn, trúng đòn | nhòe một hướng 1–4 khung cùng cú rung (KN: mũi tên điện: khung nhả dây và ba khung sau, mỗi khung một góc, vạch 11–18 px trên khung cao 714); méo cục bộ vài khung quanh tâm (KN: fire arrow: 4 khung ở cú trúng, 7 ở dây cung bật) | méo cả khung |
 | Đúng khung chạm | âm bản hoặc hai tông, chớp, khựng nhịp, rung bật đỉnh | hiệu ứng lên từ từ |
 | Ngay sau chạm | tách màu, nhòe tỏa tâm, sóng méo | tối góc |
 | Tàn | tách màu và nhiễu rìa rút về 0 | hiệu ứng mới |
@@ -59,9 +61,17 @@ Trả lời cho từng hiệu ứng, không trả lời được câu nào thì 
 | | nhiễu rìa có hình riêng | vân lặp đúng chỗ ở mọi lần xem: ghi vào `why` là cần phim, bước dựng cho `edge` thêm `tex`, `grid`, `t0`, `fps` |
 | | nén video | ô vuông tám điểm ảnh, đứng yên theo lưới |
 | Khung bị dời | rung | mọi mảng nền dời cùng một véc tơ |
+| | méo cục bộ | chỉ quanh một cú, mỗi mảng dời một hướng, xa thì đứng yên |
 | | effect chuyển động | chỉ phần giữa dời |
+| Hạt sáng bị kéo thành vạch | nhòe một hướng (`smear`): camera giật lúc phơi khung | vạch **song song nhau** ở mọi hạt dù chúng bay khác hướng, khung sau đổi góc. `../vfx-texture/scripts/detail.py smear` đo giúp |
+| | hạt bay nhanh | mỗi vạch chỉ theo hướng bay của chính nó, tỏa từ tâm |
+| | nhòe tỏa tâm | vạch dài dần khi xa tâm, tâm vẫn nét |
 | Góc tối | tối góc do hiệu ứng | đậm lên và tan đi theo nhịp |
 | | ánh sáng của cảnh | tối suốt cả video |
+
+## Méo thì bẻ cái gì
+
+Méo cục bộ bẻ **nền và người**, còn lửa vẽ sau nên giữ nguyên nét. Bẻ luôn cả lửa thì gai, mép sắc của nó nhòe thành sóng, và bước Texture đo nhầm. Runtime làm sẵn thứ tự này: nền, người, lớp có `under: true` bị bẻ trước, các lớp khác vẽ đè lên. Vệt sáng mờ sau lưng nhân vật, đĩa kính thì đánh `under`.
 
 ## Thứ tự chồng
 

@@ -1,11 +1,12 @@
-"""Group tracked VFX components into the parts an artist would build.
+"""Find the parts of a VFX. One part is one emitter or one mesh with one material, however many marks its texture holds.
 
   parts.py init   INPUT_DIR PLAN.json   measure every ID, draft a plan and PLAN.tsv
   parts.py check  INPUT_DIR PLAN.json [--sheet OUT.png]   validate, list doubts, show members side by side
   parts.py render INPUT_DIR PLAN.json [--library LIB]     write the Part step of the shared page
   parts.py plan   INPUT_DIR PLAN.json   recover the plan of the current page
 
-The shared page is INPUT_DIR/.output/vfx-pipeline-visualization.html. It must already hold BBox and Motion.
+The shared page is INPUT_DIR/.output/vfx-pipeline-visualization.html. It must already hold BBox.
+check and render measure every part with one.py: is it one card, one mesh with a sliding texture, or separate pieces?
 """
 import argparse, base64, io, json, math, re, statistics, sys
 from pathlib import Path
@@ -32,6 +33,18 @@ RULES = {
 # where the detail of a part comes from: code, name
 # a first guess for vfx-texture, which decides. Textures are grey, so 'painted' means drawn detail, never colour
 SURFACE = {'painted': 'Texture xám vẽ nét', 'ramp': 'Texture xám, màu đổi theo tuổi', 'noise': 'Nhiễu ghép liền', 'shader': 'Chỉ shader', 'mesh': 'Chỉ mesh hoặc đường 3D'}
+# what carries the marks of a part. The part stays ONE part in every row, only the number of quads or meshes changes
+CARRIERS = {
+ 'card':    ('Một tấm', 'Mọi nét vẽ sẵn trong một texture. Cả tấm to lên, xoay, tan cùng nhau.'),
+ 'sheet':   ('Một mesh, vân trượt', 'Mesh đứng yên (vòng, cung, ống, dải, tấm sàn). Vân chạy trong texture, mask lo đường bao.'),
+ 'cluster': ('Vài tấm, mỗi tấm một cụm', 'Vài bản của cùng một tấm, xoay và phóng khác nhau. Mỗi tấm vẽ sẵn 3–6 nét.'),
+ 'grains':  ('Nhiều hạt, mỗi hạt một nét', 'Một emitter, một texture hoặc một lưới ô. Mỗi hạt có đường bay và tuổi riêng.'),
+ 'trail':   ('Dải kéo sau vật', 'Một dải sinh ra từ đường vật vừa bay qua.'),
+ 'solid':   ('Vật rắn', 'Khối có bề dày, có thể nhiều bản.'),
+ 'light':   ('Ánh sáng', 'Quầng, ánh hắt: chỉ là độ nhòe, không có nét.'),
+}
+FEW = ('card', 'sheet', 'cluster')          # the texture holds the marks, so their number, size and family are drawing, not particles
+HARD = {'clock', 'motion', 'shape', 'anchor', 'copy'}   # a texture cannot do this. look, colour, size, layer often can
 ID = re.compile(r'[A-Za-z0-9_-]{1,12}')
 
 def check(ok, msg):
@@ -40,14 +53,14 @@ def check(ok, msg):
 def text(v): return isinstance(v, str) and bool(v.strip())
 
 def pair(book):
-    b, m = book.need('bbox', 'motion')
-    role = {t['id']: t for t in m['tracks']}
-    check(b['files'] == m['files'] and [t['id'] for t in b['tracks']] == list(role), 'The Motion step belongs to another BBox step. Run vfx-motion again.')
-    for t in b['tracks']:
-        check(t['boxes'] == role[t['id']]['boxes'], f"{t['id']} differs between the BBox and Motion steps. Run vfx-motion again.")
-        t['role'] = role[t['id']]['role']
-    b['origin'] = m['origin']
-    b['big'] = [c for c in (m.get('space') or {}).get('components', []) if c.get('members')]  # big components of the 3D motion, reused as groups
+    # Part comes before Motion: parts are settled on the picture alone. A Motion step that is already there only lends its words
+    b, m = book.need('bbox'), book.get('motion')
+    kind = {i: f.get('kind') or f['name'] for f in b.get('families') or [] for i in f['ids']}
+    same = m and b['files'] == m['files'] and [(t['id'], t['boxes']) for t in b['tracks']] == [(t['id'], t['boxes']) for t in m['tracks']]
+    role = {t['id']: t['role'] for t in m['tracks']} if same else {}
+    for t in b['tracks']: t['role'] = role.get(t['id'], kind.get(t['id'], t['type']))
+    b['origin'] = m['origin'] if same else [b['images'][0]['w'] / 2, b['images'][0]['h'] / 2]
+    b['big'] = [c for c in ((book.space() or {}) if same else {}).get('components', []) if c.get('members')]
     return b
 
 # ---- measurements
@@ -156,6 +169,10 @@ def resolve(d, plan, facts):
         check(p.get('shapes') is None or (isinstance(p['shapes'], list) and all(map(text, p['shapes']))), f'{k}: shapes is a list, one line per distinct silhouette')
         check(p.get('joins') is None or (isinstance(p['joins'], list) and all(isinstance(j, dict) and text(j.get('to')) and text(j.get('how')) for j in p['joins'])), f'{k}: joins is a list of {{"to": part ID, "how": ...}}')
         check(p.get('stages') is None or (isinstance(p['stages'], dict) and set(p['stages']) <= {'birth', 'peak', 'fade'} and all(map(text, p['stages'].values()))), f'{k}: stages has birth, peak, fade, one line of silhouette each')
+        car, cop = p.get('carrier'), p.get('copies')
+        check(car is None or car in CARRIERS, f'{k}: carrier is one of {", ".join(CARRIERS)}')
+        check(cop is None or type(cop) == int and cop > 0 or isinstance(cop, list) and len(cop) == 2 and all(type(v) == int and v > 0 for v in cop) and cop[0] <= cop[1], f'{k}: copies is how many quads or meshes are alive together, a number or [least, most]')
+        for f in ('holds', 'apart', 'against'): check(p.get(f) is None or text(p[f]), f'{k}: {f} is text')
         for q in p.get('painted') or []:
             check(isinstance(q, dict) and q.get('ids') and text(q.get('how')) and set(q['ids']) <= inside, f'{k}: painted needs ids that are members of this part, and how')
         own = p.get('boxes') or [None] * n
@@ -173,7 +190,7 @@ def resolve(d, plan, facts):
         check(p.get('unseen') is None or (text(p['unseen']) and not mem), f'{k}: unseen is the reason why no picture shows this part, only for a part without members')
         check(p.get('unseen') or (c[0] <= lit[0] and c[2] >= lit[-1]), f'{k}: clock {c} does not cover images {lit}')
         parts.append({**{f: p.get(f) for f in ('id', 'group', 'name', 'shape', 'texture', 'motion', 'blend', 'confidence', 'order', 'split', 'clock', 'boxes')},
-                      **{f: p[f] for f in ('form', 'surface', 'style', 'painted', 'pieces', 'hero', 'shapes', 'joins', 'unseen', 'stages') if p.get(f)},
+                      **{f: p[f] for f in ('carrier', 'copies', 'holds', 'apart', 'against', 'form', 'surface', 'style', 'painted', 'pieces', 'hero', 'shapes', 'joins', 'unseen', 'stages') if p.get(f)},
                       'merge': p.get('merge', ''), 'note': p.get('note', ''), 'like': p.get('like', []), 'members': mem, 'union': union})
     out = []
     for e in plan.get('exclude', []):
@@ -252,15 +269,16 @@ def review(parts, facts, role, n):
         p['facts'] = dict(ids=len(set(ids)), size=round(statistics.median(x['size'] for x in f), 1), spread=round(spread([x['size'] for x in f]), 1),
                           long=round(statistics.median(x['long'] for x in f), 1), colour=max(f, key=lambda x: x['size'])['colour'],
                           step=(lambda v: round(statistics.median(v), 1) if v else None)([x['step'] for x in f if x['step'] is not None]), doubt=sum(x['doubt'] > 0 for x in f))
-        if len(ids) >= 5 and p['facts']['spread'] > 2.4: out.append([p['id'], 'size', f"Cỡ hạt chênh {p['facts']['spread']:g} lần, kho thường dưới 2,4 lần."])
+        drawn_in = p.get('carrier') in FEW                                     # one drawing may hold big and small, hot and dark marks
+        if not drawn_in and len(ids) >= 5 and p['facts']['spread'] > 2.4: out.append([p['id'], 'size', f"Cỡ hạt chênh {p['facts']['spread']:g} lần, kho thường dưới 2,4 lần."])
         first = [t for k, fr in p['members'] for t in [facts[k]['tones'][facts[k]['seen'].index(fr[0])]]]
         hot, dark = first.count('hot') / len(first), first.count('dark') / len(first)
-        if min(hot, dark) >= .2: out.append([p['id'], 'colour', f'{hot:.0%} thành phần sáng ấm và {dark:.0%} tối hơn nền ở lần đầu thấy.'])
+        if not drawn_in and min(hot, dark) >= .2: out.append([p['id'], 'colour', f'{hot:.0%} thành phần sáng ấm và {dark:.0%} tối hơn nền ở lần đầu thấy.'])
         start = sorted(fr[0] for _, fr in p['members'])
         late = [k for k, fr in p['members'] if fr[0] - start[0] >= 2]
-        if len(late) >= max(2, .2 * len(ids)): out.append([p['id'], 'clock', f'{len(late)} thành phần xuất hiện muộn hơn từ 2 ảnh: {", ".join(late[:8])}.'])
+        if p.get('carrier') != 'sheet' and len(late) >= max(2, .2 * len(ids)): out.append([p['id'], 'clock', f'{len(late)} thành phần xuất hiện muộn hơn từ 2 ảnh: {", ".join(late[:8])}.'])
         kinds = sorted({role[k] for k in ids})
-        if len(kinds) > 1: out.append([p['id'], 'motion', 'Gộp nhiều vai trò motion: ' + ', '.join(kinds) + '.'])
+        if not drawn_in and len(kinds) > 1: out.append([p['id'], 'motion', 'Gộp nhiều vai trò motion: ' + ', '.join(kinds) + '.'])
         lit = [i for i, b in enumerate(p['union']) if b]
         gap = [str(i + 1) for i in range(lit[0], lit[-1]) if not p['union'][i]]
         if gap: out.append([p['id'], 'clock', 'Đứt quãng ở ảnh ' + ', '.join(gap) + '.'])
@@ -299,6 +317,48 @@ def details(d, parts, out):
         if lack: res.append([p['id'], 'look', 'Chưa ghi ' + ', '.join(lack) + '.'])
     return res, tally
 
+def top(v): return v[1] if isinstance(v, list) else v or 0
+
+def carriers(d, parts, n):
+    """The heart of this step: how many quads or meshes draw a part. What the plan says against what one.py measures."""
+    import one
+    res, get, boxes = [], one.reader(d['images']), {t['id']: t['boxes'] for t in d['tracks']}
+    bare = [p['id'] for p in parts if not p.get('carrier')]
+    if bare: res.append([bare[0], 'lost', f'{len(bare)} part chưa ghi carrier (một tấm, một mesh vân trượt, vài tấm mang cụm, hay hạt rời): {", ".join(bare)}. Đọc references/one-part.md.'])
+    for p in parts:
+        k, c, cop = p['id'], p.get('carrier'), p.get('copies')
+        if p['members']: p['one'] = one.measure(d['tracks'], d['images'], p['members'], get)
+        v = (p.get('one') or {}).get('v')
+        if not c: continue
+        if cop is None: res.append([k, 'lost', 'Chưa ghi copies: cùng lúc có bao nhiêu tấm hoặc mesh. Đó là số tấm, không phải số ID.'])
+        if c in FEW and not text(p.get('holds')): res.append([k, 'lost', f'{CARRIERS[c][0]} mà chưa ghi holds: trong một tấm vẽ sẵn những nét gì, bao nhiêu nét.'])
+        if not text(p.get('against')):
+            wrong = c == 'grains' and v in ('card', 'slide') or c in ('card', 'sheet') and v == 'grains' or c == 'card' and v == 'slide'
+            q = p.get('one') or {}; sure = v != 'card' or abs(math.log(max(.05, (q['boxes'] if q['boxes']['v'] == v else q['pixels']).get('s') or 1))) >= .04     # a crowd that only drifts together proves little
+            if wrong: res.append([k, 'lost' if sure else 'look', f"Ghi là {CARRIERS[c][0].lower()} mà đo ra {one.SAY[v]}: {p['one']['say']}. Đổi carrier, hoặc xem one.py sheet rồi ghi against: máy đo sai ở đâu."])
+        said = [f['moves'] for f in d.get('families', []) if f.get('moves') and sum(m in f['ids'] for m, _ in p['members']) > .5 * max(1, len(p['members']))]
+        if v in ('few', 'redrawn', None) and said and not text(p.get('against')):
+            w = said[0]
+            if w[0] == 'whole' and c == 'grains' or w[0] == 'slides' and c in ('grains', 'card') or w[0] == 'own' and c in ('card', 'sheet'): res.append([k, 'copy', f'Bước BBox ghi các nét này {dict(whole="đi chung cả cụm", slides="trượt trong một đường bao đứng yên", own="mỗi nét một đường")[w[0]]} ({w[1]}), mà carrier là {CARRIERS[c][0].lower()}. Nhìn lại.'])
+        peak = max([sum(1 for m, fr in p['members'] if i in fr) for i in range(n)] or [0])
+        if c == 'card' and top(cop) > 1 and not any(w[0] == 'copy' for w in p['split']) and not text(p.get('note')): res.append([k, 'copy', f'Một tấm mà copies {cop}: đặt ở những chỗ nào? Ghi note, hoặc đổi sang cluster.'])
+        if c == 'cluster' and not 2 <= top(cop or 2) <= 14: res.append([k, 'copy', f'cluster với {cop} tấm. Dưới 2 là card, trên 14 thường là grains.'])
+        if c == 'grains' and peak >= 6 and top(cop) < .4 * peak and not text(p.get('note')): res.append([k, 'copy', f'Hạt rời, ref thấy {peak} nét cùng lúc mà copies chỉ {cop}. Mỗi hạt mang nhiều nét thì là cluster.'])
+        if c == 'grains' and peak >= 6 and v == 'few' and sum(map(bool, p['union'])) <= 3 and not text(p.get('against')): res.append([k, 'copy', f'{peak} nét hiện và tắt trong {sum(map(bool, p["union"]))} ảnh, chưa đo được. Vẽ chung một tấm có ra đúng hình này không? Có thì là card.'])
+    by = {p['id']: p for p in parts}
+    for i, a in enumerate(parts):                                                  # two parts that one texture could hold
+        for b in parts[:i]:
+            if a['group'] != b['group'] or a['blend'] != b['blend'] or not a['members'] or not b['members'] or 'light' in (a.get('carrier'), b.get('carrier')): continue
+            on = [(x, y) for x, y in zip(a['union'], b['union']) if x and y]; life = min(sum(map(bool, a['union'])), sum(map(bool, b['union'])))
+            if not on or len(on) < .6 * life or abs(a['clock'][0] - b['clock'][0]) > 1.01 or abs(a['clock'][2] - b['clock'][2]) > 1.51: continue
+            lap = statistics.median(max(0, min(x[0] + x[2], y[0] + y[2]) - max(x[0], y[0])) * max(0, min(x[1] + x[3], y[1] + y[3]) - max(x[1], y[1])) / max(1, min(x[2] * x[3], y[2] * y[3])) for x, y in on)
+            if lap < .5: continue
+            told = lambda p, q: text(p.get('apart')) and q['id'] in p['apart'] or any(w[0] in HARD and q['id'] in w[1] for w in p['split'])
+            if told(a, b) or told(b, a): continue
+            q = one.on_boxes({m: [boxes[m][j] if j in fr else None for j in range(n)] for p in (a, b) for m, fr in p['members']}, [m for p in (a, b) for m, _ in p['members']], n)
+            res.append([a['id'], 'look', f"Cùng chỗ, cùng lúc, cùng blend với {b['id']}" + (f", đo chung cả hai vẫn là một tấm ({q['say']})" if q['v'] == 'card' else '') + f". Một texture vẽ được cả hai thì gộp; không thì ghi apart, nhắc {b['id']}: texture, mask hay dải màu nào không làm nổi."])
+    return res
+
 STROKES = ('root', 'body', 'kink', 'branch', 'tip', 'halo')
 
 def strokes(d, parts):
@@ -315,7 +375,10 @@ def strokes(d, parts):
             if k in fam: home.setdefault(fam[k]['id'], set()).add(p['id'])
         p['family'] = sorted(got, key=lambda k: -len(got[k]))
         kind = {f['id']: f for f in d['families']}
-        if len(got) > 1: res.append([p['id'], 'lost' if any('rhythm' in kind[k] for k in got) else 'look', 'Trộn ' + str(len(got)) + ' họ nét: ' + '; '.join(f'{k} ({", ".join(v[:4])})' for k, v in got.items()) + '. Tách mỗi họ một part.'])
+        if len(got) > 1 and p.get('carrier') in FEW:                            # one texture may hold several kinds of stroke, each has to be named so that none is forgotten
+            gone = [k for k in got if not re.search(rf"\b{re.escape(k)}\b", p.get('holds') or '') and kind[k]['name'].lower() not in (p.get('holds') or '').lower()]
+            if gone: res.append([p['id'], 'lost', f'Một tấm vẽ chung {len(got)} họ nét mà holds chưa nhắc {", ".join(gone)}. Ghi mã họ và mỗi họ vẽ bao nhiêu nét, không thì bước vẽ sẽ quên.'])
+        elif len(got) > 1: res.append([p['id'], 'lost' if any('rhythm' in kind[k] for k in got) else 'look', 'Trộn ' + str(len(got)) + ' họ nét: ' + '; '.join(f'{k} ({", ".join(v[:4])})' for k, v in got.items()) + '. Hạt rời thì mỗi họ một texture, một part. Nếu chúng nở, tắt cùng nhau thì là một tấm: ghi carrier card kèm holds.'])
         if not got: continue
         f = next(f for f in d['families'] if f['id'] == p['family'][0]); need = [q for q in f['anatomy'] if not none(f['anatomy'][q])]
         lack = [q for q in need if not text((p.get('pieces') or {}).get(q))]
@@ -355,7 +418,8 @@ def contact(d, pics, parts, path, side=80, cols=18):
 
 # ---- commands
 def draft(d, facts):
-    """A mechanical first grouping from motion role, size, elongation and first image."""
+    """A mechanical first grouping from motion role, size, elongation and first image. It splits too much: merge first."""
+    import one
     parts, box, now = [], [], ['MAIN']
     letter = next(c for c in 'PVQYZ' if not any(re.fullmatch(c + r'\d+', k, re.I) for k in facts))  # never reuse a bbox ID
     def add(name, ids):
@@ -377,7 +441,6 @@ def draft(d, facts):
                 cut = max(range(1, len(v)), key=lambda i: v[i] / v[i - 1], default=0)
                 if cut and v[cut] / v[cut - 1] < 1.5: cut = 0
                 sets = [('nhỏ', ts[:cut]), ('lớn', ts[cut:])] if cut else [('', ts)]
-            elif r == 'burst': sets = [('tia dài', [t for t in ts if facts[t['id']]['long'] >= 1.9]), ('đốm', [t for t in ts if facts[t['id']]['long'] < 1.9])]
             else: sets = [('', ts)]
             for label, s in sets:
                 early = min((facts[t['id']]['seen'][0] for t in s), default=0)
@@ -392,8 +455,14 @@ def draft(d, facts):
     if rest:
         now[0] = 'MAIN'; sort_out(rest)
     groups = [g for g in groups + [dict(id='MAIN', name='Hiệu ứng chính', why='')] if any(p['group'] == g['id'] for p in parts)] or [dict(id='MAIN', name='Hiệu ứng chính', why='')]
-    out = [dict(ids=[t['id'] for t in d['tracks'] if t['role'] == 'ignore' and t['id'] not in box], why='Nền hoặc nghi ngờ nền theo báo cáo motion.')]
+    out = [dict(ids=[t['id'] for t in d['tracks'] if t['role'] == 'ignore' and t['id'] not in box], why='Nền hoặc nghi ngờ nền.')]
     if box: out.append(dict(ids=box, why='Hộp tổng, các thành phần bên trong đã có part riêng.'))
+    tight = one.groups({t['id']: t['boxes'] for t in d['tracks']}, [k for p in parts for k in p['members']], len(d['files']))
+    get = one.reader(d['images'])
+    for p in parts:                                                              # a first guess of the carrier, from the same measurement that check uses
+        r = one.measure(d['tracks'], d['images'], [[k, facts[k]['seen']] for k in p['members']], get); p['carrier'] = {'card': 'card', 'slide': 'sheet', 'grains': 'grains'}.get(r['v'], ''); p['copies'], p['holds'] = 1 if r['v'] in ('card', 'slide') else None, ''
+        p['note'] = f"ĐO: {one.SAY[r['v']]}. {r['say']}"
+    for g in tight: print('one card?', len(g), 'IDs move as one drawing:', ', '.join(g))
     return dict(title=d['title'], notes='', groups=groups, parts=parts, exclude=[e for e in out if e['ids']])
 
 def table(d, facts):
@@ -449,14 +518,22 @@ def main():
     issues = review(parts, facts, {t['id']: t['role'] for t in d['tracks']}, len(d['files']))
     more, tally = details(d, parts, out)
     lines, homes = strokes(d, parts)
-    issues += more + lines
+    held = carriers(d, parts, len(d['files']))
+    issues += held + more + lines
     again, links = reuse(plan, parts, issues)
     if a.library: analogues(parts, a.library)
     else:
         for p in parts: p['like'] = [dict(id=x) for x in p['like']]
     for g in plan['groups']: print(g['id'], g['name'], '|', ', '.join(f"{p['id']} {p['name']} ×{len(p['members'])}" for p in parts if p['group'] == g['id']))
     stuck = [i for i in issues if i[1] == 'lost']
-    for i in issues: print('BAD   ' if i in stuck else 'REVIEW', *i)
+    alike = {}                                                                # trăm nét cùng một lời nhắc thì in một dòng
+    for i in issues: alike.setdefault((i[0], i[1], re.sub(r'^\S+ \([^)]*\) ', '', str(i[2]))) if len(i) == 3 else tuple(map(str, i)), []).append(i)
+    for (who, code, *said), q in alike.items():
+        names = [str(i[2]).split(' ')[0] for i in q]
+        print('BAD   ' if q[0] in stuck else 'REVIEW', *(q[0] if len(q) < 3 else [who, code, f"{len(q)} ID ({', '.join(names[:6])}{'…' if len(q) > 6 else ''}) {said[0]}"]))
+        if len(q) == 2: print('BAD   ' if q[1] in stuck else 'REVIEW', *q[1])
+    for p in parts:
+        if p.get('carrier'): print('card  ', p['id'], f"{len(p['members'])} ID → {p.get('copies')} × {CARRIERS[p['carrier']][0].lower()}", '|', p.get('holds') or '', '| đo:', (p.get('one') or {}).get('say') or 'không có hộp')
     if tally: print('details inside containers:', tally['own'], 'own part,', tally['painted'], 'painted into a texture,', tally['out'], 'left out with a reason')
     for r in again: print('reuse ', r['id'], r['level'], r['source'], '→', ', '.join(f"{u.get('part') or u.get('group')} ({u['where']})" for u in r['uses']))
     for f in homes: print('family', f['id'], f['kind'], '→', ', '.join(f['parts']) or 'NO PART')
@@ -465,12 +542,18 @@ def main():
         return print(len(parts), 'parts valid,', len(issues), 'to review,', len(stuck), 'BAD: a mass was lost, render refuses until it is described')
     check(not stuck, f'{len(stuck)} masses are lost between the box and the part, see the BAD lines. A note does not replace them')
     data = dict(title=plan['title'], notes=plan.get('notes', ''), files=d['files'], images=d['images'], origin=d['origin'], groups=plan['groups'], parts=parts, exclude=out, reuse=again, reuseNote=plan.get('reuseNote', ''), links=links, levels=LEVELS,
-                tracks=[{k: t[k] for k in ('id', 'type', 'name', 'boxes', 'in', 'look') if k in t} for t in d['tracks']], rules=RULES, surfaces=SURFACE, families=d.get('families', []), homes=homes, issues=issues, plan=plan)
+                tracks=[{k: t[k] for k in ('id', 'type', 'name', 'boxes', 'in', 'look') if k in t} for t in d['tracks']], rules=RULES, carriers=CARRIERS, surfaces=SURFACE, families=d.get('families', []), homes=homes, issues=issues, plan=plan)
     json.dumps(data, allow_nan=False)
     book.put('parts', data)
     print(len(parts), 'parts', len(issues), 'to review')
     book.save()
 
 if __name__ == '__main__':
+    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
+        import journal
+        journal.start(__file__)
+    except ImportError:
+        pass
     try: main()
     except (ValueError, KeyError) as e: sys.exit(f'error: {e}')

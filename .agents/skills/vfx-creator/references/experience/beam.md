@@ -2,7 +2,7 @@
 
 **Loại:** Kinh nghiệm. **Nguồn:** hai effect stylized dựng theo ảnh ref tĩnh: một beam năng lượng hồng lam, và một beam băng đóng băng mục tiêu.
 
-**Đọc khi** effect là beam vẽ tay nhiều chi tiết, beam giữ vài giây, hoặc đòn đóng băng, hóa đá. Beam nói chung ở [situations/beam.md](../situations/beam.md), lực và phản lực ở `../vfx-motion/references/physics.md`.
+**Đọc khi** effect là beam vẽ tay nhiều chi tiết, beam giữ vài giây, hoặc đòn đóng băng, hóa đá. Beam nói chung ở [situations/beam.md](../situations/beam.md), lực và phản lực ở `../vfx-3d/references/physics.md`.
 
 Mục: [Nhịp khi ref chỉ có ảnh tĩnh](#nhịp-khi-ref-chỉ-có-ảnh-tĩnh) · [Beam vẽ tay nhiều chi tiết](#beam-vẽ-tay-nhiều-chi-tiết) · [Beam giữ lâu rồi đóng băng đích](#beam-giữ-lâu-rồi-đóng-băng-đích) · [Lỗi đã gặp](#lỗi-đã-gặp)
 

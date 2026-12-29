@@ -58,7 +58,7 @@ function curves(lib) {
 }
 
 /* ---------- gió xoáy: một trường gió cho cả ống lốc ----------
-   Cùng công thức với vfx-motion/scripts/cyclone.py. spec.winds: [{id, at, height, profile, keys, slow, eye, sway, calm, tilt, ref, dish}].
+   Cùng công thức với vfx-3d/scripts/cyclone.py. spec.winds: [{id, at, height, profile, keys, slow, eye, sway, calm, tilt, ref, dish}].
    Mọi mặt phễu (mesh "wind") và dải (point.gust) lấy góc quay, bán kính, độ cao ở đây nên không thứ gì quay ngược thứ bên cạnh. */
 function whirl(q, C) {
   const K = q.keys, a = K[0][0], b = K[K.length - 1][0], h = 1 / 240, n = Math.ceil((b - a) / h) + 1, A = q.at, slow = q.slow == null ? .6 : q.slow, eye = q.eye == null ? .35 : q.eye, calm = q.calm || 0, sway = q.sway || 0, T0 = q.ref == null ? a : q.ref;
@@ -141,6 +141,13 @@ uniform sampler2D tMain,tErode,tMask,tWarp,tDepth,tRamp,tFrom;
 uniform vec4 uMainST,uErodeST,uMaskST,uWarpST,uPanWarpMain,uPanErodeMask,uScroll,uWarp,uErosion,uEdge,uGlow,uToon;
 uniform vec2 uGrid,uProj;uniform float uRamp,uMaskPower,uSoft,uTime,uAlphaPower,uAlphaBias,uClipAlpha;
 uniform vec3 uDark,uMid,uCore,uCam,uFire,uFirePos;uniform vec4 uCoreLight,uCoreHeat,uAsh;uniform vec2 uShade,uBands;uniform vec3 uCold[3],uRim;uniform float uTwo,uOpacity,uFade,uTone,uMorph,uBlend;uniform vec4 uFlow,uMelt,uMelt2,uEnds,uCap,uPaint;uniform vec4 uFres,uDusk;uniform vec2 uFront;uniform vec3 uFresCol;uniform vec3 uTint[2];in float vFa;uniform vec3 uRight;uniform float uLoose;uniform vec4 uCurl,uLit;uniform vec3 uLitDir;
+#if defined(FAMILY_gradient)
+uniform float uSoftEdge; // softEdge: mép mềm ra đúng độ đậm đã vẽ; tắt thì chỗ bán trong suốt của màu sáng bị cháy thành mảng đặc
+uniform vec4 uSr[16],uSrG,uSrX; // uSrG: số đường, số mũ của nét, tầm và độ đậm của quầng. uSrX: tấm rộng mấy lần bán kính, biên độ, tần số, tốc độ rung
+uniform vec4 uBlur,uHalo,uHaloCol;
+uniform vec4 uHeart[8],uHeatK; // tâm và bán kính (m); bật, đoạn đầu giữ nóng, nâng ở tâm, hạ ở rìa
+float HeatTone(float r,vec3 w,vec3 cam){if(uHeatK.x<0.5)return r;float d=1e3;for(int i=0;i<8;i++)if(uHeart[i].w>0.0){vec3 q=w-uHeart[i].xyz,e=normalize(w-cam);q-=dot(q,e)*e;d=min(d,length(q)/uHeart[i].w);}return clamp(r+uHeatK.z*(1.0-smoothstep(0.0,max(uHeatK.y,1e-3),d))-uHeatK.w*smoothstep(uHeatK.y,1.1,d),0.0,1.0);}
+#endif
 ${COMMON}
 ${TONE}
 // màu vẽ trên texture ra đúng màu ấy trên màn hình; uPaint.y đẩy riêng phần sáng lên HDR để bloom bắt được
@@ -152,6 +159,30 @@ vec3 GreyColour(float r,float age,float warm,float a){float v=clamp(age,0.0,1.0)
 float Cover(vec4 t){return uRamp>0.5&&uRamp<1.5?t.a:t.r;}
 float eye(float d){return uProj.x/(d*2.0-1.0+uProj.y);}
 vec4 Tear(vec2 uv){return uLoose>0.5?Loose(tErode,uv):texture(tErode,uv);}
+// noise: hình là nhiễu cắt trong mask. Có hình ở chỗ nhiễu > 1 - mask*level, nhiễu trải đều 0..1 nên mask chính là xác suất có hình (đo bằng noisefit.py của vfx-texture).
+// uNzA: số ô nhiễu theo u v, trôi ô/s. uNzB: ô uốn lặp mấy lần, trượt thêm ô/s. uNzC: uốn bao nhiêu, bề mềm mép, 1 là mỗi hạt một chỗ lấy nhiễu, bề sâu để đi hết dải màu (0 là tắt cả luật)
+uniform vec4 uNzA,uNzB,uNzC;uniform float uBurn;
+vec2 NoiseCut(vec2 p,float mask,float level){
+  float m=clamp(mask*level,0.0,1.0);if(m<0.02)return vec2(0.0);p-=uNzA.zw*uTime;float sd=vMix.y*uNzC.z;vec2 w=p*uNzB.xy-fract(uNzB.zw*uTime)+sd*vec2(1.7,0.6);
+  vec2 b=(vec2(textureLod(tWarp,w,1.0).r,textureLod(tWarp,w+vec2(0.37,0.71),1.0).r)-0.5)*uNzC.x;float d=textureLod(tErode,p*uNzA.xy+sd*vec2(1.0,0.37)+b,0.0).r-(1.0-m);
+  float aa=max(uNzC.y,fwidth(d)*0.75);return vec2(smoothstep(-aa*0.5,aa*0.5,d)*smoothstep(0.05,0.12,m),clamp(d/uNzC.w,0.0,1.0));}
+// cut + colour: hai nhiễu làm hai việc. tErode cắt lỗ ở một ngưỡng (uNzE.x), mép lỗ có nét sáng bề rộng tính theo khoảng cách thật; tMask tô màu (chỗ sáng, chỗ sẫm) và trôi theo nhịp riêng; tMain là mặt nạ giữ dáng, bị ô uốn bẻ. Mép của mặt nạ không có nét sáng
+// uNzT: ô nhiễu màu lặp mấy lần, trôi mấy lần ô/s. uNzD: độ gắt của màu, tông giữa, bề nét mép (phần chiều v), mặt nạ bị bẻ bao xa (phần chiều v). uNzE: ngưỡng cắt (0 là tắt chế độ này), bề mềm của mặt nạ, tông của nét mép, uốn theo v
+uniform vec4 uNzT,uNzD,uNzE,uNzM,uNzF; // uNzF: mép mềm theo độ sáng. x: tông cao nhất ngay ở mép ngoài, y: tăng thêm bao nhiêu khi vào hẳn trong mặt nạ (0 là tắt, mép cứng mọi nơi), z: nét kem mềm thêm về phía lỗ (phần chiều v), w: quầng sáng theo chỗ nóng (0..1)
+// uNzM: mặt nạ lặp mấy lần, trôi mấy lần ô/s
+vec2 NoiseCutColour(vec2 p,float level,float fade){
+  float sd=vMix.y*uNzC.z;vec2 q=p+sd*vec2(1.7,0.6),w=q*uNzB.xy+fract(uNzB.zw*uTime);vec2 b=vec2(textureLod(tWarp,w,0.0).r,textureLod(tWarp,w+vec2(0.37,0.71),0.0).r)-0.5;
+  vec2 k=q+b*vec2(uNzC.x,uNzE.w);float a=textureLod(tErode,k*uNzA.xy-fract(uNzA.zw*uNzA.xy*uTime),0.0).r,c=textureLod(tMask,k*uNzT.xy-fract(uNzT.zw*uNzT.xy*uTime)+sd*0.37,0.0).r;
+  vec2 mu=vec2(p.x*uNzM.x-fract(uNzM.z*uNzM.x*uTime),clamp(p.y*uNzM.y+b.y*uNzD.w,0.004,0.996));vec4 mt=textureLod(tMain,mu,0.0);float m=(uRamp>1.5?mt.r:mt.a)-0.5+(level-1.0)*0.5;
+  float x=a-uNzE.x-(1.0-fade)*(1.0-uNzE.x),g=max(length(vec2(dFdx(x),dFdy(x))),1e-4),px=length(vec2(dFdx(p.y),dFdy(p.y))),far=x/g;
+  float dv=uNzC.y<0.0?-x*uNzC.y:far*px;if(uNzC.y<0.0)far=dv/max(px,1e-5);           // uNzC.y âm: ô cắt là trường khoảng cách, một đơn vị xám bằng mấy phần chiều v
+  float dvo=uNzC.y<0.0?-(x)*uNzC.y:0.0,cov=(uNzF.z>0.0?smoothstep(-uNzF.z,max(uNzF.z*0.35,0.5*px),dvo):clamp(far+0.5,0.0,1.0))*smoothstep(0.0,max(uNzE.y,fwidth(m)),m),lw=max(uNzD.z,1.6*px),line=max(1.0-smoothstep(lw*0.55,lw*1.25,dv),0.62*exp(-dv*dv/(lw*lw*5.0)));
+  float to=clamp((c-0.5)*uNzD.x+uNzD.y,0.0,1.0);if(uNzF.y>0.0)to=min(to,uNzF.x+uNzF.y*clamp((m)*2.0,0.0,1.0)); // chỗ nóng nguội dần khi ra tới mép ngoài: mép sáng thì mềm, mép sẫm thì cứng
+  return vec2(cov,max(to,line*uNzE.z*(uNzF.y>0.0?smoothstep(0.0,0.35,m):1.0)));}
+// quầng của lửa: đọc mặt nạ và nhiễu màu ở mức nhòe, chỗ nóng tỏa mạnh, chỗ sẫm gần như không
+float NoiseGlow(vec2 p,float hr){vec2 mu=vec2(p.x*uNzM.x-fract(uNzM.z*uNzM.x*uTime),clamp(p.y*uNzM.y,0.004,0.996)),q=p*uNzT.xy-fract(uNzT.zw*uNzT.xy*uTime);float a=0.0,h=0.0,w=0.0;
+  for(int i=0;i<13;i++){float r=sqrt((float(i)+0.5)/13.0),an=float(i)*2.39996,g=exp(-1.6*r*r);vec2 d=vec2(cos(an)*0.31,sin(an))*r*hr,m2=mu+d;float in_=step(0.0,m2.y)*step(m2.y,1.0);vec4 mt=textureLod(tMain,vec2(m2.x,clamp(m2.y,0.004,0.996)),3.0);float mk=smoothstep(0.35,0.65,uRamp>1.5?mt.r:mt.a)*in_;a+=mk*g;h+=mk*g*textureLod(tMask,q+d,3.0).r;w+=g;}
+  return clamp((a*(1.0-uNzF.w)+h*uNzF.w*2.2)/w,0.0,1.0)*smoothstep(0.0,0.12,p.y)*smoothstep(0.0,0.12,1.0-p.y);}
 #if defined(FAMILY_simple) || defined(FAMILY_energy)
 // texture chỉ giữ hình; nhòe và quầng tính ở đây. uBlur: mức nhòe, thêm ở đuôi, vệt dọc, cỡ tấm nới ra. uHalo: tầm loang, độ đậm. Bán kính tính theo bề cao ô ảnh
 uniform vec4 uBlur,uHalo,uHaloCol,uTear;uniform float uTube,uBand;uniform vec2 uHalf;uniform vec3 uAxP,uAxD;
@@ -203,7 +234,7 @@ void main(){
   if(uRamp>0.5)O.rgb=GreyColour(mt.r,vMix.w,vMix.z,O.a)*edge*uGlow.y*face*hdr.rgb;
 #elif defined(FAMILY_simple)
   vec4 T0=vec4(0.0);float halo=0.0;bool fx=uBlur.x+uBlur.y+uBlur.z+uHalo.y>0.0;
-  if(uHalo.z>0.0){float q=length(vUV-0.5)*2.0,m=(exp(-q*q*uHalo.z)-exp(-uHalo.z))/(1.0-exp(-uHalo.z));m=max(m,0.0)*(1.0+0.05*(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5));O=vec4(hdr.rgb,clamp(m*hdr.a,0.0,1.0)*soft);if(O.a<=0.0005)discard;return;}
+  if(uHalo.z>0.0){float q=length(vUV-0.5)*2.0,m;if(uHaloCol.w>0.0){float z=uHaloCol.w,e1=exp(-uHalo.z*(sqrt(1.0+z*z)-z));m=(exp(-uHalo.z*(sqrt(q*q+z*z)-z))-e1)/(1.0-e1);}else m=(exp(-q*q*uHalo.z)-exp(-uHalo.z))/(1.0-exp(-uHalo.z));m=max(m,0.0)*(1.0+0.05*(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5));O=vec4(hdr.rgb,clamp(m*hdr.a,0.0,1.0)*soft);if(O.a<=0.0005)discard;return;}
   if(fx)T0=PaintTap((vUV-0.5)*vec2(uHalo.w,uBlur.w)+0.5,0.0,dp.w,grid,false,halo);else T0=texture(tMain,grid?FlipUV(clamp(vUV,0.004,0.996),uGrid,vMix.x):vUV*uMainST.xy+uMainST.zw);float r=T0.r;if(uRamp>1.5&&!fx)T0.a=r;
   if(uPaint.x>0.5||uRamp>0.5){vec3 kc=uRamp>0.5?GreyColour(T0.r,vMix.w,vMix.z,T0.a*hdr.a):PaintColour(T0.rgb,T0.a*hdr.a)*mix(uTint[0],uTint[1],clamp(vMix.z,0.0,1.0));float ka=clamp(SafePow(T0.a,uAlphaPower)+uAlphaBias,0.0,1.0),ha=clamp(halo,0.0,1.0)*(1.0-ka);O=vec4((kc*ka+uHaloCol.rgb*ha)/max(ka+ha,1e-4)*hdr.rgb,clamp((ka+ha)*hdr.a,0.0,1.0)*soft);if(O.a<=0.0005)discard;return;}
   O=vec4(hdr.rgb*r,clamp((SafePow(r,uAlphaPower)+uAlphaBias)*hdr.a,0.0,1.0)*soft);
@@ -214,12 +245,26 @@ void main(){
   O=vec4(hdr.rgb*uGlow.y*SafePow(r,max(uGlow.x-1.0,0.0001)),clamp(SafePow(r,uAlphaPower)*hdr.a,0.0,1.0)*soft);
   if(uRamp>0.5)O.rgb=GreyColour(mt.r,vMix.w,vMix.z,O.a)*uGlow.y*hdr.rgb;
 #elif defined(FAMILY_gradient)
+  if(uSrG.x<-0.5){                                           // rays: vầng sáng bung ra ngoài vòng, chia thành tia bằng tổng sin theo góc, đổi chậm theo giờ; mép tia mềm hoàn toàn
+    vec2 q=(vUV-0.5)*2.0*uSrX.x;q.y=-q.y;float rd=length(q),th=atan(q.y,q.x)-uTime*uSrX.w+vMix.y*6.2832,t=uTime+vMix.y*31.0;
+    float I=uSrG.y*exp(-max(rd-1.0,0.0)/uSrG.z),W=max(rd-1.0,0.0);
+    for(int i=0;i<10;i++){float n=float(i),h1=fract(sin(n*12.9898+vMix.y*78.2)*43758.5),h2=fract(h1*91.7+0.13),h3=fract(h2*57.3+0.71),c=t*(1.1+0.8*h2)+h3,ep=floor(c),pu=sin(3.1416*fract(c)),an=6.2832*fract(h1+ep*0.381)+0.25*(fract(c)-0.5),L=0.45+1.15*h3*h3+0.35*fract(ep*0.71+h2),lg=clamp(1.0-W/L,0.0,1.0);
+      float al=cos(th-an)*rd,dp_=abs(sin(th-an))*rd,w=uSrG.w*(0.6+0.8*h2)*(0.25+0.75*lg);if(al>0.0)I+=pu*pu*(0.35+0.65*h2)*lg*lg*exp(-dp_*dp_/(w*w))*uSrX.y;}  // mỗi tia vót nhọn về phía ngoài: bề ngang nhỏ dần theo chiều dài, không xòe theo góc
+    I*=smoothstep(0.62,1.02,rd)*smoothstep(1.0,0.7,rd/uSrX.x);O=vec4(hdr.rgb,clamp(I*hdr.a,0.0,1.0)*uOpacity*soft);if(O.a<=0.0008)discard;return;}
+  if(uSrG.x>0.5){                                            // rings: dpx là độ sáng, dpy là ngưỡng (nét yếu tắt trước, nét mạnh mảnh lại), dpz là độ đứt đoạn
+    vec2 q=(vUV-0.5)*2.0*uSrX.x;q.y=-q.y;float rd=length(q),th=atan(q.y,q.x),E=0.0;vec4 h1=vec4(cos(th),sin(th),cos(2.0*th),sin(2.0*th)),h2=vec4(cos(3.0*th),sin(3.0*th),0.0,0.0);
+    for(int i=0;i<4;i++){if(float(i)>=uSrG.x)break;vec4 a=uSr[i*4],b=uSr[i*4+1],c=uSr[i*4+2],d=uSr[i*4+3];
+      float ri=a.x+dot(vec4(a.yzw,b.x),h1)+dot(b.yz,h2.xy)+uSrX.y*sin(th*uSrX.z+float(i)*2.1+uTime*uSrX.w),g=exp(clamp(c.x+dot(vec4(c.yzw,d.x),h1),-6.0,2.5)),ds=abs(rd-ri);
+      float nb=0.5+0.5*sin(th*2.0+0.94+float(i)*1.9)+0.12*sin(th*7.0-float(i)*2.3);g=mix(g,(i==0?1.5:0.8)*smoothstep(0.62,1.0,nb),clamp(dp.z,0.0,1.0));
+      E+=g*(pow(d.y/(ds+d.y),uSrG.y)+uSrG.w*exp(-ds/uSrG.z));}
+    E=max(E*dp.x-dp.y,0.0)*smoothstep(1.0,0.86,rd/uSrX.x);float lt=1.0-exp(-E),kd=1.0-pow(1.0-min(E/0.6,1.0),1.5),ka=(pow(0.18+0.82*kd,2.2)-0.023)/0.977;ka*=hdr.a*uOpacity*soft;if(ka<=0.0015)discard;O=vec4(GreyColour(lt,vMix.w,vMix.z,ka)*hdr.rgb,ka);return;}
+  vec2 gUV=uHalo.y>0.0?(vUV-0.5)*vec2(uHalo.w,uBlur.w)+0.5:vUV; // halo: tấm nới ra cho quầng, hình vẽ giữ nguyên cỡ
   // vỏ trong: uFres (từ, tới, độ đục, lệch theo nét vẽ) làm băng dày lên ở rìa bóng dáng; uDusk là màng tối ở phía khuất sáng. Cả hai nằm dưới nét vẽ
-  vec2 uv=PanUV(vUV,uMainST,uPanWarpMain.zw,uTime)+dp.z*uScroll.xy;
-  float nz=texture(tWarp,PanUV(vUV,uWarpST,uPanWarpMain.xy,uTime)).r;uv=ErosionWarp(uv,nz,mix(dp.w,uWarp.x,uWarp.y),uWarp.z);
+  vec2 uv=PanUV(gUV,uMainST,uPanWarpMain.zw,uTime)+dp.z*uScroll.xy;
+  float nz=texture(tWarp,PanUV(gUV,uWarpST,uPanWarpMain.xy,uTime)).r;uv=ErosionWarp(uv,nz,mix(dp.w,uWarp.x,uWarp.y),uWarp.z);
   if(uRamp>0.5){                                             // ruột cụm cuộn quanh tâm (dp.y), mép gợn theo nhiễu trôi: khối sống thay vì tấm ảnh phóng to
-    vec2 c=vUV-0.5;float th=dp.y*(1.0-smoothstep(0.1,0.92,length(c)*2.0)),cs=cos(th),sn=sin(th);c=vec2(c.x*cs-c.y*sn,c.x*sn+c.y*cs);
-    float ft=uFlow.w>0.0?floor(uTime*uFlow.w)/uFlow.w:uTime;vec2 nq=vUV*uFlow.y+vMix.y*7.0;
+    vec2 c=gUV-0.5;float th=dp.y*(1.0-smoothstep(0.1,0.92,length(c)*2.0)),cs=cos(th),sn=sin(th);c=vec2(c.x*cs-c.y*sn,c.x*sn+c.y*cs);
+    float ft=uFlow.w>0.0?floor(uTime*uFlow.w)/uFlow.w:uTime;vec2 nq=gUV*uFlow.y+vMix.y*7.0;
     uv=c+0.5+(vec2(texture(tWarp,nq+vec2(0.13,-1.0)*uFlow.z*ft).r,texture(tWarp,nq.yx*1.13+vec2(-0.7,0.31)*uFlow.z*ft+0.37).r)-0.5)*uFlow.x;
   }
   vec2 run=uMorph>0.5?vec2(0.0):vec2(dp.z);if(uRamp>0.5&&!grid)uv=uv*uMainST.xy+uMainST.zw+fract(uPanWarpMain.zw*uTime)+run*uScroll.xy; // dp.z: nét chạy dọc dải; scroll.zw: lỗ tan chạy cùng nét
@@ -232,23 +277,27 @@ void main(){
     float w0=a.a*(1.0-k)+1e-4,w1=px.a*k+1e-4;px=vec4(mix(a.r,px.r,w1/(w0+w1)),0.0,0.0,smoothstep(0.5-w,0.5+w,s));px.a=mix(px.a,mix(a.a,texture(tMain,uv).a,k),1.0-smoothstep(0.0,0.12,k*(1.0-k)*4.0));
   }
   if(uCurl.x>0.0&&uMorph<0.5){                               // curl: hình trôi theo xoáy, hai bản lệch nửa nhịp thay nhau nên trôi mãi mà không giãn. Rìa ô đứng yên để không lộ mép
-    vec2 w=Whirl(tWarp,vUV*uCurl.y+vMix.y*7.0-vec2(0.0,uCurl.w*uTime))*uCurl.x*(1.0-smoothstep(0.55,1.0,length(vUV-0.5)*2.0));float p=fract(uTime/max(uCurl.z,0.05)+vMix.y),q=fract(p+0.5);
+    vec2 w=Whirl(tWarp,gUV*uCurl.y+vMix.y*7.0-vec2(0.0,uCurl.w*uTime))*uCurl.x*(1.0-smoothstep(0.55,1.0,length(gUV-0.5)*2.0));float p=fract(uTime/max(uCurl.z,0.05)+vMix.y),q=fract(p+0.5);
     vec2 a=clamp(cell-w*(p-0.5),0.004,0.996),b=clamp(cell-w*(q-0.5),0.004,0.996);px=mix(texture(tMain,grid?FlipUV(a,uGrid,vMix.x):a),texture(tMain,grid?FlipUV(b,uGrid,vMix.x):b),abs(1.0-2.0*p));
   }
-  float r=px.r,mk=texture(tMask,PanUV(vUV,uMaskST,uPanErodeMask.zw,uTime)).r;
+  if(uNzE.x>0.0){vec2 q=NoiseCutColour(gUV,1.0,dp.x);px=vec4(vec3(q.y),q.x);}
+  else if(uNzC.w>0.0){vec2 q=NoiseCut(gUV,px.a,dp.x);px=vec4(vec3(px.r*q.y),q.x);}
+  if(uHalo.y>0.0)px.a*=step(0.0,gUV.x)*step(gUV.x,1.0)*step(0.0,gUV.y)*step(gUV.y,1.0);
+  float r=px.r,mk=uNzE.x>0.0?1.0:texture(tMask,PanUV(gUV,uMaskST,uPanErodeMask.zw,uTime)).r;
   if(uLit.x>0.0){                                            // lit: đèn tính theo hướng thật trên màn hình, nên sprite xoay, lật hay dùng lại ở phía kia thì mặt sáng vẫn quay về nguồn
     vec3 up=normalize(cross(uRight,normalize(vW-uCam)));vec2 d=dFdx(cell)*dot(uLitDir,uRight)+dFdy(cell)*dot(uLitDir,up);d*=uLit.z/max(length(d),1e-6);
     vec2 a=clamp(cell-d,0.004,0.996),b=clamp(cell+d,0.004,0.996);if(grid){a=FlipUV(a,uGrid,vMix.x);b=FlipUV(b,uGrid,vMix.x);}
     float dome=textureLod(tMain,a,4.0).a-textureLod(tMain,b,4.0).a,fine=textureLod(tMain,a,1.5).r-textureLod(tMain,b,1.5).r,s=clamp(uLit.x*mix(dome,fine,uLit.y),-0.6,0.6);
     r=clamp(r+uLit.w*(0.5-textureLod(tMain,uv,5.0).r)+s,0.0,1.0);px.rgb*=1.0+s; // uLit.w: gỡ bớt bóng đã vẽ sẵn, còn lại nét nhỏ
   }
-  float er=Tear(PanUV(vUV,uErodeST,uPanErodeMask.xy,uTime)+vMix.y+run*uScroll.zw).r;
+  float er=uNzC.w>0.0?0.0:Tear(PanUV(gUV,uErodeST,uPanErodeMask.xy,uTime)+vMix.y+run*uScroll.zw).r;
+  if(uBurn>0.0)er=texture(tErode,uv).r;                      // burn: tErode là bản đồ cháy cùng lưới với tMain, chỗ sáng cháy sau cùng; dpx là 1 - ngưỡng
   // sprite 2D giả khối: nhiệt theo khoảng cách tới lõi nổ trong thế giới 3D, trộn dải nóng với dải nguội
   vec3 q=(vW-uCoreLight.xyz)*vec3(1.0,1.0,0.5);float near=uCoreHeat.w>0.0?clamp(1.0-length(q)/uCoreHeat.w,0.0,1.0):0.0;
   float heat=vMix.z+uCoreHeat.x*near*(1.0-uCoreHeat.y*vMix.w);
   if(uRamp>0.5){                                             // texture vẽ tay: độ xám là vị trí trên dải màu, dải màu đổi theo tuổi
     float v=clamp(vMix.w,0.0,1.0)*0.484375+0.0078125;
-    vec3 c=mix(texture(tRamp,vec2(r,v+0.5)).rgb,texture(tRamp,vec2(r,v)).rgb,clamp(heat,0.0,1.0));
+    float rh=HeatTone(r,vW,uCam);vec3 c=mix(texture(tRamp,vec2(rh,v+0.5)).rgb,texture(tRamp,vec2(rh,v)).rgb,clamp(heat,0.0,1.0));
     if(uPaint.x>0.5)c=PaintColour(px.rgb,px.a*hdr.a);
     if(uFres.z+uDusk.w>0.0){vec3 n=normalize(vN),e=normalize(uCam-vW);float l=dot(px.rgb,vec3(0.3,0.59,0.11)),f=1.0-abs(dot(n,e)),k=uFres.z*smoothstep(uFres.x,uFres.y,f+(l-0.5)*uFres.w),d=uDusk.w*smoothstep(-0.1,0.95,dot(n,uRight)*0.9-n.y*0.45);
       c=mix(c,c*vec3(0.62,0.78,0.88),d);vec3 b=mix(uDusk.rgb,uFresCol*(0.72+0.5*l),k);float ba=d+k-d*k,oa=px.a+ba*(1.0-px.a);c=(c*px.a+b*ba*(1.0-px.a))/max(oa,1e-4);c=mix(c,uFresCol*(0.62+0.7*l),k*k*0.6);px.a=oa;}
@@ -259,12 +308,21 @@ void main(){
       q=clamp(q*(1.0-uMelt.w)+uMelt.w*clamp(2.0-2.0*lo,0.0,1.0),0.0,1.0);float wd=mix(0.03,uMelt.x,smoothstep(0.0,0.5,g)),cut=1.0-smoothstep(1.0,1.0+wd,q+g*(1.0+wd));
       O=vec4(c*hdr.rgb,px.a*cut*mix(1.0,al,uFade)*mk*soft*uOpacity);return;
     }
-    float al=clamp(hdr.a,0.0,1.0),fx0=mix(al,1.0,uFade)-(1.0-dp.x)*er*2.0,cut=smoothstep(0.02,0.04+uShade.x,fx0)*mix(1.0,al,uFade);if(uFront.x>0.0){float q=step(dp.x,0.9995)*(1.0-smoothstep(0.0,uFront.x,fx0));c*=1.0+uFront.y*q;px.a=mix(px.a,max(px.a,0.8),q*step(0.05,px.a));} // front: mép đang lan sáng hơn thân, [bề rộng theo ảnh thứ tự, sáng thêm mấy lần]
-    if(uEnds.w>0.0)cut*=smoothstep(0.0,uEnds.w,vUV.y)*smoothstep(0.0,uEnds.w,1.0-vUV.y);
-    O=vec4(c*(1.0+uShade.y*near*near)*hdr.rgb,px.a*cut*mk*soft*uOpacity);return;
+    float al=clamp(hdr.a,0.0,1.0),fx0=uBurn>0.0?(er-(1.0-dp.x)+uBurn*0.5)/uBurn:mix(al,1.0,uFade)-(1.0-dp.x)*er*2.0,cut=uBurn>0.0?clamp(fx0,0.0,1.0)*mix(1.0,al,uFade):smoothstep(0.02,0.04+uShade.x,fx0)*mix(1.0,al,uFade);if(uFront.x>0.0){float q=step(dp.x,0.9995)*(1.0-smoothstep(0.0,uFront.x,fx0));c*=1.0+uFront.y*q;px.a=mix(px.a,max(px.a,0.8),q*step(0.05,px.a));} // front: mép đang lan sáng hơn thân, [bề rộng theo ảnh thứ tự, sáng thêm mấy lần]
+    if(uEnds.w>0.0)cut*=smoothstep(0.0,uEnds.w,gUV.y)*smoothstep(0.0,uEnds.w,1.0-gUV.y);
+    if(uHalo.y>0.0){                                       // quầng bám theo phần hình còn lại: mỗi điểm lấy mẫu cũng bị khoét bằng đúng ngưỡng tan, nên mảnh nào mất thì quầng của nó mất theo
+      vec2 tp=vec2(textureSize(tMain,0))/uGrid,rad=vec2(uHalo.x*tp.y/tp.x,uHalo.x);float lod=clamp(log2(max(1.0,uHalo.x*tp.y*0.5)),0.0,5.5),hs=0.0,hw=0.0;
+      if(uNzE.x>0.0){hs=NoiseGlow(gUV,uHalo.x)*dp.x;hw=1.0;}else for(int i=0;i<13;i++){float q=sqrt((float(i)+0.5)/13.0),an=float(i)*2.39996,w=exp(-2.0*q*q);vec2 dl=vec2(cos(an),sin(an))*q*rad,cc=(grid?cell:uv)+dl;float in_=step(0.0,gUV.x+dl.x)*step(gUV.x+dl.x,1.0)*step(0.0,gUV.y+dl.y)*step(gUV.y+dl.y,1.0);cc=clamp(cc,0.004,0.996);
+        vec2 cu=grid?FlipUV(cc,uGrid,vMix.x):cc;float ma=textureLod(tMain,cu,lod).a;
+        if(uNzC.w>0.0)hs+=in_*w*NoiseCut(gUV+dl,ma,dp.x).x;
+        else if(uBurn>0.0)hs+=in_*w*ma*smoothstep(-0.08,0.08,textureLod(tErode,cu,lod*0.6).r-(1.0-dp.x));
+        else{float ea=textureLod(tErode,PanUV(gUV+dl,uErodeST,uPanErodeMask.xy,uTime)+vMix.y+run*uScroll.zw,2.0).r;hs+=in_*w*ma*smoothstep(-0.12,0.16,mix(al,1.0,uFade)-(1.0-dp.x)*ea*2.0);}hw+=w;}
+      float ka=clamp(px.a*cut*mk,0.0,1.0),ha=clamp(hs/hw*uHalo.y,0.0,1.0)*mix(1.0,al,uFade);if(uNzE.x>0.0)ha=(pow(0.18+0.82*0.72*(1.0-exp(-ha*1.5)),2.2)-0.023)/0.977;ha*=1.0-ka;O=vec4((c*(1.0+uShade.y*near*near)*ka+uHaloCol.rgb*ha)/max(ka+ha,1e-4)*hdr.rgb,(ka+ha)*soft*uOpacity);if(uSoftEdge>0.5){float a_=clamp(O.a,0.02,1.0);vec3 k_=tone(O.rgb)*a_;O.rgb=vec3(inv1(k_.r),inv1(k_.g),inv1(k_.b))/a_;}if(O.a<=0.0005)discard;return;
+    }
+    O=vec4(c*(1.0+uShade.y*near*near)*hdr.rgb,px.a*cut*mk*soft*uOpacity);if(uSoftEdge>0.5){float a_=clamp(O.a,0.02,1.0);vec3 k_=tone(O.rgb)*a_;O.rgb=vec3(inv1(k_.r),inv1(k_.g),inv1(k_.b))/a_;}return;
   }
   float h=(r-(1.0-clamp(hdr.a,0.0,1.0)))-(1.0-dp.x)*er*2.0;
-  heat=clamp(heat-uRim.x*mix(0.3,1.0,smoothstep(0.22,0.55,vMix.w))*smoothstep(uRim.y,uRim.z,length(vUV-0.5)*2.0+(r-0.5)*-0.35),0.0,1.0); // rìa cụm nguội trước: vành khói sẫm ôm lõi lửa
+  heat=clamp(heat-uRim.x*mix(0.3,1.0,smoothstep(0.22,0.55,vMix.w))*smoothstep(uRim.y,uRim.z,length(gUV-0.5)*2.0+(r-0.5)*-0.35),0.0,1.0); // rìa cụm nguội trước: vành khói sẫm ôm lõi lửa
   float lift=h+uCoreHeat.z*(heat-0.5);                      // nóng hơn thì ngưỡng sáng rộng ra
   vec3 hot=uBands.y>0.0?mix(mix(uDark,uMid,smoothstep(0.34-uBands.y,0.34+uBands.y,lift)),uCore,smoothstep(uBands.x-uBands.y,uBands.x+uBands.y,lift)):Ramp3(lift,uDark,uMid,uCore);
   if(uTwo>0.5){vec3 cold=mix(mix(uCold[0],uCold[1],smoothstep(0.34-uBands.y,0.34+uBands.y,h)),uCold[2],smoothstep(uBands.x-uBands.y,uBands.x+uBands.y,h));hot=mix(cold,hot,smoothstep(0.0,0.5,heat));}
@@ -276,11 +334,13 @@ void main(){
   float s=vUV.x,v=vUV.y,sl=s*dp.z,sd=vMix.y*13.7,sp=uUv>1.5?vS.x:s;
   vec2 mu=vec2((uUv>0.5?vS.y:sl)*uMainST.x+sd-uPanWarpMain.z*uTime,v);if(uUv>1.5)mu=grid?FlipUV(vec2(clamp(s,0.004,0.996),v),uGrid,vMix.x):vec2(s,v);
   float halo=0.0;bool fx=uBlur.x+uBlur.y+uBlur.z+uHalo.y>0.0;if(fx)v=(v-0.5)*uBlur.w+0.5;
-  vec4 T0=vec4(0.0);if(uHalo.z>0.0){float q=v*2.0-1.0;T0=vec4(1.0,1.0,1.0,max(0.0,(exp(-q*q*uHalo.z)-exp(-uHalo.z))/(1.0-exp(-uHalo.z))));fx=true;}else if(fx)T0=PaintTap(uUv>1.5?vec2(s,v):vec2(mu.x,v),uBlur.y*(1.0-s)*(1.0-s),dp.w,grid&&uUv>1.5,uUv<1.5,halo);else T0=texture(tMain,mu);float body=uPaint.x>0.5||uHalo.z>0.0?T0.a:T0.r; // uPaint: nét vẽ có alpha thật, độ đặc ở kênh a; có dải màu thì R là chỗ trên dải
+  vec4 T0=vec4(0.0);if(uHalo.z>0.0){float q=v*2.0-1.0;T0=vec4(1.0,1.0,1.0,max(0.0,(exp(-q*q*uHalo.z)-exp(-uHalo.z))/(1.0-exp(-uHalo.z))));fx=true;}else if(fx)T0=PaintTap(uUv>1.5?vec2(s,v):vec2(mu.x,v),uBlur.y*(1.0-s)*(1.0-s),dp.w,grid&&uUv>1.5,uUv<1.5,halo);else T0=texture(tMain,mu);
+  float body=uPaint.x>0.5||uHalo.z>0.0?T0.a:T0.r; // uPaint: nét vẽ có alpha thật, độ đặc ở kênh a; có dải màu thì R là chỗ trên dải
   float f1=texture(tErode,vec2(sl*uErodeST.x+sd-uPanErodeMask.x*uTime,(v-0.5)*uErodeST.y+0.5+sd*0.37+uPanErodeMask.y*uTime)).r;
   float f2=texture(tWarp,vec2(sl*uWarpST.x+sd*0.61-uPanWarpMain.x*uTime,(v-0.5)*uWarpST.y+0.5+sd*0.73+uPanWarpMain.y*uTime)).r;
   float r=clamp(body*(uFlow.x+uFlow.y*f1+uFlow.z*f2),0.0,1.0);
   float ends=(dp.x>1.5?1.0:smoothstep(0.0,max(uEnds.x,1e-4),s-dp.y)*smoothstep(0.0,max(uEnds.y,1e-4),dp.x-s)*smoothstep(0.0,max(uCap.x,1e-4),sp)*smoothstep(0.0,max(uCap.y,1e-4),1.0-sp))*clamp(vFa,0.0,1.0)*(fx||uTube>0.5?1.0:smoothstep(0.0,0.03+1.6*fwidth(v),min(v,1.0-v)));
+  if(uNzC.w>0.0){vec2 q=NoiseCut(vec2(uUv>1.5?vS.x:uUv>0.5?vS.y:s,v),T0.a,clamp(hdr.a,0.0,1.0)*ends);halo*=ends*hdr.a;T0=vec4(vec3(T0.r*q.y),q.x);body=r=T0.a;hdr.a=1.0;ends=1.0;} // nhiễu gắn vào đường, mask đi cùng dải: đầu dải lao đi mà lỗ thủng ở lại chỗ cũ
   if(uHalf.x!=0.0){vec3 q=vW-uAxP;q-=uAxD*dot(q,uAxD);ends*=smoothstep(-uHalf.y,uHalf.y,dot(q,normalize(uCam-vW+q))*uHalf.x);} // half: chỉ vẽ nửa dải nằm trước (1) hoặc sau (-1) trục, để dải quấn vắt qua trước rồi khuất sau thân
   float al=hdr.a;if(uTear.x>0.0){float nq=clamp((texture(tErode,vec2(s*uTear.z+sd,v*uTear.w+sd*0.37)).r-0.22)/0.56,0.0,1.0),a0=clamp(hdr.a,0.0,1.0);al=mix(a0,smoothstep(0.0,uTear.y,nq+uTear.y-(1.0-a0)*(1.0+uTear.y)),uTear.x);} // tear: mờ đi bằng cách rách theo thớ, không nhạt đều
   float vy=clamp(vMix.w,0.0,1.0)*0.484375+0.0078125,rr=r*mix(1.0,ends,uEnds.z);
@@ -404,13 +464,17 @@ float inv1(float y){y=min(y,0.86);return y<TK?y:TK+(exp((y-TK)/(1.0-TK)*log(1.0+
 vec3 toLin(vec3 c){return mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(0.04045,c));}
 vec3 toSrgb(vec3 c){c=clamp(c,0.0,1.0);return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(0.0031308,c));}`;
 const STAGE_FS = `#version 300 es
-precision highp float;in vec3 vW;in vec4 vR;out vec4 O;uniform sampler2D tPlate;uniform int uMode;uniform vec4 uCrop;uniform vec3 uA,uB,uFog,uCam,uBlast,uBlastPos,uLC[4];uniform vec4 uLP[4];
+precision highp float;in vec3 vW;in vec4 vR;out vec4 O;uniform sampler2D tPlate;uniform int uMode;uniform vec4 uCrop;uniform vec3 uA,uB,uFog,uCam,uBlast,uBlastPos,uLC[4],uG1,uG2,uVig;uniform vec4 uLP[4];
 vec3 lit(vec3 c){vec3 d=uBlastPos-vW,s=1.0+uBlast/(1.0+dot(d,d)*0.16);for(int i=0;i<4;i++){d=uLP[i].xyz-vW;s+=uLC[i]/(1.0+dot(d,d)*uLP[i].w);}return c*s;}
 ${TONE}
 void main(){
   if(uMode==0){ // sàn trơn có lưới mét
     vec2 g=abs(fract(vW.xz-0.5)-0.5)/max(fwidth(vW.xz),1e-4);float l=1.0-min(min(g.x,g.y),1.0);
     float f=smoothstep(6.0,26.0,length(vW.xz));O=vec4(mix(lit(mix(uA,uB,l*0.55)),uFog,f),1.0);return;}
+  if(uMode==3){ // sàn ca rô một mét: uG1, uG2 đưa x, z thế giới về số ô
+    vec2 q=vec2(dot(uG1,vec3(vW.xz,1.0)),dot(uG2,vec3(vW.xz,1.0))),w=max(fwidth(q),1e-4),i=2.0*(abs(fract((q-0.5*w)*0.5)-0.5)-abs(fract((q+0.5*w)*0.5)-0.5))/w;
+    float k=0.5-0.5*i.x*i.y,d=length(vW-uCam),f=smoothstep(12.0,34.0,d);vec2 r=(gl_FragCoord.xy/uVig.xy-0.5)*2.0;
+    O=vec4(mix(lit(mix(uA,uB,k)),uFog,f)*(1.0-uVig.z*min(dot(r,r)*0.5,1.0)),1.0);return;}
   vec2 uv=vR.xy/vR.w*0.5+0.5;uv.y=1.0-uv.y;
   if(uMode==2){vec2 q=(uv-uCrop.xy)/uCrop.zw;if(vR.w<0.0||q.x<0.0||q.y<0.0||q.x>1.0||q.y>1.0)discard;vec4 t=texture(tPlate,q);if(t.a<0.5)discard;vec3 c=lit(toLin(t.rgb));O=vec4(inv1(c.r),inv1(c.g),inv1(c.b),1.0);return;}
   vec2 o=max(vec2(0.0),max(-uv,uv-1.0));float far=vR.w<0.0?1.0:clamp(max(o.x,o.y)*0.9-0.2,0.0,1.0);
@@ -485,10 +549,17 @@ void main(){vec3 c=texture(t,uv).rgb+texture(b,uv).rgb*uBloom;c=tone(max(c,vec3(
 /* ==HAUKY== hậu kỳ màn hình: một shader chạy sau tông màu, dùng chung cho effect và cho bước Màn hình của trang phân tích (book.py cắt từ đây).
    spec.post = [{id, kind, curve: [[giây, 0..1], …], hold: true nếu nhảy bậc, at: [x,y,z] mét hoặc center: [ngang, dọc] 0..1 tính từ góc trên trái, …số của từng kind}] */
 const HAUKY = (() => {
-  const KIND = { chroma: 1, radial: 1, blur: 1, shock: 1, edge: 1, grade: 1, twotone: 1, invert: 1, flash: 1, vignette: 1, lines: 1, grain: 1 };
+  const KIND = { chroma: 1, radial: 1, smear: 1, blur: 1, shock: 1, edge: 1, grade: 1, twotone: 1, invert: 1, flash: 1, vignette: 1, lines: 1, grain: 1, warp: 1 };
+  const BEND = `uniform vec4 uWarpA[6],uWarpB[6]; // tâm, bán kính (phần bề cao), độ dời lớn nhất (phần bề cao) | số hạt nhiễu trên một bề cao, phần đẩy tỏa tâm, -, giờ riêng
+float bh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+vec2(1,1)),f.x),f.y);}
+vec2 bend(vec2 uv,vec2 asp){vec2 o=vec2(0.0);for(int i=0;i<6;i++){vec4 A=uWarpA[i],B=uWarpB[i];if(A.w<=0.0)continue;vec2 d=(uv-A.xy)*asp;float r=length(d),m=1.0-smoothstep(0.35,1.0,r/A.z);if(m<=0.0)continue;vec2 q=d*B.x+float(i)*13.7;vec2 n=vec2(bn(q+vec2(0.0,B.w)),bn(q+vec2(31.7,-B.w)))*2.0-1.0;o-=(n*(1.0-B.y)+d/max(r,1e-4)*B.y)*A.w*m/asp;}return o;}
+`;
+  const WARP_FS = `#version 300 es
+precision highp float;in vec2 uv;out vec4 O;uniform sampler2D t;uniform vec2 uRes;${BEND}void main(){vec2 o=bend(uv,vec2(uRes.x/uRes.y,1.0));if(dot(o,o)<1e-9)discard;O=texture(t,clamp(uv+o,0.0,1.0));}`;
   const FS = `#version 300 es
 precision highp float;in vec2 uv;out vec4 O;uniform sampler2D t;uniform vec2 uRes;uniform float uT;
-uniform vec4 uChroma,uRadial,uShock,uShockC,uEdge,uEdgeC,uEdgeD,uGrade,uTint,uTwo,uFlash,uVig,uLines,uInv,uInvC;uniform vec3 uTwoA,uTwoB,uVigC,uLinesC,uInvA,uInvB,uEdgeA,uEdgeB;uniform vec2 uLinesP,uSoft;uniform sampler2D tFilm;uniform vec4 uFilm;
+uniform vec4 uChroma,uRadial,uShock,uShockC,uEdge,uEdgeC,uEdgeD,uGrade,uTint,uTwo,uFlash,uVig,uLines,uInv,uInvC;uniform vec3 uTwoA,uTwoB,uVigC,uLinesC,uInvA,uInvB,uEdgeA,uEdgeB;uniform vec2 uLinesP,uSoft,uSmear;${BEND}uniform sampler2D tFilm;uniform vec4 uFilm;
 // phim nhiễu rìa: ô xám, nửa đầu là màu A, nửa sau là màu B. uFilm: cột, hàng, khung lẻ, số khung (0 là không có phim)
 float cell(float i,vec2 q){vec2 g=uFilm.xy,h=0.5*g/vec2(textureSize(tFilm,0));q=clamp(q,h,1.0-h);return texture(tFilm,(vec2(mod(i,g.x),g.y-1.0-floor(i/g.x))+q)/g).r;}
 float film(float a,vec2 q){float i=floor(uFilm.z);return mix(cell(a+i,q),cell(a+min(i+1.0,uFilm.w-1.0),q),uFilm.z-i);}
@@ -501,12 +572,12 @@ float edgePat(vec2 d,float off,float k){float l=max(length(d),1e-4),r=l-off,s=uE
 vec3 px3(vec2 p,vec2 r,vec2 g,vec2 b){return vec3(texture(t,clamp(p+r,0.0,1.0)).r,texture(t,clamp(p+g,0.0,1.0)).g,texture(t,clamp(p+b,0.0,1.0)).b);}
 void main(){vec2 asp=vec2(uRes.x/uRes.y,1.0),p=uv;float corner=length(asp*0.5);
   if(uShock.x!=0.0){vec2 d=(p-uShockC.xy)*asp;float r=length(d),s=(r-uShock.y)/max(uShock.z,0.001);p-=(d/max(r,1e-4))*exp(-s*s)*uShock.x/asp;}
-  vec2 r0=vec2(0.0),g0=vec2(0.0),b0=vec2(0.0);
+  p+=bend(uv,asp);vec2 r0=vec2(0.0),g0=vec2(0.0),b0=vec2(0.0);
   if(uChroma.x!=0.0){vec2 d=(p-uChroma.zw)*asp;float r=length(d)/corner;vec2 o=(d/max(length(d),1e-4))*uChroma.x*pow(r,uChroma.y)/asp;r0=o;b0=-o;}
   float we=0.0;vec2 en=vec2(0.0);if(uEdge.x!=0.0||uEdgeC.z!=0.0){vec2 d=(uv-uEdgeC.xy)*asp;float k=uT*uEdge.w,l=length(d)/corner;we=smoothstep(uEdge.z,1.0,l);
     if(uFilm.w>0.0){we=1.0;en=vec2(film(0.0,uv),film(uFilm.w,uv));}else en=vec2(edgePat(d,0.0,k),edgePat(d,uEdgeD.x*l,k+uEdgeD.z));vec2 o=(d/max(length(d),1e-4))*(en.x+en.y-0.6)*uEdge.x*we/asp;r0-=o;b0+=o;}
   vec3 c=vec3(0.0);float n=1.0;
-  if(uRadial.x!=0.0||uSoft.x>0.0){n=16.0;float j=h1(gl_FragCoord.xy+uT)-0.5;vec2 d=p-uRadial.zw;for(int i=0;i<16;i++){float f=(float(i)+0.5+j)/16.0,a=float(i)*2.39996;c+=px3(p-d*uRadial.x*f+vec2(cos(a),sin(a))*sqrt(f)*uSoft.x/asp,r0,g0,b0);}c/=n;}
+  if(uRadial.x!=0.0||uSoft.x>0.0||dot(uSmear,uSmear)>0.0){n=16.0;float j=h1(gl_FragCoord.xy+uT)-0.5;vec2 d=p-uRadial.zw;for(int i=0;i<16;i++){float f=(float(i)+0.5+j)/16.0,a=float(i)*2.39996;c+=px3(p-d*uRadial.x*f+uSmear*(f-0.5)+vec2(cos(a),sin(a))*sqrt(f)*uSoft.x/asp,r0,g0,b0);}c/=n;}
   else c=px3(p,r0,g0,b0);
   c+=(en.x*uEdgeA+en.y*uEdgeB)*we*uEdgeC.z;c=max(c,0.0);
   if(uGrade.w>0.0){vec3 g=c*uGrade.x*uTint.rgb;g=(g-0.5)*uGrade.y+0.5;float l=dot(g,vec3(0.2126,0.7152,0.0722));g=mix(vec3(l),g,uGrade.z);c=mix(c,max(g,0.0),uGrade.w);}
@@ -517,7 +588,7 @@ void main(){vec2 asp=vec2(uRes.x/uRes.y,1.0),p=uv;float corner=length(asp*0.5);
   if(uLines.x>0.0){vec2 d=(uv-uLinesP)*asp;float r=length(d)/corner,a=atan(d.y,d.x)*uLines.y/6.28318,s=floor(uLines.w);float w=vn(vec2(a,s*17.0))*0.65+vn(vec2(a*2.7,s*31.0+5.0))*0.35;c=mix(c,uLinesC,uLines.x*smoothstep(0.62,0.7,w)*smoothstep(uLines.z,uLines.z+0.35,r+(w-0.7)*0.4));}
   if(uSoft.y>0.0)c+=(h1(gl_FragCoord.xy*0.5+fract(uT*7.13)*97.0)-0.5)*uSoft.y;
   O=vec4(clamp(c,0.0,1.0),1.0);}`;
-  const NAMES = ['t', 'uRes', 'uT', 'uChroma', 'uRadial', 'uShock', 'uShockC', 'uEdge', 'uEdgeC', 'uEdgeA', 'uEdgeB', 'uEdgeD', 'uGrade', 'uTint', 'uTwo', 'uTwoA', 'uTwoB', 'uFlash', 'uVig', 'uVigC', 'uLines', 'uLinesC', 'uLinesP', 'uInv', 'uInvA', 'uInvB', 'uInvC', 'uSoft', 'tFilm', 'uFilm'];
+  const NAMES = ['t', 'uRes', 'uT', 'uChroma', 'uRadial', 'uShock', 'uShockC', 'uEdge', 'uEdgeC', 'uEdgeA', 'uEdgeB', 'uEdgeD', 'uGrade', 'uTint', 'uTwo', 'uTwoA', 'uTwoB', 'uFlash', 'uVig', 'uVigC', 'uLines', 'uLinesC', 'uLinesP', 'uInv', 'uInvA', 'uInvB', 'uInvC', 'uSoft', 'uSmear', 'tFilm', 'uFilm', 'uWarpA[0]', 'uWarpB[0]'];
   const hex = (c, d) => { if (Array.isArray(c)) return c; const s = String(c || d); return [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255); };
   function at(q, t) { // độ mạnh 0..1 ở giây t, ngoài hai đầu curve là 0
     const k = q.curve || []; if (!k.length || t < k[0][0] - 1e-6 || t > k[k.length - 1][0] + 1e-6) return 0; let i = 0; while (i < k.length - 1 && k[i + 1][0] <= t + 1e-6) i++;
@@ -525,8 +596,10 @@ void main(){vec2 asp=vec2(uRes.x/uRes.y,1.0),p=uv;float corner=length(asp*0.5);
   }
   /* mỗi loại một kết quả: cùng loại đang chạy cùng lúc thì lấy cái mạnh hơn. calm: người xem chọn giảm chuyển động, bỏ chớp, âm bản, hai tông và rung */
   function live(list, t, o = {}) {
-    const m = {}; for (const q of list || []) { if (!KIND[q.kind] || (o.skip && o.skip[q.id]) || (o.calm && ['flash', 'invert', 'twotone', 'lines'].includes(q.kind))) continue; const k = at(q, t); if (k > .001 && (!m[q.kind] || k > m[q.kind].k)) m[q.kind] = { q: q.params ? { ...q, ...q.params } : q, k }; } /* thông số nằm thẳng trong mục hoặc trong params đều được */ return m;
+    const m = {}; for (const q of list || []) { if (!KIND[q.kind] || (o.skip && o.skip[q.id]) || (o.calm && ['flash', 'invert', 'twotone', 'lines'].includes(q.kind))) continue; const k = at(q, t); if (q.kind === 'warp') { if (k > .001) { m.warp = m.warp || { q, k: 1, all: [] }; m.warp.all.push({ q: q.params ? { ...q, ...q.params } : q, k }); } continue; } if (k > .001 && (!m[q.kind] || k > m[q.kind].k)) m[q.kind] = { q: q.params ? { ...q, ...q.params } : q, k }; } /* thông số nằm thẳng trong mục hoặc trong params đều được */ return m;
   }
+  function bendAt(f4, m, t, mid) { const A = new Float32Array(24), B = new Float32Array(24); (m.warp ? m.warp.all : []).slice(0, 6).forEach((w, i) => { const Q = w.q; A.set([...mid(Q), Q.radius || .28, w.k * (Q.amount == null ? .006 : Q.amount)], i * 4); B.set([Q.scale || 18, Q.push || 0, 0, (t - Q.curve[0][0]) * (Q.speed == null ? 3 : Q.speed) + i * 5], i * 4); }); f4('uWarpA[0]', A); f4('uWarpB[0]', B); }
+  function putBend(gl, u, m, t, w, h, spot) { gl.uniform1i(u.t, 0); gl.uniform2fv(u.uRes, [w, h]); bendAt((n, a) => u[n] && gl.uniform4fv(u[n], a), m, t, q => { const c = q && (q.at && spot ? spot(q.at) : q.center) || [.5, .5]; return [c[0], 1 - c[1]]; }); }
   function put(gl, u, m, t, w, h, spot, film) { // spot([x,y,z]) → [ngang, dọc] 0..1 từ góc trên trái
     const f4 = (n, a) => u[n] && gl.uniform4fv(u[n], a), f3 = (n, a) => u[n] && gl.uniform3fv(u[n], a), f2 = (n, a) => u[n] && gl.uniform2fv(u[n], a);
     const mid = q => { const c = q && (q.at && spot ? spot(q.at) : q.center) || [.5, .5]; return [c[0], 1 - c[1]]; }, k = n => m[n] ? m[n].k : 0, v = (n, x, d) => m[n] && m[n].q[x] != null ? m[n].q[x] : d, q = n => m[n] && m[n].q;
@@ -540,9 +613,11 @@ void main(){vec2 asp=vec2(uRes.x/uRes.y,1.0),p=uv;float corner=length(asp*0.5);
     f4('uVig', [k('vignette') * v('vignette', 'amount', .6), v('vignette', 'inner', .45), Math.max(.01, v('vignette', 'soft', .55)), 0]); f3('uVigC', hex(v('vignette', 'color'), '#000000'));
     f4('uLines', [k('lines') * v('lines', 'amount', .8), v('lines', 'count', 90), v('lines', 'inner', .45), t * v('lines', 'rate', 15)]); f3('uLinesC', hex(v('lines', 'color'), '#ffffff')); f2('uLinesP', mid(q('lines')));
     const g = film && m.edge && m.edge.q.tex && m.edge.q.grid, nf = g ? m.edge.q.frames || Math.floor(g[0] * g[1] / 2) : 0; f4('uFilm', g ? [g[0], g[1], Math.min(nf - 1, Math.max(0, (t - (m.edge.q.t0 || 0)) * (m.edge.q.fps || 10))), nf] : [1, 1, 0, 0]);
+    bendAt(f4, m, t, mid);
+    const sm = k('smear') * v('smear', 'amount', .02), sa = v('smear', 'angle', 0) * Math.PI / 180; f2('uSmear', [sm * Math.cos(sa) * h / w, -sm * Math.sin(sa)]); // nhòe một hướng: góc 0 là ngang, dương là nghiêng xuống phải, đúng như detail.py smear in ra
     f2('uSoft', [k('blur') * v('blur', 'amount', .012), k('grain') * v('grain', 'amount', .06)]);
   }
-  return { KIND, FS, NAMES, at, live, put };
+  return { KIND, FS, WARP_FS, NAMES, at, live, put, putBend };
 })();
 /* ==/HAUKY== */
 
@@ -649,7 +724,7 @@ async function create(canvas, pack) {
     const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u };
   }
   const fam = {}; for (const f of new Set(spec.layers.map(l => l.family))) fam[f] = program(VS, FS(f), f);
-  const pStage = program(STAGE_VS, STAGE_FS, 'stage'), pDown = program(QUAD_VS, DOWN_FS, 'down'), pUp = program(QUAD_VS, UP_FS, 'up'), pLamp = program(QUAD_VS, LAMP_FS, 'lamp'), pOut = program(QUAD_VS, OUT_FS, 'out'), pFuse = program(QUAD_VS, FUSE_FS, 'fuse'), pPost = (spec.post || []).some(q => HAUKY.KIND[q.kind]) ? program(QUAD_VS, HAUKY.FS, 'post') : null;
+  const pStage = program(STAGE_VS, STAGE_FS, 'stage'), pDown = program(QUAD_VS, DOWN_FS, 'down'), pUp = program(QUAD_VS, UP_FS, 'up'), pLamp = program(QUAD_VS, LAMP_FS, 'lamp'), pOut = program(QUAD_VS, OUT_FS, 'out'), pFuse = program(QUAD_VS, FUSE_FS, 'fuse'), pPost = (spec.post || []).some(q => HAUKY.KIND[q.kind]) ? program(QUAD_VS, HAUKY.FS, 'post') : null, bends = (spec.post || []).filter(q => q.kind === 'warp'), pBend = bends.length ? program(QUAD_VS, HAUKY.WARP_FS, 'warp') : null;
   /* texture */
   const sampler = w => { const s = gl.createSampler(); gl.samplerParameteri(s, gl.TEXTURE_WRAP_S, w); gl.samplerParameteri(s, gl.TEXTURE_WRAP_T, w); gl.samplerParameteri(s, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.samplerParameteri(s, gl.TEXTURE_MAG_FILTER, gl.LINEAR); const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.samplerParameterf(s, e.TEXTURE_MAX_ANISOTROPY_EXT, 8); return s; };
   const S = { Repeat: sampler(gl.REPEAT), Clamp: sampler(gl.CLAMP_TO_EDGE), RepeatU: sampler(gl.REPEAT) }, tex = {}; gl.samplerParameteri(S.RepeatU, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -718,11 +793,11 @@ async function create(canvas, pack) {
   let W = 0, H = 0, T = {};
   const target = (w, h, i, f, t) => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, i, w, h, 0, f, t, null); const lin = i !== gl.DEPTH_COMPONENT24; for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, lin ? gl.LINEAR : gl.NEAREST); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE); return x; };
   const fbo = (c, d) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); if (c) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); if (d) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, d, 0); return f; };
-  const wet = spec.layers.some(l => l.family === 'water' || l.family === 'splash'), lamps = spec.layers.filter(l => l.family === 'water' && (l.params || {}).lamp);
+  const wet = spec.layers.some(l => l.family === 'water' || l.family === 'splash') || (spec.post || []).some(q => q.kind === 'warp'), lamps = spec.layers.filter(l => l.family === 'water' && (l.params || {}).lamp);
   function resize(w, h) {
     if (w === W && h === H) return; for (const x of T.t || []) gl.deleteTexture(x); for (const x of T.f || []) gl.deleteFramebuffer(x); for (const x of T.r || []) gl.deleteRenderbuffer(x);
     W = w; H = h; canvas.width = w; canvas.height = h; const col = target(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT), d1 = target(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT), d2 = target(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT), one = target(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT), back = wet ? target(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT) : null; // back: cảnh chụp trước khi vẽ lớp trong suốt, cho nước khúc xạ
-    T = { col, d1, d2, one, back, main: fbo(col, d1), copy: fbo(null, d2), fuse: fbo(one, d1), mips: [], t: [col, d1, d2, one], f: [] }; if (back) { T.t.push(back); T.snap = fbo(back); T.f.push(T.snap); } T.f.push(T.main, T.copy, T.fuse); if (lamps.length) { T.lamp = fbo(one); T.f.push(T.lamp); } T.r = [];
+    T = { col, d1, d2, one, back, main: fbo(col, d1), copy: fbo(null, d2), fuse: fbo(one, d1), mips: [], t: [col, d1, d2, one], f: [] }; if (back) { T.back = back; T.t.push(back); T.snap = fbo(back); T.f.push(T.snap); } T.f.push(T.main, T.copy, T.fuse); if (lamps.length) { T.lamp = fbo(one); T.f.push(T.lamp); } T.r = [];
     /* khử răng cưa mép mesh và mép mảnh: cảnh vẽ vào buffer nhiều mẫu rồi gộp về T.col. spec.msaa: 0 là tắt */
     const ns = spec.layers.some(l => l.fuse) ? 0 : Math.min(spec.msaa == null ? 4 : spec.msaa, gl.getParameter(gl.MAX_SAMPLES)); T.flat = T.main;
     if (ns > 1) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); for (const [fmt, at] of [[gl.RGBA16F, gl.COLOR_ATTACHMENT0], [gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) { const b = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ns, fmt, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, b); T.r.push(b); } T.f.push(f); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) T.main = f; }
@@ -745,7 +820,7 @@ async function create(canvas, pack) {
     return { u, age, pos: where(L, p, age, C), size: (p.from ? mix(p.from.size, p.size, mk) : p.size) * K(L.sizeCurve, u), turn: p.from ? (1 - mk) * (((p.from.rot - p.rot / RAD + 540) % 360 + 360) % 360 - 180) * RAD : 0, rgb, a, dp: D, frame: fr, heat: p.heat * K(L.heatCurve, u) + (L.heatAdd ? K(L.heatAdd, u) : 0) };
   }
   /* rig: cả khối vẽ tay xoay theo camera quanh một tâm, nên góc nào cũng thấy đúng mặt đã vẽ. Ở camera đầu tiên phép xoay bằng 0. */
-  const front = Object.values(spec.cameras)[0].pos;
+  let front = Object.values(spec.cameras)[0].pos;
   function rig(L, cam) {
     if (typeof L.stick === 'string' && held[L.stick]) return held[L.stick]; // bám theo khối: khối lùi, nghiêng, nén thì lớp đi theo
     if (!L.rig) return null; const c = L.rig.at || [0, .6, 0], a = sub(front, c), b = sub(cam.pos, c), full = Math.atan2(b[0], b[2]) - Math.atan2(a[0], a[2]);
@@ -758,7 +833,7 @@ async function create(canvas, pack) {
     const q = L.sight; if (!q) return 1; const c = q.at || [0, .6, 0], a = norm(sub(front, c)), b = norm(sub(cam.pos, c)), g = Math.acos(clamp(dot(a, b), -1, 1)) / RAD, e = Math.asin(clamp(b[1], -1, 1)) / RAD, up = (x, [m, n]) => { const k = clamp((x - m) / (n - m), 0, 1); return k * k * (3 - 2 * k); };
     return (q.near ? 1 - up(g, q.near) : 1) * (q.away ? up(g, q.away) : 1) * (q.up ? up(e, q.up) : 1) * (q.flat ? 1 - up(e, q.flat) : 1);
   }
-  function instances(L, t, cam) {
+  function placed(L, t, cam) { // chỗ đứng, ba trục đã nhân cỡ và trạng thái của từng hạt đang sống
     const list = [], K = C.at, G = rig(L, cam);
     for (const p of parts.get(L.id)) {
       const s = state(L, p, t); if (!s) continue; let X, Y, Z; const as = L.aspect || [1, 1], o = L.orient || 'billboard'; let a = p.rot + s.turn + p.spin * K(L.spinCurve || 'spin-ease', s.u), sx = s.size * as[0], sy = s.size * as[1], P = G ? G.move(s.pos) : s.pos;
@@ -788,12 +863,14 @@ async function create(canvas, pack) {
       else if (mesh && o !== 'velocity' && o !== 'radial' && o !== 'stand') { X = mul(X, sz); Y = mul(Y, sz * (p.flat || 1)); Z = mul(Z, sz); }
       else { X = mul(X, sx); Y = mul(Y, sy); Z = mul(Z, mesh ? sx : 1); }
       if (L.pivot) P = sub(P, add(mul(X, L.pivot[0] - .5), mul(Y, L.pivot[1] - .5)));
-      if (!mesh && L.family === 'simple') { const e = room(L); if (e > 0) { X = mul(X, 1 + 2 * e / ratio(L)); Y = mul(Y, 1 + 2 * e); } } // nới tấm quanh tâm sau khi đã đặt chân
+      if (!mesh && (L.family === 'simple' || L.family === 'gradient' && (L.params || {}).halo)) { const e = room(L); if (e > 0) { X = mul(X, 1 + 2 * e / ratio(L)); Y = mul(Y, 1 + 2 * e); } } // nới tấm quanh tâm sau khi đã đặt chân
       if (L.lift) P = [P[0], P[1] + L.lift, P[2]];
       list.push({ X, Y, Z, P, s, p, d: L.sort ? dot(sub(G ? G.move(p.home) : p.home, cam.pos), cam.f) : 0 }); // thứ tự theo chỗ đứng cuối: hai cụm lướt qua nhau không đổi lớp giữa chừng
     }
-    if (L.sort) list.sort((a, b) => b.d - a.d);
-    list.forEach((q, i) => put(inUse, i, q.X, q.Y, q.Z, q.P, q.s.dp, [...q.s.rgb, q.s.a], [q.s.frame, q.p.seed, q.s.heat, q.s.u])); return list.length;
+    if (L.sort) list.sort((a, b) => b.d - a.d); return list;
+  }
+  function instances(L, t, cam) {
+    const list = placed(L, t, cam); list.forEach((q, i) => put(inUse, i, q.X, q.Y, q.Z, q.P, q.s.dp, [...q.s.rgb, q.s.a], [q.s.frame, q.p.seed, q.s.heat, q.s.u])); return list.length;
   }
   function ribbon(L, p, t, cam) { // dải: đầu ở vị trí hiện tại, đuôi ở vị trí trail giây trước
     const s = state(L, p, t); if (!s) return 0; const N = L.segments || 18, tr = L.trail || .15, d = [], ix = []; const w0 = (p.wid != null ? p.wid * (L.widScale || 1) : p.size);
@@ -802,7 +879,7 @@ async function create(canvas, pack) {
     put(inUse, 0, [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0], s.dp, [...s.rgb, s.a], [s.frame, p.seed, s.heat, s.u]); return 1;
   }
   /* tấm nới ra bao nhiêu (phần ô ảnh) để nhòe và quầng có chỗ loang, hình bên trong giữ nguyên cỡ */
-  const room = L => { const P = L.params || {}, b = [].concat(P.blur || 0); return (P.halo && P.halo[1] ? P.halo[0] : 0) + ((b[0] || 0) + (b[1] || 0)); };
+  const room = L => { const P = L.params || {}, b = [].concat(P.blur || 0); if (P.noise && P.noise.colour) return 0; /* mask tự chừa chỗ cho quầng, không nới UV */ return (P.halo && P.halo[1] ? P.halo[0] : 0) + ((b[0] || 0) + (b[1] || 0)); };
   /* dài : rộng của một ô ảnh chính */
   const ratio = L => { const d = (tex[(L.tex || {}).main] || {}).dim || [1, 1], g = (L.frame || {}).grid || [1, 1]; return d[0] / g[0] / (d[1] / g[1]); };
   /* ảnh bị kéo mấy lần so với lúc vẽ: [dọc nhất, ngang nhất], 1 là đúng tỉ lệ; null khi lớp không mang hình (khối, mesh, ảnh trơn) */
@@ -910,7 +987,8 @@ async function create(canvas, pack) {
     const v4 = (n, v) => u[n] && gl.uniform4fv(u[n], v), f1 = (n, v) => u[n] && gl.uniform1f(u[n], v), v3 = (n, v) => u[n] && gl.uniform3fv(u[n], v);
     v4('uMainST', V4(P.mainUV, [1, 1, 0, 0])); v4('uErodeST', V4(P.erodeUV, [1, 1, 0, 0])); v4('uMaskST', V4(P.maskUV, [1, 1, 0, 0])); v4('uWarpST', V4(P.warpUV, [1, 1, 0, 0]));
     v4('uPanWarpMain', V4(P.panWarpMain, [0, 0, 0, 0])); v4('uPanErodeMask', V4(P.panErodeMask, [0, 0, 0, 0])); v4('uScroll', V4(P.scroll, [1, 0, 0, 0])); v4('uWarp', V4(P.warp, L.family === 'wind' ? [0, 0, 0, 0] : [0, 1, 1, 0])); v4('uErosion', V4(P.erosion, [0, 1, 1, 0])); v4('uEdge', V4(P.edge, [0, 1, 0, 0])); v4('uGlow', V4(P.glow, [1, 1, 0, 0])); v4('uToon', V4(P.toon, [2, 0, 2, 1])); v4('uCoreLight', V4(P.coreLight, [0, 0, 0, 0])); v4('uCoreHeat', V4(P.coreHeat, [0, 0, 1, 0])); v4('uAsh', V4(P.ash, [0, 0, 0, 1]));
-    if (u.uShade) gl.uniform2fv(u.uShade, P.shade || (L.family === 'gradient' ? [.22, 0] : [0, 0])); if (u.uBands) gl.uniform2fv(u.uBands, P.bands || [.68, 0]); if (u['uCold[0]']) gl.uniform3fv(u['uCold[0]'], (P.cold || [[0, 0, 0], [0, 0, 0], [0, 0, 0]]).flat()); f1('uTwo', P.cold ? 1 : 0); v3('uRim', P.rim || [0, 0, 1]); f1('uOpacity', P.opacity == null ? 1 : P.opacity); f1('uRamp', !P.ramp ? 0 : ((pack.texinfo || {})[(L.tex || {}).main] || {}).flat && L.family !== 'gradient' && L.family !== 'wind' && (L.family !== 'energy' || P.paint) ? 2 : 1); f1('uFade', P.fade ? 1 : 0); f1('uTone', P.tone || 0); f1('uMorph', L.morph && TX.from ? 1 : 0); f1('uBlend', L.frame && L.frame.blend ? L.frame.frames - 1 : 0); f1('uTube', L.tube || L.band ? 1 : 0); f1('uBand', L.band ? (L.band.shade == null ? .35 : L.band.shade) : 0); if (u.uHalf) { gl.uniform2fv(u.uHalf, P.half || [0, 1]); if (P.half) { v3('uAxP', L.axisAt); v3('uAxD', norm(L.axis)); } } f1('uUv', L.uv === 'stroke' ? 2 : L.uv === 'even' || L.uv === 'loop' ? 1 : 0); if (u.uFront) gl.uniform2fv(u.uFront, P.front || [0, 0]); v4('uFres', V4(P.fres, [0, 0, 0, 0])); v3('uFresCol', !P.fresColor ? [.4, .55, .65] : Array.isArray(P.fresColor[0]) ? C.at(P.fresColor, clamp((t - (L.delay || 0)) / (L.life || 1), 0, 1)) : P.fresColor); /* fresColor nhận cả curve theo tuổi của lớp */ v4('uDusk', V4(P.dusk, [0, 0, 0, 0])); { const b = [].concat(P.blur || 0), h = P.halo || [0, 0]; v4('uBlur', [b[0] || 0, b[1] || 0, b[2] || 0, 1 + 2 * room(L)]); v4('uHalo', [h[0], h[1], P.fall || 0, 1 + 2 * room(L) / ratio(L)]); v4('uTear', P.tear || [0, 1, 1, 1]); f1('uClipAlpha', pre ? .5 : 0); v4('uHaloCol', [...(P.haloColor || [.1, .35, .6]), 0]); } if (u.uFlow) gl.uniform4fv(u.uFlow, V4(P.flow, [0, 1, 0, 0])); f1('uMaskPower', P.maskPower || 1); f1('uSoft', P.soft || 0); f1('uTime', t + 7.3); f1('uAlphaPower', P.alphaPower == null ? (L.family === 'solid' || L.family === 'trail' ? 0 : 1) : P.alphaPower); f1('uAlphaBias', P.alphaBias || 0);
+    if (u.uShade) gl.uniform2fv(u.uShade, P.shade || (L.family === 'gradient' ? [.22, 0] : [0, 0])); if (u.uBands) gl.uniform2fv(u.uBands, P.bands || [.68, 0]); if (u['uCold[0]']) gl.uniform3fv(u['uCold[0]'], (P.cold || [[0, 0, 0], [0, 0, 0], [0, 0, 0]]).flat()); f1('uTwo', P.cold ? 1 : 0); v3('uRim', P.rim || [0, 0, 1]); f1('uOpacity', P.opacity == null ? 1 : P.opacity); f1('uRamp', !P.ramp ? 0 : ((pack.texinfo || {})[(L.tex || {}).main] || {}).flat && L.family !== 'gradient' && L.family !== 'wind' && (L.family !== 'energy' || P.paint) ? 2 : 1); f1('uFade', P.fade ? 1 : 0); f1('uTone', P.tone || 0); f1('uMorph', L.morph && TX.from ? 1 : 0); f1('uBlend', L.frame && L.frame.blend ? L.frame.frames - 1 : 0); f1('uTube', L.tube || L.band ? 1 : 0); f1('uBand', L.band ? (L.band.shade == null ? .35 : L.band.shade) : 0); if (u.uHalf) { gl.uniform2fv(u.uHalf, P.half || [0, 1]); if (P.half) { v3('uAxP', L.axisAt); v3('uAxD', norm(L.axis)); } } f1('uUv', L.uv === 'stroke' ? 2 : L.uv === 'even' || L.uv === 'loop' ? 1 : 0); if (u.uFront) gl.uniform2fv(u.uFront, P.front || [0, 0]); v4('uFres', V4(P.fres, [0, 0, 0, 0])); v3('uFresCol', !P.fresColor ? [.4, .55, .65] : Array.isArray(P.fresColor[0]) ? C.at(P.fresColor, clamp((t - (L.delay || 0)) / (L.life || 1), 0, 1)) : P.fresColor); /* fresColor nhận cả curve theo tuổi của lớp */ v4('uDusk', V4(P.dusk, [0, 0, 0, 0])); { const b = [].concat(P.blur || 0), h = P.halo || [0, 0]; v4('uBlur', [b[0] || 0, b[1] || 0, b[2] || 0, 1 + 2 * room(L)]); v4('uHalo', [h[0], h[1], P.fall || 0, 1 + 2 * room(L) / ratio(L)]); v4('uTear', P.tear || [0, 1, 1, 1]); f1('uClipAlpha', pre ? .5 : 0); v4('uHaloCol', [...(P.haloColor || [.1, .35, .6]), P.fallCore || 0]); } if (u.uFlow) gl.uniform4fv(u.uFlow, V4(P.flow, [0, 1, 0, 0])); f1('uMaskPower', P.maskPower || 1); f1('uSoft', P.soft || 0); f1('uTime', t + 7.3); f1('uAlphaPower', P.alphaPower == null ? (L.family === 'solid' || L.family === 'trail' ? 0 : 1) : P.alphaPower); f1('uAlphaBias', P.alphaBias || 0);
+    const NZ = P.noise; v4('uNzA', NZ ? [...(NZ.scale || [1, 1]), ...(NZ.pan || [0, 0])] : [1, 1, 0, 0]); v4('uNzB', NZ ? [...(NZ.bendScale || [1, 1]), ...(NZ.bendPan || [0, 0])] : [1, 1, 0, 0]); v4('uNzC', NZ ? [NZ.bend || 0, NZ.soft || .05, NZ.clock === 'world' ? 0 : 1, NZ.deep || .35] : [0, .05, 0, 0]); f1('uSoftEdge', P.softEdge ? 1 : 0); if (u.uHeatK) { v4('uHeatK', P.heat ? [1, P.heat.from == null ? .4 : P.heat.from, P.heat.up || 0, P.heat.down == null ? .5 : P.heat.down] : [0, 0, 0, 0]); if (P.heat && u['uHeart[0]']) { const F = new Float32Array(32); (spec.hearts || []).filter(h => t >= h.from && t <= h.to).slice(0, 8).forEach((h, i) => F.set([...h.at, h.r], i * 4)); gl.uniform4fv(u['uHeart[0]'], F); } } { const SR = P.rings; if (u['uSr[0]'] || u.uSrG) { v4('uSrG', SR ? [SR.lines.length, SR.sharp || 1.7, SR.glow ? SR.glow[0] : .15, SR.glow ? SR.glow[1] : .1] : [0, 0, 1, 0]); v4('uSrX', SR ? [SR.room || 1.6, ...(SR.wobble || [0, 5, 2])] : [1, 0, 0, 0]); if (P.rays) { v4('uSrG', [-1, P.rays.base, P.rays.fall, P.rays.width || .07]); v4('uSrX', [P.rays.room, P.rays.gain, 0, P.rays.turn || 0]); } if (SR && u['uSr[0]']) { const F = new Float32Array(64); SR.lines.forEach((l, i) => { F.set(l.r.slice(0, 7), i * 16); F.set(l.light.slice(0, 5), i * 16 + 8); F[i * 16 + 13] = l.width; }); gl.uniform4fv(u['uSr[0]'], F); } } } { const Q = NZ && NZ.colour; if (Q && NZ.dist) v4('uNzC', [NZ.bend || 0, -NZ.dist, NZ.clock === 'world' ? 0 : 1, NZ.deep || .35]); v4('uNzT', Q ? [...(Q.scale || [1, 1]), ...(Q.pan || [0, 0])] : [1, 1, 0, 0]); { const M = (NZ && NZ.maskMove) || {}; v4('uNzM', [...(M.scale || [1, 1]), ...(M.pan || [0, 0])]); } v4('uNzD', Q ? [Q.gain == null ? 1.2 : Q.gain, Q.mid == null ? .5 : Q.mid, NZ.line == null ? .03 : NZ.line, NZ.maskBend || 0] : [1, .5, 0, 0]); { const E = NZ && NZ.edge; v4('uNzF', E ? [E.tone == null ? .55 : E.tone, E.rise == null ? .45 : E.rise, E.soft || 0, E.hot == null ? .6 : E.hot] : [1, 0, 0, 0]); } v4('uNzE', Q ? [NZ.cut || .45, NZ.maskSoft || .2, NZ.lineTone == null ? 1 : NZ.lineTone, NZ.bendV == null ? (NZ.bend || 0) : NZ.bendV] : [0, .2, 1, 0]); } f1('uBurn', P.burn === true ? .05 : P.burn || 0);
     f1('uLoose', P.loose ? 1 : 0); v4('uCurl', V4(P.curl, [0, 1, 2, 0])); v4('uLit', V4(P.lit, [0, 0, .04, 0])); v3('uLitDir', norm(P.litDir || [-.4, .85, .35]));
     v3('uDark', P.dark || [1, 1, 1]); v3('uMid', P.mid || (L.family === 'solid' ? [0, 0, 0] : [1, 1, 1])); v3('uCore', P.core || [1, 1, 1]); v3('uFire', over.fire); v3('uFirePos', over.firePos);
     if (u.uGrid) gl.uniform2fv(u.uGrid, L.frame ? L.frame.grid : [1, 1]); if (u.uProj) gl.uniform2f(u.uProj, 2 * cam.far * cam.near / (cam.near - cam.far), (cam.far + cam.near) / (cam.near - cam.far));
@@ -929,7 +1007,8 @@ async function create(canvas, pack) {
   const BG = { dark: { a: [.012, .014, .02], b: [.05, .056, .07], fog: [.008, .009, .013] }, light: { a: [.62, .6, .56], b: [.45, .43, .4], fog: [.72, .72, .72] } };
   /* o: {cam, bg: 'stage'|'dark'|'light', grey, bloom, lit: false tắt ánh nổ hắt lên sân (dùng khi đo), show: id => bool, clocks: {group: giây}, person} */
   function draw(t, o) {
-    const cam = camera(o.cam, W / H); cam.px = 2 * Math.tan((o.cam.vfov || 40) * RAD / 2) / H; const bg = (o.bg === 'stage' && !plate) ? 'dark' : (o.bg || 'stage'), show = o.show || (() => true); stats.layers = stats.particles = stats.draws = 0;
+    if (o.cam.rel) o = { ...o, cam: view(o.cam, t) }; if (spec.shots) front = shotAt(t).pos;
+    const cam = camera(o.cam, W / H); cam.px = 2 * Math.tan((o.cam.vfov || 40) * RAD / 2) / H; const bg = (o.bg === 'stage' && !plate && !st.floor) ? 'dark' : (o.bg || 'stage'), show = o.show || (() => true); stats.layers = stats.particles = stats.draws = 0;
     const clock = L => { const g = L.group, c = o.clocks && o.clocks[g]; return c != null ? c : t - (groupAt[g] || 0); };
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.main); gl.viewport(0, 0, W, H); gl.depthMask(true); const F = bg === 'stage' ? (st.fog || [.1, .11, .12]) : BG[bg].fog; gl.clearColor(F[0], F[1], F[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     gl.useProgram(pStage.p); gl.uniformMatrix4fv(pStage.u.uVP, false, cam.VP); gl.uniformMatrix4fv(pStage.u.uRef, false, (refCam || cam).VP); gl.uniform3fv(pStage.u.uFog, F); gl.uniform1i(pStage.u.tPlate, 0); gl.activeTexture(gl.TEXTURE0); gl.bindSampler(0, S.Clamp);
@@ -937,7 +1016,8 @@ async function create(canvas, pack) {
     gl.uniform3fv(pStage.u.uBlast, mul(fl.stage || [0, 0, 0], o.lit === false ? 0 : glow)); gl.uniform3fv(pStage.u.uBlastPos, over.firePos);
     const lc = new Float32Array(12), lp = new Float32Array(16); (spec.lights || []).slice(0, 4).forEach((q, i) => { const g = o.lit === false ? 0 : C.at(q.curve, t); lc.set(mul(q.hdr, g), i * 3); lp.set([...q.at, q.k || .16], i * 4); }); gl.uniform3fv(pStage.u['uLC[0]'], lc); gl.uniform4fv(pStage.u['uLP[0]'], lp);
     const sm = (m, mode) => { gl.uniform1i(pStage.u.uMode, mode); gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
-    if (bg === 'stage') { gl.bindTexture(gl.TEXTURE_2D, plate); sm(floor, 1); if (walls) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); sm(walls, 1); gl.disable(gl.CULL_FACE); } }
+    if (bg === 'stage' && !plate) { const q = st.floor, g = (spec.shots ? shotAt(t).grid : null) || q.grid || [[1, 0, 0], [0, 1, 0]]; gl.uniform3fv(pStage.u.uCam, cam.pos); gl.uniform3fv(pStage.u.uA, q.a); gl.uniform3fv(pStage.u.uB, q.b); gl.uniform3fv(pStage.u.uG1, g[0]); gl.uniform3fv(pStage.u.uG2, g[1]); gl.uniform3f(pStage.u.uVig, W, H, q.vignette || 0); sm(floor, 3); }
+    else if (bg === 'stage') { gl.bindTexture(gl.TEXTURE_2D, plate); sm(floor, 1); if (walls) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); sm(walls, 1); gl.disable(gl.CULL_FACE); } }
     else { gl.uniform3fv(pStage.u.uA, BG[bg].a); gl.uniform3fv(pStage.u.uB, BG[bg].b); sm(floor, 0); }
     if (person && o.person !== false) { gl.bindTexture(gl.TEXTURE_2D, stand); gl.uniform4fv(pStage.u.uCrop, st.standee.crop); sm(person, 2); }
     for (const q of blocks) held[q.A.id] = poseBlock(q.A, t);
@@ -960,7 +1040,14 @@ async function create(canvas, pack) {
     let open = null, when = 0; const close = () => { // phủ khối đã gộp lên cảnh
       gl.bindFramebuffer(gl.FRAMEBUFFER, T.main); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(null); gl.useProgram(pFuse.p); gl.activeTexture(gl.TEXTURE0); gl.bindSampler(0, null); gl.bindTexture(gl.TEXTURE_2D, T.one); gl.uniform1i(pFuse.u.t, 0); gl.uniform1f(pFuse.u.k, C.at(((spec.fuse || {})[open] || {}).alpha, when)); gl.drawArrays(gl.TRIANGLES, 0, 3); open = null; over.fused = false;
     };
-    for (const L of layers) { if (L.blend === 'opaque' || !show(L.id)) continue; const f = L.fuse || null;
+    const spot = P => { const v = cam.VP, x = [0, 1, 3].map(r => v[r] * P[0] + v[4 + r] * P[1] + v[8 + r] * P[2] + v[12 + r]); return [x[0] / x[2] * .5 + .5, .5 - x[1] / x[2] * .5]; };
+    const air = pBend && !o.grey && (o.post == null ? bg === 'stage' && o.bloom !== 0 : o.post) ? HAUKY.live(bends, t, o) : {}, bent = !!air.warp;
+    if (bent) { // nền, người và lớp under bị bẻ trước, các lớp còn lại vẽ đè lên sau nên giữ nguyên nét
+      for (const L of layers) if (L.under && L.blend !== 'opaque' && show(L.id)) drawLayer(L, clock(L), cam, over);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.main); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.snap); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, T.main);
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(null); gl.useProgram(pBend.p); gl.activeTexture(gl.TEXTURE0); gl.bindSampler(0, null); gl.bindTexture(gl.TEXTURE_2D, T.back); HAUKY.putBend(gl, pBend.u, air, t, W, H, spot); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
+    }
+    for (const L of layers) { if (L.blend === 'opaque' || !show(L.id) || (bent && L.under)) continue; const f = L.fuse || null;
       if (open && f !== open) close(); if (f && !open) { open = f; when = clock(L); over.fused = true; gl.bindFramebuffer(gl.FRAMEBUFFER, T.fuse); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
       drawLayer(L, clock(L), cam, over); }
     if (open) close();
@@ -980,7 +1067,7 @@ async function create(canvas, pack) {
     /* bloom */
     melt(T.col, 1, .82);
     /* hậu kỳ (spec.post): chỉ trên sân, đủ màu, và chỉ khi có hiệu ứng đang bật; soi riêng part, ảnh xám, nền phẳng thì không. o.post: true ép chạy, false tắt; o.calm: người xem chọn giảm chuyển động */
-    const fx = pPost && !o.grey && (o.post == null ? (o.bg || 'stage') === 'stage' && o.bloom !== 0 : o.post) ? HAUKY.live(spec.post, t, o) : null, late = fx && Object.keys(fx).length > 0;
+    const fx = pPost && !o.grey && (o.post == null ? (o.bg || 'stage') === 'stage' && o.bloom !== 0 : o.post) ? HAUKY.live(bends.length ? spec.post.filter(q => q.kind !== 'warp') : spec.post, t, o) : null, late = fx && Object.keys(fx).length > 0;
     gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, late ? T.post : null); gl.viewport(0, 0, W, H); gl.useProgram(pOut.p); gl.uniform1i(pOut.u.t, 0); gl.uniform1i(pOut.u.b, 1); gl.uniform1f(pOut.u.uBloom, o.bloom == null ? (spec.bloom == null ? .06 : spec.bloom) : o.bloom); gl.uniform1f(pOut.u.uGrey, o.grey ? 1 : 0);
     gl.bindTexture(gl.TEXTURE_2D, T.col); gl.activeTexture(gl.TEXTURE1); gl.bindSampler(1, null); gl.bindTexture(gl.TEXTURE_2D, T.mips[0].c); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (late) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(pPost.p); gl.activeTexture(gl.TEXTURE0); gl.bindSampler(0, null); gl.bindTexture(gl.TEXTURE_2D, T.shot); const v = cam.VP; HAUKY.put(gl, pPost.u, fx, t, W, H, P => { const x = [0, 1, 3].map(r => v[r] * P[0] + v[4 + r] * P[1] + v[8 + r] * P[2] + v[12 + r]); return [x[0] / x[2] * .5 + .5, .5 - x[1] / x[2] * .5]; }, !!(fx.edge && tex[fx.edge.q.tex])); if (pPost.u.tFilm) { gl.uniform1i(pPost.u.tFilm, 2); gl.activeTexture(gl.TEXTURE2); gl.bindSampler(2, S.Clamp); gl.bindTexture(gl.TEXTURE_2D, tex[(fx.edge || { q: {} }).q.tex] || tex.white); } gl.drawArrays(gl.TRIANGLES, 0, 3); }
@@ -992,13 +1079,35 @@ async function create(canvas, pack) {
     const o = [], x = t - (groupAt[L.group] || 0); for (const p of parts.get(L.id)) { if (L.mesh === 'wind') { const G = shell(L, p, x); if (G) for (let j = 0; j <= G.m; j += 4) for (let i = 0; i < G.n; i += 8) o.push(G.P[j][i]); continue; } const s = state(L, p, x); if (!s || s.a <= .02) continue; if (!p.path) { o.push(s.pos); continue; } const k = p.path2 ? C.at(L.morphCurve || 'linear', s.u) : 0, Q = p.path.P; for (let i = 0; i < Q.length; i++) o.push(k && p.path2.P[i] ? add(mul(Q[i], 1 - k), mul(p.path2.P[i], k)) : Q[i]); }
     return o;
   }
+  /* bones: khung xương của một lớp ở giây t, theo mét: mỗi hạt là {P, X, Y, Z, a, path?}. X, Y, Z là cả bề dài của tấm, không phải nửa. Dùng để đo chỗ đứng, độ sâu, trục mà không cần vẽ */
+  function bones(L, t, cam) {
+    const x = t - (groupAt[L.group] || 0), K = C.at, o = [], along = L.mesh === 'path' || L.mesh === 'ribbon' || L.mesh === 'wind'; if (!along) return placed(L, x, camera(cam, 16 / 9)).filter(q => q.s.a > .02).map(q => ({ P: q.P, X: q.X, Y: q.Y, Z: q.Z, a: q.s.a }));
+    for (const p of parts.get(L.id)) {
+      if (L.mesh === 'wind') { const G = shell(L, p, x); if (G) o.push({ a: G.s.a, path: G.P.flatMap((r, j) => j % 4 ? [] : r.filter((_, i) => i % 8 === 0)) }); continue; }
+      const s = state(L, p, x); if (!s || s.a <= .02) continue; if (!p.path) { o.push({ P: s.pos, a: s.a }); continue; }
+      const k = p.path2 ? K(L.morphCurve || 'linear', s.u) : 0, Q = p.path.P; o.push({ a: s.a, wid: (p.wid || .1) * K(L.widCurve, s.u), path: Q.map((v, i) => k && p.path2.P[i] ? add(mul(v, 1 - k), mul(p.path2.P[i], k)) : v) });
+    }
+    return o;
+  }
   /* view: máy quay của cảnh. spec.view = [[giây, [lùi mét, quay ngang độ, quay dọc độ]], …] so với camera đang xem, nên xoay góc nào cũng có cùng cú lao. Khớp look() trong steady.py */
+  /* shots: nhiều góc máy nối nhau theo giây. shots[] = {id, name, time:[từ, đến], pos, target, vfov, grid}. Giữa hai góc, máy bay êm. Camera game và các camera khai trong effect có rel: chỉ mang độ lệch so với camera đầu tiên */
+  if (spec.shots) for (const c of Object.values(spec.cameras)) c.rel = true;
+  function shotAt(t) {
+    const Q = spec.shots; let i = 0; while (i < Q.length - 1 && t >= Q[i + 1].time[0]) i++; const a = Q[i], b = Q[i + 1]; if (!b || t <= a.time[1]) return a;
+    let k = clamp((t - a.time[1]) / (b.time[0] - a.time[1]), 0, 1); k = k * k * (3 - 2 * k); const m = (x, y) => x.map((v, j) => mix(v, y[j], k)); return { ...(k < .5 ? a : b), pos: m(a.pos, b.pos), target: m(a.target, b.target), vfov: mix(a.vfov, b.vfov, k) };
+  }
+  const polar = c => { const d = sub(c.pos, c.target), D = len(d); return [Math.atan2(d[0], d[2]), Math.asin(clamp(d[1] / D, -1, 1)), D]; };
+  function onShot(c, t) {
+    if (c.shot) return c; const G = Object.values(spec.cameras)[0], g = polar(G), q = polar(c), s = shotAt(t), h = polar(s), y = h[0] + q[0] - g[0], up = clamp(h[1] + q[1] - g[1], -1.5, 1.5), D = h[2] * q[2] / g[2];
+    let e = sub(c.target, G.target); const w = h[0] - g[0]; e = [e[0] * Math.cos(w) + e[2] * Math.sin(w), e[1], e[2] * Math.cos(w) - e[0] * Math.sin(w)]; const T = add(s.target, e), p = add(T, [Math.sin(y) * Math.cos(up) * D, Math.sin(up) * D, Math.cos(y) * Math.cos(up) * D]);
+    if (p[1] < .12) p[1] = .12; return { ...c, rel: false, shot: s.id, pos: p, target: T, vfov: (c.vfov || 40) * s.vfov / (G.vfov || 40) };
+  }
   const track = [0, 1, 2].map(j => (spec.view || []).map(q => [q[0], q[1][j]]));
   function view(c, t) {
-    if (!spec.view) return c; const k = [0, 1, 2].map(j => C.at(track[j], t)), e = sub(c.target, c.pos), D = len(e), f0 = norm(e), p = sub(c.pos, mul(f0, k[0])), y = k[1] * RAD, q = k[2] * RAD, f1 = [f0[0] * Math.cos(y) - f0[2] * Math.sin(y), f0[1], f0[0] * Math.sin(y) + f0[2] * Math.cos(y)], r = norm(cross(f1, [0, 1, 0]));
+    if (spec.shots) return onShot(c, t); if (!spec.view) return c; const k = [0, 1, 2].map(j => C.at(track[j], t)), e = sub(c.target, c.pos), D = len(e), f0 = norm(e), p = sub(c.pos, mul(f0, k[0])), y = k[1] * RAD, q = k[2] * RAD, f1 = [f0[0] * Math.cos(y) - f0[2] * Math.sin(y), f0[1], f0[0] * Math.sin(y) + f0[2] * Math.cos(y)], r = norm(cross(f1, [0, 1, 0]));
     if (p[1] < .12) p[1] = .12; return { ...c, pos: p, target: add(p, mul(add(mul(f1, Math.cos(q)), mul(cross(r, f1), Math.sin(q))), D)) };
   }
-  return { gl, resize, draw, view, span, sample, cloud, shell, stretch, curves: C, layers, parts, stats, project(P, cam) { const c = camera(cam, W / H), v = c.VP, x = [0, 1, 3].map(r => v[r] * P[0] + v[4 + r] * P[1] + v[8 + r] * P[2] + v[12 + r]); return [(x[0] / x[2] * .5 + .5), (.5 - x[1] / x[2] * .5), x[2]]; }, size: () => [W, H] };
+  return { gl, resize, draw, view, shotAt: spec.shots ? shotAt : null, span, sample, cloud, bones, shell, stretch, curves: C, layers, parts, stats, project(P, cam) { const c = camera(cam, W / H), v = c.VP, x = [0, 1, 3].map(r => v[r] * P[0] + v[4 + r] * P[1] + v[8 + r] * P[2] + v[12 + r]); return [(x[0] / x[2] * .5 + .5), (.5 - x[1] / x[2] * .5), x[2]]; }, size: () => [W, H] };
 }
 root.VFX = { create, camera, curves, math: { add, sub, mul, dot, cross, norm, len, mix, clamp } };
 })(typeof window !== 'undefined' ? window : globalThis);
