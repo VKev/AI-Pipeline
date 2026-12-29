@@ -124,7 +124,7 @@ def validate(spec, base):
             bad.append(f"{w}: axis là [x,y,z] khác 0")
         if not any(q.get("comp") == c.get("id") for q in spec.get("layers", [])):
             bad.append(f"{w}: chưa có lớp nào")
-    screen = json.loads((ASSETS.parents[1] / "vfx-post" / "assets" / "effects.json").read_text(encoding="utf-8"))["kinds"]
+    screen = json.loads((ASSETS.parents[1] / "vfx-parts" / "assets" / "effects.json").read_text(encoding="utf-8"))["kinds"]
     for q in spec.get("post") or []:
         w, k = f"post {q.get('id')}", q.get("curve") or []
         if (screen.get(q.get("kind")) or {}).get("run") != "post":

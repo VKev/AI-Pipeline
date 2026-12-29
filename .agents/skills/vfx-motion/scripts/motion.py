@@ -508,7 +508,7 @@ def render(book, data, plan, quality, parts, write=True):
                 issues.append(dict(id=t['id'],step=j+1,px=round(jump,1),radial=round(dr,1)))
     if not plan.get('fps') or plan['preroll'] or any(plan['inserts']): print('Check large steps or returning sparks:',len(issues),issues[:8])
     flat = force2d.audit(data, plan, parts, plan.get('shift')); line = lambda q, *w: print('OK ' if not q['bad'] else 'BAD', *w, *q['bad'], *('✓ ' + x for x in q['say']) if 'say' in q else '', sep=' | ')
-    for v in flat['forces']: line(v, 'force', v['id'] + ('*' if v['main'] else ''), v['kind'], v['name'], force2d.say_way(v['dir']) if v['dir'] is not None else 'mọi phía', '→ ' + ' '.join(v['parts']))
+    for v in flat['forces']: line(v, 'force', v['id'] + ('*' if v['main'] else ''), v['kind'], v['name'], force2d.say_way(v['dir']) if v['dir'] is not None else 'all directions', '→ ' + ' '.join(v['parts']))
     for q in flat['bodies']: line(q, 'body', q['id'], q['what'], q['name'], 'gives ' + ', '.join(q['gives']))
     for q in flat['laws']:
         g = q['measured']; line(q, 'law', q['id'], '+'.join(q['does']), q['force'], ' '.join(f'{k} {g[k]:g}' if force2d.num(g[k]) else f'{k} {g[k]}' for k in ('one', 'way', 'keep', 'total', 'grow', 'sweep', 'scroll', 'turn', 'mark_way', 'mark_same', 'fall', 'brake') if g.get(k) is not None))
@@ -524,7 +524,7 @@ def render(book, data, plan, quality, parts, write=True):
     book.save()
 
 if __name__ == '__main__':
-    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+    try:  # the command, its output and its pictures appear on the shared page (journal.py of vfx-pipeline-visualization)
         sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
         import journal
         journal.start(__file__)

@@ -2,7 +2,7 @@
 
 **Loại:** Cách làm.
 
-Đọc trước component đầu tiên của mọi effect. Đây là cách dựng mặc định, có ref hay không, ref là ảnh hay video. Cách tách lớp: [peel-layers.md](../../vfx-parts/references/peel-layers.md). Chọn kỹ thuật cho từng lớp: [choose-technique.md](../../vfx-animation/references/choose-technique.md).
+Đọc trước component đầu tiên của mọi effect. Đây là cách dựng mặc định, có ref hay không, ref là ảnh hay video. Cách tách lớp: [layers.md](../../vfx-parts/references/layers.md). Chọn kỹ thuật cho từng lớp: [choose-technique.md](../../vfx-animation/references/choose-technique.md).
 
 Mục: [Cách nghĩ](#cách-nghĩ) · [Bộ đồ nghề](#bộ-đồ-nghề) · [Một component làm thế nào](#một-component-làm-thế-nào) · [Lớp nào dựng bằng gì](#lớp-nào-dựng-bằng-gì) · [Đổi dáng mà không vẽ từng khung](#đổi-dáng-mà-không-vẽ-từng-khung) · [Ghép](#ghép) · [So với ref ở mức nào thì đủ](#so-với-ref-ở-mức-nào-thì-đủ) · [Lỗi đã gặp](#lỗi-đã-gặp)
 

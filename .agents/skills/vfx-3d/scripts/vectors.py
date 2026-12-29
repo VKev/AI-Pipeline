@@ -121,29 +121,29 @@ def audit(sp, V, comps, items, clk, cam, Track):
                 a, b = t.a + .05, t.a + .3; fly = [p[2] for s, p in t.K if a - .03 <= s <= b + .03]
                 if min(fly, default=0) > .06: J.append(S.mul(S.sub(t.vel(b), t.vel(a)), 1 / (b - a)))
         N = max(1, len(U)); m = S.mul([sum(w[i] for w in U) for i in range(3)], 1 / N); co = S.size(m); go = S.norm(m) if co > 1e-3 else None; ang = deg(go, v['dir']) if go and v['dir'] else None; r = sum(R) / N
-        if not use[k] and not v['offscreen']: bad.append('chưa có component nào nhận lực này')
-        elif not q: say.append('chỉ tác động lên phần gắn cố định')
-        elif v['kind'] == 'swirl': g = sum(G) / max(1, len(G)); one = max(sum(x > 0 for x in G), sum(x < 0 for x in G)) / max(1, len(G)); need(abs(g) > .7, f'chạy quanh trục {abs(g):.2f}/1', f'chưa chạy quanh trục, chỉ {abs(g):.2f}/1'); need(one > .95, f"{100 * one:.0f}% cùng một chiều, {'ngược' if g > 0 else 'thuận'} kim đồng hồ khi nhìn từ trên", f'chỉ {100 * one:.0f}% cùng một chiều xoáy')
-        elif v['kind'] == 'push': need(ang is not None and ang < 12 and co > .8, f'bay lệch {ang:.0f}° so với vector' if ang is not None else '', f'hướng bay lệch {ang or 0:.0f}°, độ đồng hướng {co:.2f}')
-        elif v['kind'] == 'pull': need(r < -.8, f'hướng vào tâm {-r:.2f}/1', f'chưa hướng vào tâm, chỉ {-r:.2f}/1'); need(co < .4, 'tới từ mọi phía', f'chỉ tới từ một phía (lệch {100 * co:.0f}%)')
-        elif v['kind'] == 'react': need(ang is not None and ang < 25 and co > .4, f'ngược lực gốc, lệch {ang or 0:.0f}°', f'chưa ngược lực gốc: lệch {ang or 0:.0f}°, độ đồng hướng {co:.2f}')
-        elif v['kind'] == 'hit': need(ang is not None and ang < 50, f'dội về đúng phía, lệch {ang or 0:.0f}°', f'dội sai phía, lệch {ang or 0:.0f}°'); need(r > .7, 'bung ra từ điểm trúng', 'không bung ra từ điểm trúng')
-        elif v['kind'] == 'spread': need(r > .7, f'tỏa ra khỏi chỗ chạm {r:.2f}/1', f'không tỏa ra khỏi chỗ chạm, chỉ {r:.2f}/1'); up = sum(abs(S.dot(w, v['n'])) for w in U) / N; need(up < .4, 'bám theo mặt', f'bay khỏi mặt thay vì loang theo mặt ({up:.2f})')
-        elif v['kind'] == 'blast': need(r > .75, f'hướng ra ngoài {r:.2f}/1', f'chưa hướng ra ngoài, chỉ {r:.2f}/1')
-        elif v['kind'] == 'lift': need(ang is not None and ang < 35, f'bốc lên, lệch {ang or 0:.0f}°', f'không bốc lên, lệch {ang or 0:.0f}°')
+        if not use[k] and not v['offscreen']: bad.append('no component receives this force')
+        elif not q: say.append('acts only on fixed things')
+        elif v['kind'] == 'swirl': g = sum(G) / max(1, len(G)); one = max(sum(x > 0 for x in G), sum(x < 0 for x in G)) / max(1, len(G)); need(abs(g) > .7, f'runs round the axis {abs(g):.2f}/1', f'does not run round the axis, only {abs(g):.2f}/1'); need(one > .95, f"{100 * one:.0f}% turn one way, {'counterclockwise' if g > 0 else 'clockwise'} seen from the top", f'only {100 * one:.0f}% turn the same way')
+        elif v['kind'] == 'push': need(ang is not None and ang < 12 and co > .8, f'flies {ang:.0f}° off the vector' if ang is not None else '', f'flight is {ang or 0:.0f}° off, coherence {co:.2f}')
+        elif v['kind'] == 'pull': need(r < -.8, f'towards the centre {-r:.2f}/1', f'not towards the centre, only {-r:.2f}/1'); need(co < .4, 'comes from all sides', f'comes from one side only ({100 * co:.0f}% off balance)')
+        elif v['kind'] == 'react': need(ang is not None and ang < 25 and co > .4, f'against the source force, {ang or 0:.0f}° off', f'not against the source force: {ang or 0:.0f}° off, coherence {co:.2f}')
+        elif v['kind'] == 'hit': need(ang is not None and ang < 50, f'comes back to the right side, {ang or 0:.0f}° off', f'comes back to the wrong side, {ang or 0:.0f}° off'); need(r > .7, 'opens from the point of contact', 'does not open from the point of contact')
+        elif v['kind'] == 'spread': need(r > .7, f'spreads away from the contact {r:.2f}/1', f'does not spread away from the contact, only {r:.2f}/1'); up = sum(abs(S.dot(w, v['n'])) for w in U) / N; need(up < .4, 'stays on the surface', f'leaves the surface instead of running along it ({up:.2f})')
+        elif v['kind'] == 'blast': need(r > .75, f'outwards {r:.2f}/1', f'not outwards, only {r:.2f}/1')
+        elif v['kind'] == 'lift': need(ang is not None and ang < 35, f'rises, {ang or 0:.0f}° off', f'does not rise, {ang or 0:.0f}° off')
         else:
-            a = S.mul([sum(x[i] for x in J) for i in range(3)], 1 / max(1, len(J))); need(len(J) > 0 and S.size(a) > 1 and deg(S.norm(a), v['dir']) < 25, f'bị kéo xuống {S.size(a):.1f} m/s²', 'không thấy bị kéo xuống')
-        if coat := [it['set'] for it in items if it.get('force') == k and it.get('set')]: say.append(f"phủ từ {min(coat):.2f} tới {max(coat):.2f} s, lực gốc {v['of']} tắt lúc {V[v['of']]['time'][1]:.2f} s")
+            a = S.mul([sum(x[i] for x in J) for i in range(3)], 1 / max(1, len(J))); need(len(J) > 0 and S.size(a) > 1 and deg(S.norm(a), v['dir']) < 25, f'pulled down with {S.size(a):.1f} m/s²', 'is not pulled down')
+        if coat := [it['set'] for it in items if it.get('force') == k and it.get('set')]: say.append(f"covers from {min(coat):.2f} to {max(coat):.2f} s, the source force {v['of']} ends at {V[v['of']]['time'][1]:.2f} s")
         a, b = v['time']; stray = [t.it['id'] for t in q if not a - .1 <= t.a <= b + .1]
-        if len(stray) > .08 * len(q): bad.append(f'{len(stray)}/{len(q)} hạt sinh ngoài lúc lực tác động: ' + ', '.join(stray[:4]))
-        if sp.get('solids') and v['kind'] in ('react', 'hit') and not v.get('on'): bad.append('chưa ghi on: phản lực này đến từ vật cứng nào')
+        if len(stray) > .08 * len(q): bad.append(f'{len(stray)}/{len(q)} particles are born while the force does not act: ' + ', '.join(stray[:4]))
+        if sp.get('solids') and v['kind'] in ('react', 'hit') and not v.get('on'): bad.append('on is missing: which solid does this reaction come from')
         R0, R1 = (v.get('field') or {}).get('radius'), felt(v, q) if v['kind'] != 'weight' else None
-        if R0 and R1: need(.55 < R1 / R0 < 1.6, f'trường lực {R0:g} m, hạt chạy tới {R1:.1f} m', f'trường lực khai {R0:g} m mà hạt chạy tới {R1:.1f} m')
-        if v['kind'] == 'react' and v['strength'] >= V[v['of']]['strength']: bad.append('phản lực không được mạnh hơn lực gốc')
+        if R0 and R1: need(.55 < R1 / R0 < 1.6, f'field {R0:g} m, particles reach {R1:.1f} m', f'field declared {R0:g} m, but particles reach {R1:.1f} m')
+        if v['kind'] == 'react' and v['strength'] >= V[v['of']]['strength']: bad.append('a reaction cannot be stronger than its source')
         want = {'push': 'fire', 'hit': 'impact'}.get(v['kind']); gone = [x for x in v['peaks'] if want and calls and not any(a == want and abs(b - x) < .06 for a, b in calls)]
-        if gone: bad.append('đỉnh lực chưa có sự kiện trong forces: ' + ', '.join(f'{x:.2f} s' for x in gone))
+        if gone: bad.append('the peak has no event in forces: ' + ', '.join(f'{x:.2f} s' for x in gone))
         eye = cam.by(next((C[c].get('shot') for c in use[k]), None)) if hasattr(cam, 'by') else cam; a = eye.px(P); b = eye.px(S.add(P, S.mul(v['dir'], .5))) if v['dir'] else None
         out.append(dict(v, field=dict(shape=FIELD[v['kind']], radius=R0, felt=R1), use={c: sorted(x) for c, x in use[k].items()}, curve=[CURVE[x] for x in sorted({t.it['law'] for t in q}, key=lambda x: -sum(t.it['law'] == x for t in q)) if sum(t.it['law'] == x for t in q) >= .2 * len(q)], word=WORD[v['kind']], count=len(q), measured=[round(x, 3) for x in go] if go else None, off=round(ang, 1) if ang is not None else None, same=round(co, 2),
                         screen=round(math.degrees(math.atan2(a[1] - b[1], b[0] - a[0]))) if b else None, bad=bad, say=say))
-    if loose: out[0]['bad'].append('chưa gắn vào vector nào: ' + ', '.join(sorted(set(loose))))
+    if loose: out[0]['bad'].append('tied to no vector: ' + ', '.join(sorted(set(loose))))
     return out

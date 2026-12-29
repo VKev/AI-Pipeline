@@ -141,7 +141,7 @@ def draft(b):
         known = kind in KIND and not (kind == "mark" and word)
         shape = KIND[kind][1] if known else word or "blob"
         style = KIND[kind][0] if known else "ornament" if shape == "glyph" else "line" if shape in ("bolt", "crack", "web") else "soft" if shape == "blob" and (not m or m["hard"] < .05) else "brush"
-        if fk == "none":
+        if fk == "none" or q.get("carrier") == "warp":                     # vùng méo tàng hình: độ dời đến từ nhiễu trong material, không có hình nào để vẽ
             need = "none"
         elif s == "shader" or s != "painted" and m and m["edge"] < 6 and box and min(box[2:]) > 20:
             need = "shader"

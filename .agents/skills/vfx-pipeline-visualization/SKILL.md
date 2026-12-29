@@ -21,16 +21,16 @@ Trả lời: **mỗi bước đã làm gì, ra kết quả gì, và vì sao mỗ
 | Bước trên trang | Skill ghi | Trên trang thấy gì |
 |---|---|---|
 | 1 Ảnh ref, 2 BBox | `vfx-bbox` | bộ ảnh, mọi hộp, vật nào mới, cũ, vừa mất |
-| 3 Part | `vfx-parts` | component, part, lý do gộp và tách, đồng hồ từng part |
-| 4 Motion | `vfx-motion` | mũi tên lực và vật cứng vẽ ngay trên ảnh, việc của từng part |
-| 5 3D | `vfx-3d` | mô phỏng đường bay, vector lực, bảy kiểu hình học, Lưới UV, bản đồ 60 góc nhìn |
-| 6 Màn hình | `vfx-post` | mẫu hiệu ứng chạy ngay trên ảnh ref |
+| 3 Part | `vfx-parts` | component, part, lý do gộp và tách, đồng hồ từng part, ánh sáng trên từng bề mặt |
+| 4 Màn hình | `vfx-parts`, `screen.py` | mẫu hiệu ứng chạy ngay trên ảnh ref |
+| 5 Motion | `vfx-motion` | mũi tên lực và vật cứng vẽ ngay trên ảnh, việc của từng part |
+| 6 3D | `vfx-3d` | mô phỏng đường bay, vector lực, đèn, bảy kiểu hình học, Lưới UV, bản đồ 60 góc nhìn |
 | 7 Texture | `vfx-texture` | ô xám, dải màu, việc của shader |
 | 8 Animation | `vfx-animation` | kỹ thuật động, băng hình ref cạnh mẫu chạy |
 | 9 Shader, 10 Nhịp, 11 Ghép lớp | `vfx-creator` | effect chạy thật, vẽ từ thông số thật |
 | lời ở mọi bước, màn Toàn quy trình | skill này | vì sao chọn cách đó |
 
-Bước chưa có dữ liệu thì trang ghi phải chạy skill nào. Bước 5, 7, 8 cho đổi qua lại giữa **bản phân tích** và **bản dựng** khi vfx-creator đã ghi. Thứ tự chạy, vì sao đứng trước đứng sau, sai thì quay về đâu: skill [vfx-pipeline](../vfx-pipeline/SKILL.md).
+Bước chưa có dữ liệu thì trang ghi phải chạy skill nào. Bước 6, 7, 8 cho đổi qua lại giữa **bản phân tích** và **bản dựng** khi vfx-creator đã ghi. Thứ tự chạy, vì sao đứng trước đứng sau, sai thì quay về đâu: skill [vfx-pipeline](../vfx-pipeline/SKILL.md).
 
 ## Hồ sơ của từng bước
 

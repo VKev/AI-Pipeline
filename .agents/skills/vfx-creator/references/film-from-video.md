@@ -138,7 +138,7 @@ Công thức chung: với mỗi ô của tờ phim, tính điểm 3D của nó t
 - **Mép ngoài khung hình** không có dữ liệu: cho tan trong khoảng 6–12% bề ngang.
 - **Khung nổ nhiều màu** (tím, hồng, cam, vàng cùng độ sáng): ba tờ xám đỏ, lục, lam; tờ đầu `alpha`, hai tờ sau `add`. Chỉ đáng cho một hai khung.
 - **Đừng thêm hình video không có.** Phần suy ra (lưng, chân, đáy) lấy từ chính hình bên cạnh nó, và ghi vào `off` là suy ra.
-- Vân ở rìa màn hình: lấy khung video trừ đi bản dựng đã tắt hậu kỳ rìa, phần dư là phim cho `edge` (xem `vfx-post`).
+- Vân ở rìa màn hình: lấy khung video trừ đi bản dựng đã tắt hậu kỳ rìa, phần dư là phim cho `edge` (xem `screen.py` của `vfx-parts`).
 
 ## Hàm dùng lại
 

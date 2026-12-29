@@ -45,7 +45,7 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-for p in ("vfx-pipeline-visualization", "vfx-post", "vfx-creator"):
+for p in ("vfx-pipeline-visualization", "vfx-parts", "vfx-creator"):
     sys.path.insert(0, str(ROOT / p / "scripts"))
 sys.path.insert(0, str(ROOT / "vfx-texture" / "scripts"))
 import grey as shades
@@ -71,7 +71,7 @@ class Source:
             b = Book(base / spec["folder"])
             s.post = (b.get("post") or {}).get("effects")
             if s.post is None:
-                print("XEM LẠI trang chưa có bước Màn hình: chạy vfx-post trước, không thì khung bị méo, bị nhòe vẫn lọt vào texture")
+                print("XEM LẠI trang chưa có bước Màn hình: chạy screen.py của vfx-parts trước, không thì khung bị méo, bị nhòe vẫn lọt vào texture")
             if not spec.get("video") and not spec.get("frames"):
                 from measure import seconds
                 s.pages = b.need("bbox")["images"]; s.clock = seconds(b, len(s.pages))[0]

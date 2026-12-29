@@ -25,7 +25,7 @@ Mục: [Kho](#kho) · [Script theo nhóm việc](#script-theo-nhóm-việc) · [
 | Đặt hình vào không gian | `form3d.py`, `blocks.py` (nhân vật là khối), `camera.py` (giải camera ref) |
 | Vẽ texture xám | `paint.py`, `trace_puff.py`, `brush.py`, `lift.py`, `noise.py`, `water.py` |
 | Tách ref thành lớp, đo giờ, cỡ, màu từng lớp | `../vfx-parts/scripts/peel.py` |
-| Lấy hình từ video ref, tìm ô nhiễu | `../vfx-texture/scripts/warp.py`, `noisefit.py`; ảnh ref có hiệu ứng màn hình thì `../vfx-post/scripts/clean.py` |
+| Lấy hình từ video ref, tìm ô nhiễu | `../vfx-texture/scripts/warp.py`, `noisefit.py`; ảnh ref có hiệu ứng màn hình thì `../vfx-parts/scripts/clean.py` |
 | Part nào đè part nào, khung nào đứng một mình | `../vfx-parts/scripts/cover.py` |
 | Lấy hình từ ref | `trace.py`, `foam.py`; `film.py` (cả chuỗi khung, lựa chọn cuối) |
 | Đo | `grade.py` (mọi phép cùng lúc), `angles.py`, `orbit.py`, `likeness.py`, `alike.py`, `closeup.py`, `feel.py`, `style.py`, `look.py` |
@@ -49,9 +49,9 @@ Mục: [Kho](#kho) · [Script theo nhóm việc](#script-theo-nhóm-việc) · [
 | `../vfx-texture/scripts/noisefit.py` | `read` phân loại hình vẽ, mòn, trôi, nhiễu; `fit` ra ô nhiễu, mask, tốc độ cho `params.noise`; `test` tự thử trên năm loại dựng sẵn |
 | `../vfx-texture/scripts/detail.py` | `read` part dày nét ở đâu, giản lược ở đâu; `smear` khung nào nhòe một hướng, góc mấy độ; `compare` bản dựng giàu nét bằng mấy phần ref, và bao nhiêu phần nét nằm đúng chỗ |
 | `../vfx-texture/scripts/straighten.py` | `read` nhiều lần hiện của một hình là một ô bị nhiễu bẻ hay nhiều ô, trả ô đã duỗi; `test` tự kiểm |
-| `../vfx-post/scripts/bend.py` | `read` nền quanh từng cú dời bao nhiêu, nhiễu bẻ hay sóng nở, ref cạnh bản dựng; `test` tự kiểm |
+| `../vfx-parts/scripts/bend.py` | `scan` tìm chỗ nền bị bẻ cong, `read` nền quanh từng cú dời bao nhiêu, nhiễu bẻ hay sóng nở, ref cạnh bản dựng; `test` tự kiểm |
 | `../vfx-parts/scripts/cover.py` | `table`, `sheet`: mỗi part đứng một mình ở khung nào, cái gì đè lên, mảng nào chưa ai nhận |
-| `../vfx-post/scripts/clean.py` | `list`, `out`: ảnh ref nào sạch, ảnh nào phải gỡ méo, gỡ lệch màu trước khi lấy hình |
+| `../vfx-parts/scripts/clean.py` | `list`, `out`: ảnh ref nào sạch, ảnh nào phải gỡ méo, gỡ lệch màu trước khi lấy hình |
 | `scripts/noise.py` | ô nhiễu xám theo chất (khói, lửa, mực, nứt, vỡ mảnh, sợi xoáy…), soát ô tan có đều không |
 | `scripts/water.py` | hình nước theo khung, sợi chảy, mảnh nước văng |
 | `scripts/trace.py` | kéo thẳng hình cong trên ref ra khuôn texture, lấy mảnh văng từ ref, đếm số dòng tách rời |

@@ -1,6 +1,6 @@
 ---
 name: vfx-creator
-description: Dựng, chỉnh và review VFX kiểu game chạy trên web (trang HTML 3D, WebGL) theo từng tình huống (chém, trúng đòn, nổ, lửa đầu nòng, đạn, beam, dậm đất, bụi, lướt, cảnh báo, gồng, vùng chiêu, aura, khiên, xuất hiện, lửa khói môi trường). Lấy quyết định của vfx-motion, vfx-parts, vfx-3d, vfx-post, vfx-texture, vfx-animation trong trang HTML chung rồi làm đẹp từng component, vẽ texture xám, chỉnh nhịp, tô màu, soát khi xoay 3D, và ghi bản chạy được vào các bước Shader, Nhịp, Ghép lớp của chính trang đó. Dùng khi dựng effect bằng particle, mesh, shader; khi cần vẽ texture cho VFX; khi hỏi timing, shader cho một tình huống; khi effect chưa đẹp, chưa giống ref, bật nháy hoặc sai lúc xoay camera; khi đổi phong cách hay đổi hệ màu của effect; khi nhân vật chỉ là capsule hoặc khối đơn giản. Có sẵn kho mẫu, motion, texture, mesh, shader GLSL, 55 recipe. Phân tích ref (tách nét, tìm lực, chia part, chọn dạng 3D, kiểu texture, kỹ thuật động, hiệu ứng màn hình) là việc của bảy skill vfx-* đứng trước.
+description: Dựng, chỉnh và review VFX kiểu game chạy trên web (trang HTML 3D, WebGL) theo từng tình huống (chém, trúng đòn, nổ, lửa đầu nòng, đạn, beam, dậm đất, bụi, lướt, cảnh báo, gồng, vùng chiêu, aura, khiên, xuất hiện, lửa khói môi trường). Lấy quyết định của vfx-motion, vfx-parts, vfx-3d, vfx-texture, vfx-animation trong trang HTML chung rồi làm đẹp từng component, vẽ texture xám, chỉnh nhịp, tô màu, soát khi xoay 3D, và ghi bản chạy được vào các bước Shader, Nhịp, Ghép lớp của chính trang đó. Dùng khi dựng effect bằng particle, mesh, shader; khi cần vẽ texture cho VFX; khi hỏi timing, shader cho một tình huống; khi effect chưa đẹp, chưa giống ref, bật nháy hoặc sai lúc xoay camera; khi đổi phong cách hay đổi hệ màu của effect; khi nhân vật chỉ là capsule hoặc khối đơn giản. Có sẵn kho mẫu, motion, texture, mesh, shader GLSL, 55 recipe. Phân tích ref (tách nét, tìm lực, chia part, chọn dạng 3D, kiểu texture, kỹ thuật động, hiệu ứng màn hình) là việc của sáu skill vfx-* đứng trước.
 compatibility: Python 3.10+ với Pillow, numpy, scipy, opencv-python; dựng và chụp trang cần thêm playwright và Chrome. Các thư mục skill vfx-* phải nằm cạnh nhau.
 ---
 
@@ -21,9 +21,9 @@ Skill này **dựng**: biến quyết định của các bước phân tích th�
 |---|---|
 | có những nét nào | `vfx-bbox` |
 | trên ảnh lực nào đẩy cái gì, part này bay hay chỉ trượt vân | `vfx-motion` |
-| chia component và part | `vfx-parts` |
+| chia component và part; ánh hắt, phản chiếu, bề mặt gì; vùng méo tàng hình | `vfx-parts` |
 | đường bay 3D, vật cứng, độ sâu; quad billboard, mesh phẳng, Crossed Planes, mesh kéo dài hay khối đặc; UV | `vfx-3d` |
-| cái gì xảy ra với cả khung hình: tách màu, chớp, rung, nhiễu rìa; ảnh ref nào bị méo | `vfx-post` |
+| cái gì xảy ra với cả khung hình: tách màu, chớp, rung, nhiễu rìa; ảnh ref nào bị méo | `vfx-parts`, `screen.py` |
 | cần texture không, nét gì, hình gì, lấy từ đâu trên ref, việc nào của shader | `vfx-texture` |
 | texture tự đổi bằng kỹ thuật nào | `vfx-animation` |
 

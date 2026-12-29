@@ -22,7 +22,7 @@ GIVES = dict(recoil='giật ngược', splash='dội lại', spread='loang theo 
 ANSWER = dict(recoil='react', splash='hit', spread='spread')
 some = lambda v: v if isinstance(v, list) else [v] if v else []
 
-def draft(origin): return [dict(id='SAN', name='Sàn', shape='plane', at=origin, matter='hard', hold='fixed', gives=['stop'], why='CHƯA SOÁT: thêm mọi vật cứng khác: thân bị trúng, người và vũ khí phóng lực, tường, khiên.')]
+def draft(origin): return [dict(id='SAN', name='Floor', shape='plane', at=origin, matter='hard', hold='fixed', gives=['stop'], why='NOT REVIEWED: add every other hard thing: the body that is hit, the person and the weapon that fire, walls, shields.')]
 
 def validate(sp, comps, num):
     check, A, seen = S.check, sp.get('anchors', {}), set(); vec = lambda v: isinstance(v, list) and len(v) == 3 and all(map(num, v)); spot = lambda v: v in A if isinstance(v, str) else vec(v)
@@ -149,28 +149,28 @@ def audit(sp, SO, V, A, items):
     for s in SO:
         q = s.q; mine = [m for m in meets if m['solid'] == s.id]; bad, say = [], []; kinds = {V[a]['kind'] for m in mine for a in m['answers']}
         for m in mine:
-            v = V[m['force']]; word = 'phóng từ đây' if m['part'] == 'source' else {'push': 'đập vào', 'blast': 'ép lên', 'weight': 'kéo xuống'}.get(v['kind'], 'truyền tới'); say.append(f"{v['id']} {word}" + (f", lệch {m['angle']}° so với pháp tuyến" if m['angle'] is not None else '') + (f", đáp lại bằng {', '.join(m['answers'])}" if m['answers'] else ''))
+            v = V[m['force']]; word = 'starts here' if m['part'] == 'source' else {'push': 'hits it', 'blast': 'presses on it', 'weight': 'pulls down'}.get(v['kind'], 'reaches it'); say.append(f"{v['id']} {word}" + (f", {m['angle']}° off the normal" if m['angle'] is not None else '') + (f", answered by {', '.join(m['answers'])}" if m['answers'] else ''))
         front = [m for m in mine if m['part'] == 'target' and V[m['force']]['kind'] == 'push']; back = [m for m in mine if m['part'] == 'source']
-        if front and not set(s.gives) - {'stop'}: bad.append(f"{front[0]['force']} đập vào mà gives chưa ghi vật này đáp lại bằng gì")
-        calm = next((V[m['force']]['noreact'] for m in back if V[m['force']].get('noreact')), '')      # ref cho thấy vật phóng đứng yên: bước Motion đã ghi lý do
-        if calm and 'recoil' not in s.gives: say.append('không giật lại: ' + calm)
-        if back and 'recoil' not in s.gives and any(m['main'] for m in back) and not calm: bad.append(f"{back[0]['force']} phóng từ đây mà gives thiếu recoil: vật phóng phải bị đẩy lui")
+        if front and not set(s.gives) - {'stop'}: bad.append(f"{front[0]['force']} hits it, but gives does not say how it answers")
+        calm = next((V[m['force']]['noreact'] for m in back if V[m['force']].get('noreact')), '')      # the reference shows that the thing that fires stands still: the Motion step wrote down why
+        if calm and 'recoil' not in s.gives: say.append('no recoil: ' + calm)
+        if back and 'recoil' not in s.gives and any(m['main'] for m in back) and not calm: bad.append(f"{back[0]['force']} starts here but gives has no recoil: what fires is pushed back")
         for g, k in ANSWER.items():
-            if g in s.gives and (back if g == 'recoil' else [m for m in mine if m['part'] == 'target']) and k not in kinds: bad.append(f'{GIVES[g]}: chưa có vector kind {k}, on {s.id}')
-        if 'bounce' in s.gives and mine and not hop: bad.append('nảy: chưa có emitter nào ghi floor bounce')
-        if 'knock' in s.gives and front and (t := jolts(q, [V[m['force']] for m in front])) and not q.get('jolt'): bad.append('bị đẩy lùi: chưa có jolt' + (f' ở {t[0]:.2f} s' if t else ''))
-        if 'crack' in s.gives and front and not q.get('shows'): bad.append('nứt vỡ: ghi shows là component vẽ vết nứt hoặc mảnh')
+            if g in s.gives and (back if g == 'recoil' else [m for m in mine if m['part'] == 'target']) and k not in kinds: bad.append(f'{g}: no vector of kind {k} with on {s.id}')
+        if 'bounce' in s.gives and mine and not hop: bad.append('bounce: no emitter with floor bounce')
+        if 'knock' in s.gives and front and (t := jolts(q, [V[m['force']] for m in front])) and not q.get('jolt'): bad.append('knock: no jolt' + (f' at {t[0]:.2f} s' if t else ''))
+        if 'crack' in s.gives and front and not q.get('shows'): bad.append('crack: write shows, the component that draws the cracks or the pieces')
         for a in {a for m in mine for a in m['answers']}:
             w = V[a]
-            if w['kind'] == 'hit' and q['matter'] == 'soft' and w['strength'] > .5 * V[w['of']]['strength']: bad.append(f'{a} dội mạnh quá so với vật mềm: thịt, vải, tuyết nuốt phần lớn lực')
-            if w['kind'] == 'hit' and w.get('contact') and (d := S.size(S.sub(w['at'], w['contact']))) > .25 and s.sdf(w['at'])[0] < -.12: bad.append(f"điểm gắn {w['anchor']} chìm {-s.sdf(w['at'])[0]:.2f} m trong vật: hạt sinh trong thân. Dời anchor ra mặt, gần {', '.join(f'{x:.2f}' for x in w['contact'])}")
+            if w['kind'] == 'hit' and q['matter'] == 'soft' and w['strength'] > .5 * V[w['of']]['strength']: bad.append(f'{a} comes back too strongly for something soft: flesh, cloth and snow swallow most of the force')
+            if w['kind'] == 'hit' and w.get('contact') and (d := S.size(S.sub(w['at'], w['contact']))) > .25 and s.sdf(w['at'])[0] < -.12: bad.append(f"anchor {w['anchor']} lies {-s.sdf(w['at'])[0]:.2f} m inside it: particles are born in the body. Move the anchor to the surface, near {', '.join(f'{x:.2f}' for x in w['contact'])}")
         hole = through[s.id]
         if set(s.gives) & {'stop', 'splash', 'bounce', 'knock'}:
-            if len(hole) > max(2, .02 * len(moving)): g = {}; [g.__setitem__(k, g.get(k, 0) + 1) for k in (x.rsplit('.', 1)[0] for x in hole)]; bad.append(f'{len(hole)} hạt xuyên qua: ' + ', '.join(f'{k} {n}' for k, n in sorted(g.items(), key=lambda x: -x[1])[:4]) + '. Đổi hướng hoặc bán kính, hoặc ghi through nếu cố ý')
-            else: say.append('không hạt nào xuyên qua' if not hole else f'{len(hole)} hạt sượt qua mép')
-        if not mine: say.append('không lực nào chạm tới, chỉ che khuất')
+            if len(hole) > max(2, .02 * len(moving)): g = {}; [g.__setitem__(k, g.get(k, 0) + 1) for k in (x.rsplit('.', 1)[0] for x in hole)]; bad.append(f'{len(hole)} particles pass through: ' + ', '.join(f'{k} {n}' for k, n in sorted(g.items(), key=lambda x: -x[1])[:4]) + '. Change direction or radius, or write through when it is meant')
+            else: say.append('no particle passes through' if not hole else f'{len(hole)} particles graze the edge')
+        if not mine: say.append('no force reaches it, it only hides things')
         out.append(dict(id=s.id, name=q['name'], **({'shot': q['shot']} if q.get('shot') else {}), shape=s.shape, matter=WORD[q['matter']], hold=HOLD[q['hold']], gives=[GIVES[g] for g in s.gives], why=q['why'], anchor=s.anchor, jolt=q.get('jolt', []), forces=sorted({m['force'] for m in mine}), look={k: [round(x, 3) for x in v] if isinstance(v, list) else v for k, v in s.look.items()}, bad=bad, say=say))
     main = next((v for v in V.values() if v['main']), None)
-    if main and main['kind'] == 'push' and not any(m['force'] == main['id'] and m['part'] == 'target' for m in meets): out[0]['bad'].append(f"lực chính {main['id']} không đập vào vật cứng nào: khai vật bị trúng, hoặc nói rõ nó bay vào khoảng không")
-    if main and main['kind'] == 'push' and not main.get('offscreen') and not any(m['force'] == main['id'] and m['part'] == 'source' for m in meets): out[0]['bad'].append(f"chưa khai vật phóng {main['id']} (gậy, nòng, tay): không có nó thì phản lực giật không có chỗ bám")
+    if main and main['kind'] == 'push' and not any(m['force'] == main['id'] and m['part'] == 'target' for m in meets): out[0]['bad'].append(f"the main force {main['id']} hits no solid: declare what is hit, or say that it flies into empty space")
+    if main and main['kind'] == 'push' and not main.get('offscreen') and not any(m['force'] == main['id'] and m['part'] == 'source' for m in meets): out[0]['bad'].append(f"nothing declared fires {main['id']} (staff, muzzle, hand): without it the recoil has nothing to hang on")
     return out, meets

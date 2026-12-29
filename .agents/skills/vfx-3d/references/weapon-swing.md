@@ -1,21 +1,28 @@
-# Weapon swings: one flat circle, and the force keeps sliding up the blade
+# Weapon swings: one flat circle
 
-**Kind:** Knowledge. Fitting the circle and reading a video (points 1 and 5) are Method.
+**Kind:** Knowledge. Fitting the circle and cutting the mesh are Method.
 
-Read this when a sword or any other held weapon is swung, before writing anchors or `via` points for the band.
+Read this when a sword or any other held weapon is swung, before writing anchors, `via` points or the `arc` of the band.
 
-Arm and weapon turn around the shoulder, so the tip draws **one circle on one plane**, radius arm plus weapon, 1.6 to 2.4 m for a sword. A cut down that flows into a sweep back is usually the same circle going on. The most used slash meshes of the library are flat to 0.1 % with a constant outer radius.
+Arm and weapon turn around the shoulder, so the tip draws **one circle on one plane**, radius arm plus weapon, 1.6 to 2.4 m for a sword. A cut down that flows into a sweep back is usually the same circle going on.
 
-1. Do not give every point of the path a depth of its own. It fits the picture and kinks from everywhere else. List 8 to 20 pixels of the tip path and fit the circle:
+1. **Fit the circle, never give each point a depth of its own.** Guessed depths fit the picture and kink from everywhere else. List 8 to 20 pixels of the tip path (keys: `scripts/arc.py --help`):
 
    ```sh
    python scripts/arc.py fit SCRATCH/arc.json
    ```
 
-   It prints the distance to the drawn path, usually under 10 px. The centre must land at the attacker's shoulder and the blade must lie on a radius when it stops. Both together are good evidence that the plane is right. If one circle does not follow the drawing, fit each cut on its own.
-2. Anchors, `via` points, dust and residue of the swing all lie on that circle or start from it.
-3. The slash does not end when the band is drawn. Give the strokes their own path: they follow the tip along the arc, and when the sword stops they **run on up to the blade**, slowing down, until the band is gone. Emitters `along` the arc with staggered births and different speeds show this in the 3D view. A band that appears and stands still is wrong motion, even when every position is right.
-4. Marks thrown off by the hit (hooks, claws, flame blades) need a change of shape next to their flight: shut when they leave, open at the peak, thin, then broken. Say it in `why` or `note`, so that the later steps build frames and not one stamp.
+   It prints the distance to the drawn path, usually under 10 px. The centre must land at the attacker's shoulder, and the blade must lie on a radius when it stops. If one circle does not follow the drawing, fit each cut on its own.
+2. **Everything of the swing lies on that circle or starts from it**: anchors, `via` points, dust, residue. `from` and `sweep` of the part come from the fit.
+3. **Cut the mesh from the circle.** It is absolutely flat with a constant outer radius. To see its face from the side tilt the whole plane, or lay a second arc 10–20° off. Do not twist it.
 
-5. **Matter inside the band has its own motion.** With a video reference, write three things per stretch of the arc: when it arrives, when it leaves, and how fast the strands inside travel in metres per second. The outline alone gives a sticker that appears and fades. `../vfx-creator/scripts/closeup.py flow` reads arrival, departure and strand speed as soon as a layer with a path exists; before that, unroll two neighbouring pictures by eye and follow one hole or one bright strand.
-6. The crest usually drifts outward by 5 to 20 cm after the blade has passed (EXP: water slash). Record it as a second shape of the same arc plus one curve, not as a new depth per point. Fit it in the picture (`closeup.py fit`), never on the plane: where the ring is seen edge on, plane distances explode and the path folds.
+   ```sh
+   python scripts/arc.py mesh  SCRATCH/arc.json SCRATCH/mesh/band.obj --from 0 --to 6.9 --out -0.5 --in 1.1
+   python scripts/arc.py check SCRATCH/mesh/band.obj            # under 4 % out of plane, radius off by less than 6 %
+   ```
+
+   u runs with the slash, 0 at its start, 1 at the blade (the other way round than `arc-*` of the stock), v = 1 at the outer edge. A negative `--out` leaves room for strands thrown beyond the tip. The width that is seen comes from the texture. Two cuts in a row are two stretches of one ring, 1–3 m over each other, sorted by `order` and `bias`.
+4. **The slash does not end when the band is drawn.** The strokes follow the tip along the arc, and when the sword stops they run on up to the blade, slowing down, until the band is gone. A band that appears and stands still is wrong motion, even when every position is right.
+5. **Matter inside the band has its own motion.** From a video write per stretch of the arc when it arrives, when it leaves, and how fast the strands travel in metres per second: follow one hole or one bright strand through two neighbouring pictures. After a first build `../vfx-creator/scripts/closeup.py flow` measures it.
+6. Marks thrown off by the hit (hooks, claws, flame blades) change shape in flight: shut when they leave, open at the peak, thin, then broken. Say it in `why`, so that the later steps build stages and not one stamp.
+7. The crest may drift outwards by 5 to 20 cm after the blade has passed (EXP, one water slash). Record it as a second shape of the same arc plus one curve.

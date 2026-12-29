@@ -2,7 +2,7 @@
 
 **Loại:** Kinh nghiệm. **Nguồn:** một mũi tên năng lượng dựng theo video 1280 × 714, 30 khung mỗi giây, một góc máy: gồng 57 khung, bắn, tia lao đi, dư điện. Khoảng 120 lớp, phần lớn hình nhấc từ video nên chỉ để học.
 
-**Đọc khi** effect có lõi sáng bọc điện, vỏ nổ rách, sét rẽ, mũi tên hay đạn điện. Dạng 3D, nét vẽ, màn hình: tệp cùng tên trong `vfx-3d`, `vfx-texture`, `vfx-post`. Tia và ống: [beam.md](beam.md).
+**Đọc khi** effect có lõi sáng bọc điện, vỏ nổ rách, sét rẽ, mũi tên hay đạn điện. Dạng 3D, nét vẽ, màn hình: tệp cùng tên trong `vfx-3d`, `vfx-texture`, `vfx-parts`. Tia và ống: [beam.md](beam.md).
 
 ## Lỗi đã gặp
 

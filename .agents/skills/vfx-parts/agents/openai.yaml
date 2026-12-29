@@ -1,4 +1,4 @@
 interface:
   display_name: "VFX Parts"
-  short_description: "Chia VFX thành component lớn rồi thành part dự kiến"
-  default_prompt: "Dùng $vfx-parts để chia effect thành component lớn, gộp các thành phần đã đánh bbox thành part và giải thích vì sao tách, rồi ghi vào bước Part của trang vfx-pipeline-visualization.html."
+  short_description: "Parts, reflected light, warps and screen effects"
+  default_prompt: "Use $vfx-parts to split the effect into components and parts, tell cards, sliding meshes and particles apart, find reflected light, surface materials, invisible warps and screen effects, explain every split, and write the Part and Screen steps of vfx-pipeline-visualization.html."

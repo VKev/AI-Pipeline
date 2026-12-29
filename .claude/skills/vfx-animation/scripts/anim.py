@@ -95,7 +95,9 @@ def draft(b):
         e = {"id": i, "tech": [], "noise": "", "family": "", "life": max(.05, round(life, 2)), "loop": False, "body": "", "why": "", "confidence": "medium", "note": ""}
         shape, need = T.get("shape", ""), T.get("need", "draw")
         long = life > 1.2
-        if kind == "none" or kind == "model":
+        if q.get("carrier") == "warp":                                        # vùng méo tàng hình: chỉ nhiễu dời ảnh nền chạy theo giờ
+            e.update(tech=[{"id": "none"}], family="simple")
+        elif kind == "none" or kind == "model":
             e.update(tech=[{"id": "wipe", "dir": "v+", "curve": [[0, 0], [1, 1]]}] if re.search(r"mọc|lan|đóng băng", text) else [{"id": "none"}], family="solid")
         elif stroke in ("bolt", "thread", "fork", "bend") or shape == "bolt":
             e.update(tech=[{"id": "flicker", "fps": 15}], family="energy" if form == "strip" else "simple")

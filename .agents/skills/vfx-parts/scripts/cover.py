@@ -30,7 +30,7 @@ def boxes(d):
         for t, pics in p['members']:
             for i in pics:
                 b = tr[t][i] if i < len(tr[t]) else None
-                if b: q.setdefault(i, []).append(b[:4])                 # hộp có thể mang thêm lời ghi ở ô thứ năm
+                if b: q.setdefault(i, []).append(b[:4])                 # a box may carry a remark in its fifth place
     return out
 
 
@@ -130,7 +130,7 @@ def main():
 
 
 if __name__ == '__main__':
-    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+    try:  # the command, its output and its pictures appear on the shared page (journal.py of vfx-pipeline-visualization)
         sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
         import journal
         journal.start(__file__)

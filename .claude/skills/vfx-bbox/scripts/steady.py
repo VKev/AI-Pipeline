@@ -1,13 +1,13 @@
-"""Máy quay của ref có đứng yên không. Chạy ngay sau khi xếp ảnh, trước khi vẽ hộp.
+"""Does the camera of the reference stand still? Run it right after the pictures are in place, before drawing boxes.
 
-  python steady.py INPUT_DIR [--files 01.png,02.png,…] [--fps 25]                      máy có đi không, đi bao nhiêu
-  python steady.py INPUT_DIR --effect effect.json [--wall -11] [--json view.json]      giải máy quay 3D trên sân của effect (cần stage.plate, cameras, refs)
+  python steady.py INPUT_DIR [--files 01.png,02.png,…] [--fps 25]                      does it move, and how far
+  python steady.py INPUT_DIR --effect effect.json [--wall -11] [--json view.json]      solves the 3D camera on the stage of the effect (needs stage.plate, cameras, refs)
 
-Khớp cảnh nền của từng ảnh với ảnh cuối (thường đã hết effect): phóng to thu nhỏ, dời ngang, dời dọc.
-Lệnh sau viết "view": [[giây, [lùi mét, quay ngang độ, quay dọc độ]], …] so với camera đầu tiên của effect.
-Nền gần và nền xa phóng khác nhau thì máy quay tiến thật (dolly), không phải zoom ống kính: phải giải trong 3D.
-Máy quay lao vào mà đọc nhầm thành vật nở ra thì mọi bước sau sai: vòng "tự to", hạt "tự trôi", và bản dựng mất cú đấm.
-Dùng: chép `view` vào effect.json. Runtime cho máy quay chạy theo, còn closeup.py, foam.py, trace.py tự đo bằng đúng máy quay của từng khung.
+Fits the background of every picture to the last one (the effect is mostly over there): scale, shift across, shift down.
+The second command writes "view": [[second, [metres back, pan in degrees, tilt in degrees]], …] against the first camera of the effect.
+When near and far background scale differently the camera really travels (dolly) and the lens does not zoom: that has to be solved in 3D.
+A camera that rushes in and is read as a thing that grows spoils every later step: rings that "grow", particles that "drift", and the build loses its punch.
+Use: paste view into effect.json. The runtime moves the camera, and closeup.py, foam.py and trace.py measure with the camera of each frame.
 """
 import argparse, base64, io, json, sys
 from pathlib import Path
@@ -19,13 +19,13 @@ EXT = {".png", ".jpg", ".jpeg", ".webp"}
 
 
 def edge(a):
-    """ảnh cạnh đã chuẩn hóa sáng: ánh effect hắt lên nền không làm lệch phép khớp"""
+    """edge picture with even brightness: light that the effect throws on the background does not disturb the fit"""
     g = gaussian_filter(a, .8) - gaussian_filter(a, 5)
     return np.clip(g / (np.sqrt(gaussian_filter(g * g, 12)) + 1.5), -3, 3)
 
 
 def match(a, b, p, grow=None):
-    """tìm p = (log phóng, dx, dy) để b nhìn qua p trùng a. Lặp Gauss-Newton, điểm lệch nhiều (nhân vật, effect) tự mất quyền"""
+    """finds p = (log scale, dx, dy) so that b seen through p covers a. Gauss-Newton steps, points far off (people, effect) lose their weight"""
     H, W = a.shape
     y, x = np.mgrid[3:H - 3:2, 3:W - 3:2].astype(np.float32)
     cx, cy, A = (W - 1) / 2, (H - 1) / 2, a[3:H - 3:2, 3:W - 3:2]
@@ -49,7 +49,7 @@ def match(a, b, p, grow=None):
 
 
 def track(pics):
-    """[(phóng, dời x, dời y)] theo phần ảnh, ảnh cuối là (1, 0, 0). Phóng < 1: khung hình rộng hơn, máy còn ở xa"""
+    """[(scale, shift x, shift y)] in shares of the picture, the last one is (1, 0, 0). Scale < 1: a wider view, the camera is still further away"""
     g = [np.asarray(p.convert("L") if hasattr(p, "convert") else p, np.float32) for p in pics]
     g = [q if q.ndim == 2 else q.mean(-1) for q in g]
     f = max(1, g[0].shape[1] / 480)
@@ -66,7 +66,7 @@ def track(pics):
 
 
 def undo(im, v):
-    """gỡ máy quay theo phép phóng và dời của track(): ảnh nhìn từ máy đứng yên, và mặt nạ chỗ có dữ liệu"""
+    """takes the camera out using scale and shift of track(): the picture from a still camera, and a mask of where there is data"""
     a = np.asarray(im, np.float32)
     H, W = a.shape[:2]
     s, dx, dy = v[:3]
@@ -77,7 +77,7 @@ def undo(im, v):
 
 
 def look(cam, k):
-    """camera sau khi lùi k[0] mét, quay ngang k[1] độ, quay dọc k[2] độ. Phải khớp hàm view() trong runtime.js"""
+    """camera after k[0] metres back, k[1] degrees pan, k[2] degrees tilt. Has to match view() in runtime.js"""
     N = lambda v: np.asarray(v, float) / np.linalg.norm(v)
     p, t = np.array(cam["pos"], float), np.array(cam["target"], float)
     d = np.linalg.norm(t - p)
@@ -104,7 +104,7 @@ def axes(cam, H):
 
 
 def solve(spec, plate, pics, wall=None):
-    """giải (lùi, ngang, dọc) cho từng ảnh: chiếu nền của effect qua sàn và vách rồi khớp với ảnh"""
+    """solves (back, pan, tilt) per picture: projects the background of the effect over floor and wall and fits it to the picture"""
     cam = next(iter(spec["cameras"].values()))
     wall = wall if wall is not None else spec["stage"]["walls"][0][1]
     W = 480
@@ -153,29 +153,29 @@ def main():
     d = Path(a.folder)
     F = [d / n for n in a.files.split(",")] if a.files else sorted((p for p in d.iterdir() if p.suffix.lower() in EXT), key=lambda p: [int(c) if c.isdigit() else c for c in __import__("re").split(r"(\d+)", p.name)])
     if len(F) < 2:
-        sys.exit("cần ít nhất hai ảnh")
+        sys.exit("needs at least two pictures")
     P = [Image.open(p).convert("RGB") for p in F]
     if len({p.size for p in P}) > 1:
-        sys.exit("ảnh khác cỡ nhau, không khớp được")
+        sys.exit("the pictures differ in size and cannot be fitted")
     T = track(P)
     W, H = P[0].size
-    print("ảnh        phóng    dời x   dời y (điểm ảnh)   khớp")
+    print("picture    scale    shift x shift y (pixels)     fit")
     for n, (s, x, y, c) in zip(F, T):
-        print(f"{n.name:10s} {s:.4f}  {x * W:+7.1f} {y * H:+7.1f}            {c:.2f}" + ("   KHỚP YẾU, xem bằng mắt" if c < .3 else ""))
+        print(f"{n.name:10s} {s:.4f}  {x * W:+7.1f} {y * H:+7.1f}            {c:.2f}" + ("   WEAK FIT, look at it" if c < .3 else ""))
     S = [q[0] for q in T]
     far = max(np.hypot(q[1] * W, q[2] * H) for q in T)
     if max(abs(s / S[-1] - 1) for s in S) < .006 and far < .004 * W:
-        print("\nMáy quay đứng yên. Không cần view.")
+        print("\nThe camera stands still. No view needed.")
     else:
         i = next((i for i, s in enumerate(S) if abs(s - S[-1]) < .25 * max(abs(v - S[-1]) for v in S)), len(S) - 1)
-        print(f"\nMÁY QUAY CÓ ĐI: phóng {S[0]:.3f} → {S[-1]:.3f}, dời xa nhất {far:.0f} điểm ảnh, ba phần tư quãng xong ở ảnh {F[i].name}."
-              "\nĐây là một phần cảm giác của đòn. Ghi vào Motion là lực của máy quay, đừng gán cho vật thể, và dựng lại bằng `view`.")
+        print(f"\nTHE CAMERA MOVES: scale {S[0]:.3f} → {S[-1]:.3f}, at most {far:.0f} pixels away, three quarters of the way are done at {F[i].name}."
+              "\nThis is part of how the attack feels. In the Motion step it is a movement of the camera, not of a thing. The build gets it as `view`.")
     if a.effect:
         E = json.loads(Path(a.effect).read_text(encoding="utf-8"))
         src = E["stage"]["plate"]
         plate = Image.open(io.BytesIO(base64.b64decode(src.split(",", 1)[1])) if src.startswith("data:") else Path(a.effect).parent / src).convert("RGB")
         V = solve(E, plate, P, a.wall)
-        print("\nảnh        lùi (m)  ngang°   dọc°    lệch")
+        print("\npicture    back (m) pan°     tilt°    off")
         for n, v in zip(F, V):
             print(f"{n.name:10s} {v[0]:+6.3f}  {v[1]:+6.2f}  {v[2]:+6.2f}   {v[3]:.3f}")
         if a.json:
@@ -185,7 +185,7 @@ def main():
 
 
 if __name__ == "__main__":
-    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+    try:  # the command, its output and its pictures appear on the shared page (journal.py of vfx-pipeline-visualization)
         sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
         import journal
         journal.start(__file__, 1)

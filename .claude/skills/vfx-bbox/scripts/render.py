@@ -79,13 +79,13 @@ def build(folder, data, quality=0):
     book=Book(folder)
     book.put('bbox',data)
     print('IDs',len(ids),'boxes',counts,'details inside a container',sum('in' in t for t in data['tracks']),'dismissed spots',len(data.get('skip',[])),'families',len(data.get('families',[])))
-    if loose: print('strokes without a family',len(loose),', '.join(loose[:30]),'| see references/strokes.md')
+    if loose: print('strokes without a family',len(loose),', '.join(loose[:30]),'| see references/families.md')
     for q in doubts(data,(images[0]['w'],images[0]['h'])): print('LOOK',*q,sep=' | ')
     if not quality and len(files)>60:print(f'NOTE {len(files)} pictures at full weight. --quality 92 makes the page about ten times lighter')
     book.save()
 
 if __name__=='__main__':
-    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+    try:  # the command, its output and its pictures appear on the shared page (journal.py of vfx-pipeline-visualization)
         sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
         import journal
         journal.start(__file__, 1)

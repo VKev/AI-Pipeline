@@ -564,7 +564,7 @@ def turn(spec, page, folder, src, only):
     sys.path[:0] = [str(HERE.parents[2] / "vfx-3d" / "scripts"), str(HERE.parents[2] / "vfx-bbox" / "scripts")]
     Q = [q for q in spec.get("angles") or [] if q["kind"] == "ref"]
     if len(Q) < 2:
-        sys.exit("cần ref ít nhất hai góc (angles.py take effect.json views.json). Ref một góc thì chọn bằng bảng Xoay thử ở ../../vfx-3d/references/choose-form.md")
+        sys.exit("cần ref ít nhất hai góc (angles.py take effect.json views.json). Ref một góc thì chọn bằng mục "Turn the drawing first" ở ../../vfx-3d/references/choose-form.md")
     planes = {"sàn": [0, 1, 0]}
     main_ = Q[0]["id"]
     if src:

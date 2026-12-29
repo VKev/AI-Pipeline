@@ -1,21 +1,9 @@
 {
  "kinds": {
-  "model": [
-   "Khối 3D",
-   "Vật rắn có bề dày thật, ghi depth, nhận đèn. Xoay góc nào cũng thấy một mặt khác."
-  ],
-  "mesh": [
-   "Mesh",
-   "Tấm lưới có dáng, đứng yên trong không gian, không quay theo camera. Texture hoặc shader chạy trên mặt lưới."
-  ],
-  "facing": [
-   "Mesh quay về camera",
-   "Tấm phẳng hoặc dải mà mặt luôn xoay về phía người xem."
-  ],
-  "none": [
-   "Không có hình riêng",
-   "Vẽ chung vào part khác, hoặc chỉ là ánh sáng và hiệu ứng màn hình."
-  ]
+  "model": ["Khối 3D", "Vật rắn có bề dày thật, ghi depth, nhận đèn. Xoay góc nào cũng thấy một mặt khác."],
+  "mesh": ["Mesh", "Tấm lưới có dáng, đứng yên trong không gian, không quay theo camera. Texture hoặc shader chạy trên mặt lưới."],
+  "facing": ["Mesh quay về camera", "Tấm phẳng hoặc dải mà mặt luôn xoay về phía người xem."],
+  "none": ["Không có hình riêng", "Vẽ chung vào part khác, hoặc chỉ là ánh sáng và hiệu ứng màn hình."]
  },
  "forms": {
   "solid": {
@@ -26,11 +14,9 @@
    "size": "dài × dày",
    "when": "Đá, mảnh băng, gai mọc, viên đạn: vật phải che được thứ phía sau và đổi mặt khi xoay.",
    "face": "solid",
-   "uv": [
-    "atlas",
-    "planar"
-   ],
-   "turns": "Góc nào cũng thấy một mặt khác, luôn che được thứ phía sau."
+   "uv": ["atlas", "planar"],
+   "turns": "Góc nào cũng thấy một mặt khác, luôn che được thứ phía sau.",
+   "dims": "length × thickness"
   },
   "prop": {
    "kind": "model",
@@ -40,11 +26,9 @@
    "size": "dài × dày",
    "when": "Kiếm, mũi tên, hoa băng, vật triệu hồi: người chơi gọi được tên.",
    "face": "solid",
-   "uv": [
-    "atlas",
-    "planar"
-   ],
-   "turns": "Góc nào cũng thấy một mặt khác."
+   "uv": ["atlas", "planar"],
+   "turns": "Góc nào cũng thấy một mặt khác.",
+   "dims": "length × thickness"
   },
   "ring": {
    "kind": "mesh",
@@ -54,13 +38,9 @@
    "size": "đường kính × bề rộng vành",
    "when": "Vòng phép, sóng tỏa vuông góc với hướng bắn.",
    "face": "flat",
-   "uv": [
-    "polar",
-    "spiral",
-    "along",
-    "card"
-   ],
-   "turns": "Nhìn dọc trục là vòng tròn, xoay dần thành elip, nhìn ngang còn một vạch."
+   "uv": ["polar", "spiral", "along", "card"],
+   "turns": "Nhìn dọc trục là vòng tròn, xoay dần thành elip, nhìn ngang còn một vạch.",
+   "dims": "diameter × width of the rim"
   },
   "disc": {
    "kind": "mesh",
@@ -70,12 +50,9 @@
    "size": "đường kính × đường kính",
    "when": "Hoa văn, vết va đập ôm một trục cố định.",
    "face": "flat",
-   "uv": [
-    "card",
-    "polar",
-    "spiral"
-   ],
-   "turns": "Nhìn dọc trục thấy cả hình, nhìn ngang mất hẳn."
+   "uv": ["card", "polar", "spiral"],
+   "turns": "Nhìn dọc trục thấy cả hình, nhìn ngang mất hẳn.",
+   "dims": "diameter × diameter"
   },
   "ground": {
    "kind": "mesh",
@@ -85,13 +62,9 @@
    "size": "đường kính × bề rộng vành",
    "when": "Vết nứt, vết cháy, sóng sàn, ánh hắt xuống đất.",
    "face": "flat",
-   "uv": [
-    "polar",
-    "card",
-    "spiral",
-    "planar"
-   ],
-   "turns": "Từ trên thấy cả hình, sát sàn còn một vạch. Vết trên sàn thì vậy là đúng."
+   "uv": ["polar", "card", "spiral", "planar"],
+   "turns": "Từ trên thấy cả hình, sát sàn còn một vạch. Vết trên sàn thì vậy là đúng.",
+   "dims": "diameter × width of the rim"
   },
   "tube": {
    "kind": "mesh",
@@ -101,11 +74,9 @@
    "size": "dài × đường kính",
    "when": "Thân tia dày, cột sáng, vỏ quanh tia: nhìn dọc trục phải thấy lòng ống. Bản sao thu nhỏ bên trong làm lõi.",
    "face": "stretch",
-   "uv": [
-    "wrap",
-    "along"
-   ],
-   "turns": "Quanh trục góc nào cũng như nhau, nhìn dọc trục thấy lòng ống và vành miệng."
+   "uv": ["wrap", "along"],
+   "turns": "Quanh trục góc nào cũng như nhau, nhìn dọc trục thấy lòng ống và vành miệng.",
+   "dims": "length × diameter"
   },
   "cone": {
    "kind": "mesh",
@@ -115,11 +86,9 @@
    "size": "dài × đường kính miệng rộng",
    "when": "Luồng phụt, lửa đầu nòng, áp suất bắn ra, bóng xoáy đen của lốc, cột sáng loe: một đầu nhỏ một đầu rộng.",
    "face": "stretch",
-   "uv": [
-    "wrap",
-    "along"
-   ],
-   "turns": "Nhìn ngang là hình nêm, nhìn dọc trục là vòng tròn thấy cả lòng phễu."
+   "uv": ["wrap", "along"],
+   "turns": "Nhìn ngang là hình nêm, nhìn dọc trục là vòng tròn thấy cả lòng phễu.",
+   "dims": "length × diameter of the wide end"
   },
   "dome": {
    "kind": "mesh",
@@ -129,12 +98,9 @@
    "size": "đường kính × chiều cao",
    "when": "Khiên, vòm che mà người chơi đi quanh hay chui vào: mặt kín, viền đều, thấy nửa sau qua nửa trước. Cần proof. Vỏ nổ, quả điện rách, lưới sét quanh lõi thì là card hoặc bulge.",
    "face": "stretch",
-   "uv": [
-    "wrap",
-    "polar",
-    "spiral"
-   ],
-   "turns": "Góc nào cũng tròn, thấy mặt trong mặt ngoài."
+   "uv": ["wrap", "polar", "spiral"],
+   "turns": "Góc nào cũng tròn, thấy mặt trong mặt ngoài.",
+   "dims": "diameter × height"
   },
   "wall": {
    "kind": "mesh",
@@ -144,10 +110,9 @@
    "size": "đường kính × chiều cao",
    "when": "Bụi hất quanh cú dậm, tường lửa, sóng đất.",
    "face": "stretch",
-   "uv": [
-    "wrap"
-   ],
-   "turns": "Quanh trục góc nào cũng thấy vành đứng, từ trên còn một vòng mảnh."
+   "uv": ["wrap"],
+   "turns": "Quanh trục góc nào cũng thấy vành đứng, từ trên còn một vòng mảnh.",
+   "dims": "diameter × height"
   },
   "helix": {
    "kind": "mesh",
@@ -157,10 +122,9 @@
    "size": "dài × đường kính",
    "when": "Lốc, luồng quấn quanh tia hoặc quanh người.",
    "face": "stretch",
-   "uv": [
-    "along"
-   ],
-   "turns": "Quanh trục góc nào cũng thấy dải quấn, nhìn dọc trục là vòng tròn."
+   "uv": ["along"],
+   "turns": "Quanh trục góc nào cũng thấy dải quấn, nhìn dọc trục là vòng tròn.",
+   "dims": "length × diameter"
   },
   "vortex": {
    "kind": "mesh",
@@ -170,11 +134,9 @@
    "size": "đường kính × độ sâu phễu",
    "when": "Tụ lực, hút, lốc mà ref vẽ được số cánh: giữ đúng số cánh và chiều xoáy, thêm độ sâu.",
    "face": "stretch",
-   "uv": [
-    "along",
-    "spiral"
-   ],
-   "turns": "Nhìn dọc trục đếm được cánh, nhìn ngang là lòng phễu."
+   "uv": ["along", "spiral"],
+   "turns": "Nhìn dọc trục đếm được cánh, nhìn ngang là lòng phễu.",
+   "dims": "diameter × depth of the funnel"
   },
   "band": {
    "kind": "mesh",
@@ -184,10 +146,9 @@
    "size": "đường kính vòng ôm × bề rộng dải",
    "when": "Gió quấn, bụi cuộn sát sàn, mây chạy theo vành, luồng khí ôm quanh trục: hình vẽ thẳng, chỗ cong do đường đi 3D lo. Không quay về camera.",
    "face": "stretch",
-   "uv": [
-    "along"
-   ],
-   "turns": "Bên gần khác bên xa, có đoạn quay lưng, không góc nào mất hẳn nhờ lean."
+   "uv": ["along"],
+   "turns": "Bên gần khác bên xa, có đoạn quay lưng, không góc nào mất hẳn nhờ lean.",
+   "dims": "diameter it hugs × width of the band"
   },
   "shell": {
    "kind": "mesh",
@@ -197,11 +158,9 @@
    "size": "cao × đường kính",
    "when": "Băng, đá, giáp bọc thân: lưới ô và viền nằm trên mặt vỏ, đường bao dày mỏng không đều.",
    "face": "stretch",
-   "uv": [
-    "wrap",
-    "atlas"
-   ],
-   "turns": "Góc nào cũng ôm vật, nửa sau khuất sau vật."
+   "uv": ["wrap", "atlas"],
+   "turns": "Góc nào cũng ôm vật, nửa sau khuất sau vật.",
+   "dims": "height × diameter"
   },
   "arc": {
    "kind": "mesh",
@@ -211,12 +170,9 @@
    "size": "đường kính × bề rộng",
    "when": "Vệt chém, móng vuốt: UV chạy dọc cung.",
    "face": "flat",
-   "uv": [
-    "along",
-    "polar",
-    "card"
-   ],
-   "turns": "Nhìn thẳng mặt thấy cả cung, nhìn đúng mép còn một nét mảnh."
+   "uv": ["along", "polar", "card"],
+   "turns": "Nhìn thẳng mặt thấy cả cung, nhìn đúng mép còn một nét mảnh.",
+   "dims": "diameter × width"
   },
   "cross": {
    "kind": "mesh",
@@ -226,12 +182,9 @@
    "size": "dài × rộng",
    "when": "Lửa, tia, cỏ cần dày ở mọi góc mà không muốn quay theo camera.",
    "face": "cross",
-   "uv": [
-    "card",
-    "grid",
-    "along"
-   ],
-   "turns": "Quanh trục góc nào cũng dày, nhìn dọc trục lộ hình chữ X."
+   "uv": ["card", "grid", "along"],
+   "turns": "Quanh trục góc nào cũng dày, nhìn dọc trục lộ hình chữ X.",
+   "dims": "length × width"
   },
   "flower": {
    "kind": "mesh",
@@ -241,11 +194,9 @@
    "size": "dài × rộng",
    "when": "Lửa đầu nòng, cú phụt có hướng: nhìn ngang thấy lưỡi lửa, nhìn thẳng nòng thấy ngôi sao. Vẫn là một part.",
    "face": "cross",
-   "uv": [
-    "card",
-    "grid"
-   ],
-   "turns": "Nhìn ngang thấy các tấm bên, nhìn dọc trục thấy tấm trước, không góc nào mất."
+   "uv": ["card", "grid"],
+   "turns": "Nhìn ngang thấy các tấm bên, nhìn dọc trục thấy tấm trước, không góc nào mất.",
+   "dims": "length × width"
   },
   "sprite": {
    "kind": "facing",
@@ -255,11 +206,9 @@
    "size": "rộng × cao",
    "when": "Khói, quầng, lóe, đốm: hình tròn đều từ mọi phía. Nhiều tấm lệch nhau trong 3D thì ra khối.",
    "face": "cam",
-   "uv": [
-    "card",
-    "grid"
-   ],
-   "turns": "Góc nào cũng đúng một hình."
+   "uv": ["card", "grid"],
+   "turns": "Góc nào cũng đúng một hình.",
+   "dims": "width × height"
   },
   "card": {
    "kind": "facing",
@@ -269,11 +218,9 @@
    "size": "rộng × cao",
    "when": "Vỏ nổ rách, chùm gai, lưới điện, tia sét quanh một điểm: hình có cấu trúc riêng, lần nào nhìn cũng thấy cả cụm hướng về mắt.",
    "face": "cam",
-   "uv": [
-    "card",
-    "grid"
-   ],
-   "turns": "Góc nào cũng cả cụm hướng về mắt, các lớp xô nhau."
+   "uv": ["card", "grid"],
+   "turns": "Góc nào cũng cả cụm hướng về mắt, các lớp xô nhau.",
+   "dims": "width × height"
   },
   "bulge": {
    "kind": "facing",
@@ -283,12 +230,9 @@
    "size": "rộng × độ phồng",
    "when": "Quả sáng, bong bóng nhỏ cần viền dày và vân cong theo mặt cầu, nhưng không có ai đi vào trong hay thấy lưng nó.",
    "face": "cam",
-   "uv": [
-    "card",
-    "polar",
-    "wrap"
-   ],
-   "turns": "Góc nào cũng một quả tròn viền dày."
+   "uv": ["card", "polar", "wrap"],
+   "turns": "Góc nào cũng một quả tròn viền dày.",
+   "dims": "width × bulge"
   },
   "streak": {
    "kind": "facing",
@@ -298,12 +242,9 @@
    "size": "dài × rộng",
    "when": "Tia lửa, vụn sáng bay nhanh: trục dài là hướng bay.",
    "face": "axis",
-   "uv": [
-    "card",
-    "grid",
-    "along"
-   ],
-   "turns": "Nhìn ngang đủ dài, nhìn dọc hướng bay co lại thành một chấm."
+   "uv": ["card", "grid", "along"],
+   "turns": "Nhìn ngang đủ dài, nhìn dọc hướng bay co lại thành một chấm.",
+   "dims": "length × width"
   },
   "spike": {
    "kind": "facing",
@@ -313,12 +254,9 @@
    "size": "dài × rộng",
    "when": "Gai lóe, tia điện mọc từ một điểm: chân đứng yên, mũi vươn ra.",
    "face": "axis",
-   "uv": [
-    "card",
-    "grid",
-    "along"
-   ],
-   "turns": "Nhìn ngang đủ dài, nhìn dọc trục chụm về gốc."
+   "uv": ["card", "grid", "along"],
+   "turns": "Nhìn ngang đủ dài, nhìn dọc trục chụm về gốc.",
+   "dims": "length × width"
   },
   "upright": {
    "kind": "facing",
@@ -328,12 +266,9 @@
    "size": "rộng × cao",
    "when": "Lửa đứng, cột khói, hơi lạnh bốc: nhìn từ trên vẫn đứng thẳng.",
    "face": "axis",
-   "uv": [
-    "card",
-    "grid",
-    "along"
-   ],
-   "turns": "Quanh trục đứng góc nào cũng như nhau, từ trên thấy tấm dựng lên và mỏng đi."
+   "uv": ["card", "grid", "along"],
+   "turns": "Quanh trục đứng góc nào cũng như nhau, từ trên thấy tấm dựng lên và mỏng đi.",
+   "dims": "width × height"
   },
   "plume": {
    "kind": "facing",
@@ -343,12 +278,9 @@
    "size": "dài × rộng",
    "when": "Luồng khói, hơi lạnh có dáng riêng: gốc dày dính nguồn, ngọn rách. Không dùng cho mù không hình.",
    "face": "axis",
-   "uv": [
-    "card",
-    "grid",
-    "along"
-   ],
-   "turns": "Gốc đứng yên, ngọn vẫn theo dòng, từ trên thì ngắn lại."
+   "uv": ["card", "grid", "along"],
+   "turns": "Gốc đứng yên, ngọn vẫn theo dòng, từ trên thì ngắn lại.",
+   "dims": "length × width"
   },
   "strip": {
    "kind": "facing",
@@ -358,12 +290,9 @@
    "size": "dài × rộng",
    "when": "Tia nối hai điểm, dải lụa, dòng hút: texture chạy dọc đường 3D.",
    "face": "axis",
-   "uv": [
-    "along",
-    "card",
-    "grid"
-   ],
-   "turns": "Bề ngang luôn đủ, chiều dài co lại khi nhìn dọc."
+   "uv": ["along", "card", "grid"],
+   "turns": "Bề ngang luôn đủ, chiều dài co lại khi nhìn dọc.",
+   "dims": "length × width"
   },
   "trail": {
    "kind": "facing",
@@ -373,10 +302,9 @@
    "size": "dài × rộng",
    "when": "Đuôi đạn, vệt vũ khí: hình sinh ra từ đường vật vừa đi qua.",
    "face": "axis",
-   "uv": [
-    "along"
-   ],
-   "turns": "Bề ngang luôn đủ, dài theo đường vật vừa bay."
+   "uv": ["along"],
+   "turns": "Bề ngang luôn đủ, dài theo đường vật vừa bay.",
+   "dims": "length × width"
   },
   "painted": {
    "kind": "none",
@@ -391,108 +319,42 @@
   },
   "screen": {
    "kind": "none",
-   "name": "Ánh sáng hoặc hiệu ứng màn hình",
+   "name": "Ánh sáng, phản chiếu hoặc hiệu ứng màn hình",
    "mesh": "",
    "orient": "",
    "size": "",
-   "when": "Hắt sáng lên nhân vật, rung, nháy trắng, méo cả khung hình. Phần thuộc cả khung hình thì vfx-post chọn loại và thông số ở bước Màn hình.",
+   "when": "Không dựng tấm nào. Ánh hắt lên người do đèn trong space.lights lo, ảnh phản chiếu do độ bóng của bề mặt lo, hiệu ứng trên cả khung hình thì screen.py của vfx-parts chọn loại và thông số.",
    "face": "none",
    "uv": [],
    "turns": ""
   }
  },
  "bake": {
-  "round": [
-   "Tròn đều",
-   "Không có trên dưới trái phải: múi khói, quầng, đốm. Quay về camera an toàn."
-  ],
-  "axis": [
-   "Thẳng theo một trục",
-   "Dài, thẳng, trục đã khóa vào hướng thật trong không gian. An toàn khi dạng có trục."
-  ],
-  "bend": [
-   "Cong sẵn",
-   "Liềm, móc, đuôi vẩy vẽ cong trong ô. Xoay camera là cong sai phía."
-  ],
-  "tail": [
-   "Đuôi lệch một bên",
-   "Khối nặng một đầu, vuốt về một phía. Xoay camera thì đuôi chỉ ngược hướng gió."
-  ],
-  "view": [
-   "Phối cảnh vẽ sẵn",
-   "Vòng vẽ thành elip, mặt trên của đĩa, bóng đổ. Chỉ đúng ở đúng một góc nhìn."
-  ],
-  "wrap": [
-   "Ôm quanh trục",
-   "Hình vòng quanh một thân hoặc một điểm. Từ phía sau phải thấy nửa kia."
-  ],
-  "contact": [
-   "Có đáy bám mặt",
-   "Chân nằm trên sàn hoặc mặt vật. Nhìn từ trên phải thấy nó nằm, không thấy nó đứng dựng lên."
-  ]
+  "round": ["Tròn đều", "Không có trên dưới trái phải: múi khói, quầng, đốm. Quay về camera an toàn.", "evenly round, no up or side: smoke puff, halo, dot"],
+  "axis": ["Thẳng theo một trục", "Dài, thẳng, trục đã khóa vào hướng thật trong không gian. An toàn khi dạng có trục.", "long and straight along one axis that is locked in space"],
+  "bend": ["Cong sẵn", "Liềm, móc, đuôi vẩy vẽ cong trong ô. Xoay camera là cong sai phía.", "sickle, hook or flicked tail drawn bent"],
+  "tail": ["Đuôi lệch một bên", "Khối nặng một đầu, vuốt về một phía. Xoay camera thì đuôi chỉ ngược hướng gió.", "heavy at one end, drawn out to one side"],
+  "view": ["Phối cảnh vẽ sẵn", "Vòng vẽ thành elip, mặt trên của đĩa, bóng đổ. Chỉ đúng ở đúng một góc nhìn.", "perspective painted in: ring as an ellipse, top of a disc, cast shadow"],
+  "wrap": ["Ôm quanh trục", "Hình vòng quanh một thân hoặc một điểm. Từ phía sau phải thấy nửa kia.", "goes round a body or a point, from behind the other half has to show"],
+  "contact": ["Có đáy bám mặt", "Chân nằm trên sàn hoặc mặt vật. Nhìn từ trên phải thấy nó nằm, không thấy nó đứng dựng lên.", "its foot lies on the floor or on a surface"]
  },
  "faces": {
-  "cam": [
-   "Quad quay hẳn về camera",
-   "Mọi góc thấy đúng một hình. Chỉ cho hình tròn đều hoặc cụm hướng về mắt."
-  ],
-  "axis": [
-   "Quad khóa một trục, bề ngang quay về camera",
-   "Trục dài đứng yên trong không gian. Nhìn dọc trục thì co lại."
-  ],
-  "flat": [
-   "Mesh phẳng, không quay về camera",
-   "Nằm trong một mặt cố định: vòng, đĩa, vết sàn, cung chém. Nhìn đúng mép còn một vạch."
-  ],
-  "cross": [
-   "Crossed Planes",
-   "Hai tới sáu tấm cắt nhau, đứng yên. Quanh trục góc nào cũng dày."
-  ],
-  "stretch": [
-   "Mesh 3D kéo theo trục, vỏ, dải uốn",
-   "Trụ, nón, phễu, vỏ cầu, dải có bản: có bề sâu thật, texture chạy trên mặt."
-  ],
-  "solid": [
-   "Khối đặc",
-   "Có mặt sáng mặt tối, che được thứ phía sau."
-  ],
-  "none": [
-   "Không có hình riêng",
-   ""
-  ]
+  "cam": ["Quad quay hẳn về camera", "Mọi góc thấy đúng một hình. Chỉ cho hình tròn đều hoặc cụm hướng về mắt.", "camera facing quad"],
+  "axis": ["Quad khóa một trục, bề ngang quay về camera", "Trục dài đứng yên trong không gian. Nhìn dọc trục thì co lại.", "axis locked quad"],
+  "flat": ["Mesh phẳng, không quay về camera", "Nằm trong một mặt cố định: vòng, đĩa, vết sàn, cung chém. Nhìn đúng mép còn một vạch.", "flat mesh that does not face the camera"],
+  "cross": ["Crossed Planes", "Hai tới sáu tấm cắt nhau, đứng yên. Quanh trục góc nào cũng dày.", "crossed planes"],
+  "stretch": ["Mesh 3D kéo theo trục, vỏ, dải uốn", "Trụ, nón, phễu, vỏ cầu, dải có bản: có bề sâu thật, texture chạy trên mặt.", "stretched 3D mesh"],
+  "solid": ["Khối đặc", "Có mặt sáng mặt tối, che được thứ phía sau.", "solid"],
+  "none": ["Không có hình riêng", "", "no geometry of its own"]
  },
  "maps": {
-  "card": [
-   "Một ô phủ trọn tấm",
-   "u trái sang phải, v dưới lên trên, 0–1, cả hai chiều clamp."
-  ],
-  "grid": [
-   "Lưới ô, mỗi hạt một ô",
-   "Như card, thêm chọn ô: ngẫu nhiên theo hạt, hoặc chạy theo tuổi."
-  ],
-  "along": [
-   "Chạy dọc dải",
-   "u dọc đường đi, 0 ở đuôi, 1 ở đầu. v ngang bản dải. Ô vẽ thẳng, chỗ cong do mesh lo."
-  ],
-  "polar": [
-   "Tỏa tròn",
-   "u quanh tâm, nối vòng nên phải repeat và tile nguyên. v từ trong ra ngoài, clamp."
-  ],
-  "spiral": [
-   "Tỏa tròn vặn xoáy",
-   "Như polar, u cộng thêm theo bán kính: vạch thẳng trong ô ra vạch xoáy."
-  ],
-  "wrap": [
-   "Quấn quanh thân",
-   "u quanh trục, nối vòng, repeat và tile nguyên. v dọc trục hoặc từ dưới lên."
-  ],
-  "planar": [
-   "Chiếu phẳng",
-   "Lấy tọa độ mặt sàn hoặc thế giới, không theo mesh: vân sàn, vết nứt lớn."
-  ],
-  "atlas": [
-   "Trải riêng",
-   "Mỗi mặt một chỗ trong ô, vẽ theo mesh."
-  ]
+  "card": ["Một ô phủ trọn tấm", "u trái sang phải, v dưới lên trên, 0–1, cả hai chiều clamp.", "u left to right, v bottom to top, 0–1, both clamp"],
+  "grid": ["Lưới ô, mỗi hạt một ô", "Như card, thêm chọn ô: ngẫu nhiên theo hạt, hoặc chạy theo tuổi.", "like card, plus which cell: random per particle, or by age"],
+  "along": ["Chạy dọc dải", "u dọc đường đi, 0 ở đuôi, 1 ở đầu. v ngang bản dải. Ô vẽ thẳng, chỗ cong do mesh lo.", "u along the path, 0 at the tail, 1 at the head. v across the strip. Drawn straight, the mesh bends it"],
+  "polar": ["Tỏa tròn", "u quanh tâm, nối vòng nên phải repeat và tile nguyên. v từ trong ra ngoài, clamp.", "u round the centre, closes, so repeat and whole tiles. v from inside out, clamp"],
+  "spiral": ["Tỏa tròn vặn xoáy", "Như polar, u cộng thêm theo bán kính: vạch thẳng trong ô ra vạch xoáy.", "like polar, u shifted with the radius: straight lines in the cell become a whirl"],
+  "wrap": ["Quấn quanh thân", "u quanh trục, nối vòng, repeat và tile nguyên. v dọc trục hoặc từ dưới lên.", "u round the axis, closes, repeat and whole tiles. v along the axis or upwards"],
+  "planar": ["Chiếu phẳng", "Lấy tọa độ mặt sàn hoặc thế giới, không theo mesh: vân sàn, vết nứt lớn.", "coordinates of the floor or the world, not of the mesh: floor texture, large cracks"],
+  "atlas": ["Trải riêng", "Mỗi mặt một chỗ trong ô, vẽ theo mesh.", "every face has its own place in the cell, painted for this mesh"]
  }
 }

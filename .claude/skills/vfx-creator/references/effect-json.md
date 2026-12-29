@@ -20,11 +20,11 @@ Mục: [cả effect](#cả-effect) · [một lớp](#một-lớp) · [cách vi�
 | `brief` | sáu mục của đề bài (`role, contact_s, visible_s, radius_m, direction, hue`) và `sources` cho từng mục |
 | `groups:[{id,name,at}]` | mỗi nhóm một đồng hồ, `at` là giây bắt đầu |
 | `cameras:{id:{name,pos,target,vfov}}` | camera đầu tiên là camera game, mọi phép đo dùng nó |
-| `fire:{hdr,at,curve,life,stage}`, `bloom` | ánh lửa hắt lên vật rắn, `stage:[r,g,b]` hắt lên sàn, tường, nhân vật; độ mạnh bloom: thường .03–.11, lửa sáng trên nền tối tới .25. Dò trên cả đoạn: [`vfx-post`](../../vfx-post/references/measure.md#độ-mạnh-bloom-dò-trên-cả-đoạn) |
+| `fire:{hdr,at,curve,life,stage}`, `bloom` | ánh lửa hắt lên vật rắn, `stage:[r,g,b]` hắt lên sàn, tường, nhân vật; độ mạnh bloom: thường .03–.11, lửa sáng trên nền tối tới .25. Dò trên cả đoạn: [`vfx-parts`](../../vfx-parts/references/measure-screen.md#from-numbers-to-parameters) |
 | `view:[[giây,[lùi m, quay ngang °, quay dọc °]],…]` | đường đi của máy quay so với camera đầu tiên. Lấy từ `../vfx-bbox/scripts/steady.py --effect`, không tự bịa. Trang phát theo nó, còn `closeup.py`, `foam.py`, `trace.py`, `feel.py` đo bằng đúng máy quay của từng khung. Người xem tự xoay thì thôi không áp |
 | `lamp:{k,keep,top,keepOff}` | lượt đèn: quầng loang của lớp `water` có `params.lamp`. `k` độ mạnh, `keep` tầm xa (.95 gần, 1.7 xa), `top` trần sáng, `keepOff` chừa thân và khe giữa các dòng bao nhiêu (0–1) |
 | `shake:{at,amp,life,freq,punch}`, hoặc danh sách `[{…}, …]` khi có nhiều cú | giật camera khi đang phát (mét, giây, Hz), mỗi cú một giờ, `punch` ép góc nhìn (.035 = 3,5%); tắt khi dừng, khi so ref và khi máy bật giảm chuyển động |
-| `post:[{id,kind,name,curve,hold,at,center,…}]` | hiệu ứng trên cả khung hình (`chroma`, `invert`, `flash`, `smear` nhòe một hướng, `edge`, `vignette`, `warp` bẻ nền quanh một điểm…), `start` điền từ bước Màn hình. `curve` là `[[giây, 0–1],…]`; `at` là mét, xoay camera vẫn đúng chỗ, không thì `center` là `[ngang, dọc]` 0–1; thông số của từng loại ở [effects.json](../../vfx-post/assets/effects.json). Chỉ chạy trên sân, đủ màu; soi riêng lớp hay nền phẳng thì tắt. Xem [vfx-post](../../vfx-post/SKILL.md) |
+| `post:[{id,kind,name,curve,hold,at,center,…}]` | hiệu ứng trên cả khung hình (`chroma`, `invert`, `flash`, `smear` nhòe một hướng, `edge`, `vignette`, `warp` bẻ nền quanh một điểm…), `start` điền từ bước Màn hình. `curve` là `[[giây, 0–1],…]`; `at` là mét, xoay camera vẫn đúng chỗ, không thì `center` là `[ngang, dọc]` 0–1; thông số của từng loại ở [effects.json](../../vfx-parts/assets/effects.json). Chỉ chạy trên sân, đủ màu; soi riêng lớp hay nền phẳng thì tắt. Xem [screen-and-warp.md](../../vfx-parts/references/screen-and-warp.md) |
 | `msaa` | số mẫu khử răng cưa mép mesh và mép mảnh, mặc định 4; 0 là tắt. Tự tắt khi effect có `fuse` |
 | `fuse:{tên:{alpha:[[giây,độ đặc],…]}}` | các lớp liền nhau có cùng `fuse` được vẽ đặc vào một ảnh riêng rồi phủ lên cảnh với một độ đặc chung |
 | `stage:{plate,camera,walls,wallHeight,standee,fog}` | `walls` là đường gấp khúc [x,z] từ trái sang phải; `standee` là nhân vật cắt rời |
@@ -41,7 +41,7 @@ Mục: [cả effect](#cả-effect) · [một lớp](#một-lớp) · [cách vi�
 | `regions:[{id,name,ref,box,at,scatter,parts,same,off,ok}]` | vùng so với ref. `at` là các ảnh để đo (bỏ trống thì tự chọn lúc sinh, đỉnh, tan), `scatter:true` cho hạt rải. `machine`, `frames_vs_ref`, `power` do máy ghi, đừng sửa tay |
 | `carry:{part:{điều đã phân tích: "lớp nào làm"}}` | bước dựng trả lời từng điều bước trước nói về hình chính (nối, lúc, lớp, mềm), hoặc `"bỏ: lý do"`. `pipeline.py trace` liệt kê chỗ hở |
 | `changes:[{comp,ref,now,why}]` | chỗ cố ý khác ref, hiện thành bảng |
-| `lights:[{at,hdr,curve,k}]` | tối đa bốn đèn hắt lên sân và nhân vật, `curve` theo giây, `k` càng nhỏ lan càng xa (.16) |
+| `lights:[{at,hdr,curve,k}]` | tối đa bốn đèn hắt lên sân và nhân vật, `curve` theo giây, `k` càng nhỏ lan càng xa (.16). `start` điền sẵn từ `space.lights` của bước 3D: ánh hắt (`cast`) và phản chiếu (`mirror`) là việc của đèn và độ bóng của mặt đó, không vẽ thành texture |
 | `stage.actors` | có `shape` thì là khối đơn giản (`capsule, cylinder, sphere, box`), xem [build-3d.md](build-3d.md#2-nhân-vật-là-capsule-hoặc-khối-đơn-giản). Không có thì là nhân vật cắt từ ảnh ref, có hai dáng và chuyển động theo giây; xem mã trong `runtime.js` |
 
 ## Một lớp

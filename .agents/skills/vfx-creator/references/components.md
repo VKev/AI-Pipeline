@@ -105,7 +105,7 @@ Dạng đã chọn ở bước 3D. Dựng xong mà xoay vẫn sai thì gần nh�
 | Lớp biến mất ở vài góc | `fixed`, `plane` mỏng nhìn đúng cạnh | sprite quay về camera, `cross-planes`, hoặc mesh có dày |
 
 - `form3d.py check` tự đo từng texture của tấm quay về camera (`../vfx-3d/scripts/turn.py`) và in `XOAY SAI`. `turnNote` chỉ nói về độ dẹt, không tha được lỗi này. Có lý do thật thì ghi `faceNote`, và nói với người dùng.
-- Quay về camera hay nằm yên: quyết cho từng lớp theo [choose-form.md](../../vfx-3d/references/choose-form.md#quay-về-camera-hay-nằm-yên). Ref nhiều góc thì `angles.py turn` thử từng kiểu trên mọi góc cùng lúc.
+- Quay về camera hay nằm yên: quyết cho từng lớp theo [choose-form.md](../../vfx-3d/references/choose-form.md#facing-or-fixed). Ref nhiều góc thì `angles.py turn` thử từng kiểu trên mọi góc cùng lúc.
 - `angles.py measure`: so từng góc với ref khi ref có nhiều góc, và báo component mất hình, dẹt, chói ở các góc không có ref. Cách đọc và sửa: [angles.md](angles.md).
 - `page.py orbit RA.html xoay.png --t 2.5,4.4,5.3`: cả effect ở sáu góc, mỗi giây một hàng. Xem ở **lúc giữ, lúc nổ, lúc tan**, vì khói lúc tan hay bị bỏ quên.
 - Khối tròn quay về camera thì xếp **thành chùm** ba bốn cụm to nhỏ dính nhau, chùm cách nhau không đều. Rải lẻ và cách đều là ra bông gòn.

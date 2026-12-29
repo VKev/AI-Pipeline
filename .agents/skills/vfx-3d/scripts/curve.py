@@ -1,17 +1,17 @@
-"""Đường 3D, đường ném và curve thời gian: tính ra số dán thẳng vào space.json, effect.json.
+"""3D paths, throws and curves over time: works out numbers to paste into space.json or effect.json.
 
-  python curve.py even  duong.json [--n 24] [--knot .5] [--width .4] [--out ra.json]
-        nắn đường qua các điểm, chia đều theo độ dài, báo chỗ vọt lố, chỗ cong gắt hơn nửa bề dải
-        duong.json: [[x,y,z], …] hoặc {"path": [...]}. --knot 0 đều, .5 bám điểm (nên dùng), 1 vòng rộng
+  python curve.py even  path.json [--n 24] [--knot .5] [--width .4] [--out OUT.json]
+        smooths a path through the points, divides it evenly by length, reports overshoot and bends tighter than half the strip
+        path.json: [[x,y,z], …] or {"path": [...]}. --knot 0 uniform, .5 hugs the points (use this), 1 wide loops
   python curve.py throw --from 0,1,0 --to 3,0,1 (--time .7 | --top 1.6 | --speed 6) [--drag 0] [--gravity 9.8] [--n 8]
-        vận tốc ném để rơi đúng đích, đỉnh cung, và track [[giây, [x,y,z]], …] cho emit.points
-  python curve.py ease  TÊN [--k 2] [--from 0 --to 1] [--tol .008]
-        curve chuẩn đổi ra ít mốc nhất mà runtime nội suy lại vẫn đúng: [[tuổi, trị], …]
+        velocity that lands on the target, top of the arc, and a track [[second, [x,y,z]], …] for emit.points
+  python curve.py ease  NAME [--k 2] [--from 0 --to 1] [--tol .008]
+        a standard curve in as few keys as the runtime needs to play it back correctly: [[age, value], …]
   python curve.py ease  list
 
-Chỉ cần thư viện chuẩn. Dùng cái nào khi nào: ../references/curves.md.
-Đường Catmull-Rom có mốc theo căn khoảng cách, bảng độ dài cung, công thức ném và curve thang máy viết lại theo
-Mathfs (MIT, Copyright (c) Freya Holmér; https://github.com/FreyaHolmer/Mathfs). Toàn văn giấy phép: ../../vfx-creator/references/licenses.md.
+Standard library only. Which one when: ../references/curves.md.
+Catmull-Rom with knots by the root of the distance, arc length table, throw formulas and the lift curve are rewritten after
+Mathfs (MIT, Copyright (c) Freya Holmér; https://github.com/FreyaHolmer/Mathfs). Full licence: ../../vfx-creator/references/licenses.md.
 """
 import argparse
 import json
@@ -26,10 +26,10 @@ size = lambda a: math.sqrt(sum(x * x for x in a))
 mix = lambda a, b, t: a + (b - a) * t
 
 
-# ---------- đường ----------
+# ---------- paths ----------
 
 def spline(P, knot=.5, per=24):
-    """Catmull-Rom qua mọi điểm. knot là số mũ của khoảng cách khi đặt mốc: 0 lố và thắt nút khi điểm thưa dày không đều, .5 không bao giờ thắt nút."""
+    """Catmull-Rom through every point. knot is the power of the distance between keys: 0 overshoots and ties loops when points are unevenly spaced, .5 never does."""
     P = [list(map(float, p)) for p in P]
     P = [p for i, p in enumerate(P) if not i or size(sub(p, P[i - 1])) > 1e-6]
     if len(P) < 3:
@@ -50,7 +50,7 @@ def spline(P, knot=.5, per=24):
 
 
 def table(Q):
-    """Độ dài cộng dồn. Tham số của spline không tỉ lệ với quãng đường, phải tra bảng này mới chia đều được."""
+    """Accumulated length. The parameter of a spline is not proportional to the way travelled, this table is needed to divide it evenly."""
     S = [0.]
     for a, b in zip(Q, Q[1:]):
         S.append(S[-1] + size(sub(b, a)))
@@ -69,7 +69,7 @@ def evenly(Q, n):
 
 
 def bend(E):
-    """Bán kính cong ở từng điểm (vòng tròn qua ba điểm liền nhau)."""
+    """Radius of the bend at every point (circle through three neighbours)."""
     out = [math.inf]
     for a, b, c in zip(E, E[1:], E[2:]):
         u, v, w = size(sub(b, a)), size(sub(c, b)), size(sub(c, a))
@@ -85,20 +85,20 @@ def even(a):
     Q = spline(P, a.knot)
     E = evenly(Q, a.n)
     L = table(Q)[-1]
-    print(f"Dài {L:.3f} m, {a.n} đoạn đều {L / a.n:.3f} m.")
+    print(f"Length {L:.3f} m, {a.n} even pieces of {L / a.n:.3f} m.")
     gaps = [size(sub(q, p)) for p, q in zip(P, P[1:])]
     if len(P) > 2 and max(gaps) > 2.5 * min(gaps):
         off = max(min(size(sub(p, q)) for q in Q) for p in spline(P, 0.))
-        print(f"Điểm thưa dày lệch {max(gaps) / max(min(gaps), 1e-9):.1f} lần: runtime mặc định (knot 0) đi lệch đường này tới {off:.3f} m. Dán đường đã chia đều, hoặc ghi \"knot\": {a.knot:g} ở lớp.")
+        print(f"The spacing of the points differs {max(gaps) / max(min(gaps), 1e-9):.1f} times: the runtime default (knot 0) leaves this path by up to {off:.3f} m. Paste the evenly divided path, or set \"knot\": {a.knot:g} on the layer.")
     R = bend(E)
     if a.width:
         half, tight = a.width / 2, [i for i, r in enumerate(R) if r < a.width / 2]
         r = min(R)
-        print(f"Chỗ cong gắt nhất: bán kính {r:.3f} m ở {R.index(r) / a.n:.0%} đường. Nửa bề dải {half:.3f} m.",
-              f"GẤP MÉP TRONG ở {', '.join(f'{i / a.n:.0%}' for i in tight)}: hẹp dải lại ở đó (profile) hoặc nới góc." if tight else "Không gấp mép.")
+        print(f"Tightest bend: radius {r:.3f} m at {R.index(r) / a.n:.0%} of the path. Half the strip is {half:.3f} m.",
+              f"THE INNER EDGE FOLDS at {', '.join(f'{i / a.n:.0%}' for i in tight)}: make the strip narrower there (profile) or open the bend." if tight else "The edge does not fold.")
     up = [i / a.n for i, (p, q) in enumerate(zip(E, E[1:])) if abs(sub(q, p)[1]) / (size(sub(q, p)) or 1) > .97]
     if up:
-        print(f"Đường đi thẳng đứng quanh {', '.join(f'{x:.0%}' for x in up[:6])}: khung dựng bằng trục đứng sẽ lật ở đó, dùng khung xoay ít nhất (lay để trống, runtime tự làm).")
+        print(f"The path runs upright near {', '.join(f'{x:.0%}' for x in up[:6])}: a frame built from the up axis flips there, use the frame that turns least (leave lay empty, the runtime does it).")
     out = [[round(x, 4) for x in p] for p in E]
     if a.out:
         Path(a.out).write_text(json.dumps(out), encoding="utf-8")
@@ -107,13 +107,13 @@ def even(a):
         print(json.dumps(out))
 
 
-# ---------- ném ----------
+# ---------- throws ----------
 
 def shot(d, T, g, k):
-    """Vận tốc đầu để đi được đoạn d sau T giây, có lực cản tỉ lệ vận tốc (k mỗi giây)."""
+    """Starting velocity to cover d in T seconds with drag proportional to speed (k per second)."""
     if k < 1e-6:
         return [d[0] / T, d[1] / T + g * T / 2, d[2] / T]
-    s = (1 - math.exp(-k * T)) / k                                    # quãng đi được với vận tốc đầu 1 m/s
+    s = (1 - math.exp(-k * T)) / k                                    # distance covered with a start of 1 m/s
     return [d[0] / s, (d[1] + g / k * (T - s)) / s, d[2] / s]
 
 
@@ -125,14 +125,14 @@ def flown(v, t, g, k):
 
 
 def time_of(d, a):
-    """Giây bay từ độ cao đỉnh hoặc từ tốc độ ném."""
+    """Seconds of flight from the height of the top or from the speed."""
     g, k = a.gravity, a.drag
     if a.time:
         return a.time
     if a.top is not None:
         up = a.top - a.start[1]
         if up <= 0 or a.top < a.end[1]:
-            sys.exit("--top là độ cao thế giới của đỉnh cung, phải cao hơn cả điểm ném lẫn đích.")
+            sys.exit("--top is the world height of the top of the arc, it has to be above both the start and the target.")
         peak = lambda T: max(flown(shot(d, T, g, k), T * i / 200, g, k)[1] for i in range(201))
         lo, hi = 1e-2, 20.
         for _ in range(60):
@@ -143,8 +143,8 @@ def time_of(d, a):
     grid = [.02 * 1.03 ** i for i in range(240)]
     best = min(grid, key=need)
     if need(best) > a.speed:
-        sys.exit(f"Tốc độ {a.speed:g} m/s không tới đích. Ít nhất {need(best):.2f} m/s, bay {best:.2f} giây.")
-    lo, hi = .005, best                                               # nghiệm bay thấp; cung cao thì dùng --top
+        sys.exit(f"{a.speed:g} m/s does not reach the target. At least {need(best):.2f} m/s, {best:.2f} s of flight.")
+    lo, hi = .005, best                                               # the low solution; for a high arc use --top
     for _ in range(60):
         m = (lo + hi) / 2
         lo, hi = (m, hi) if need(m) > a.speed else (lo, m)
@@ -159,10 +159,10 @@ def throw(a):
     top = max(at, key=lambda t: flown(v, t, a.gravity, a.drag)[1])
     hit = sub(flown(v, T, a.gravity, a.drag), flown(v, T - 1e-3, a.gravity, a.drag))
     P = [[round(T * i / a.n, 3), [round(x, 3) for x in add(a.start, flown(v, T * i / a.n, a.gravity, a.drag))]] for i in range(a.n + 1)]
-    print(f"Bay {T:.3f} giây. Ném {size(v):.2f} m/s theo ({v[0]:.2f}, {v[1]:.2f}, {v[2]:.2f}), ngẩng {math.degrees(math.asin(v[1] / (size(v) or 1))):.0f}°. "
-          f"Đỉnh cao {a.start[1] + flown(v, top, a.gravity, a.drag)[1]:.2f} m lúc {top:.2f} giây. Chạm đích {size(hit) / 1e-3:.2f} m/s.")
+    print(f"Flies {T:.3f} s. Thrown with {size(v):.2f} m/s along ({v[0]:.2f}, {v[1]:.2f}, {v[2]:.2f}), {math.degrees(math.asin(v[1] / (size(v) or 1))):.0f}° up. "
+          f"Top at {a.start[1] + flown(v, top, a.gravity, a.drag)[1]:.2f} m after {top:.2f} s. Lands with {size(hit) / 1e-3:.2f} m/s.")
     if size(v) > 30:
-        print("Trên 30 m/s: mắt chỉ còn thấy vệt, đặt dải kéo hoặc lùi giờ rơi.")
+        print("Above 30 m/s the eye sees only a streak: use a stretched card or let it land later.")
     print(json.dumps({"track": P}))
 
 
@@ -177,39 +177,39 @@ def bounce(u):
 
 
 def lift(u, k):
-    """Thang máy: đi đều ở giữa, chỉ êm ở hai đầu; k là phần thời gian lấy đà (0..0,5)."""
+    """Lift: steady in the middle, soft at both ends only; k is the share of time for speeding up (0..0.5)."""
     k = min(max(k, 1e-3), .5)
     v = 1 / (1 - k)
-    soft = lambda x: v * (x ** 3 / k ** 2 - x ** 4 / (2 * k ** 3))    # gia tốc bằng 0 ở cả hai mút
+    soft = lambda x: v * (x ** 3 / k ** 2 - x ** 4 / (2 * k ** 3))    # no acceleration at both ends
     return soft(u) if u < k else 1 - soft(1 - u) if u > 1 - k else v * (u - k / 2)
 
 
 def spring(u, k):
-    """Lò xo tắt dần: tới đích, vọt quá, về. k là số lần dao động trong cả đời."""
+    """Damped spring: arrives, overshoots, returns. k is the number of swings in its life."""
     return 1 - math.exp(-5.5 * u) * math.cos(2 * math.pi * k * u)
 
 
-# tên: (hàm, k mặc định, dùng khi)
+# name: (function, default k, use it for)
 EASE = {
-    "out":    (lambda u, k: 1 - (1 - u) ** k, 3, "bung rồi hãm: quãng đi của mảnh, bán kính sóng. k 2 nhẹ, 4–5 rất gắt"),
-    "in":     (lambda u, k: u ** k, 3, "hút vào, lấy đà, rơi: chậm rồi nhanh dần"),
-    "inout":  (lambda u, k: (2 * u) ** k / 2 if u < .5 else 1 - (2 - 2 * u) ** k / 2, 2, "vật nặng dời từ chỗ này sang chỗ kia"),
-    "smooth": (lambda u, k: u * u * (3 - 2 * u), 0, "nối hai trị, vận tốc hai đầu bằng 0"),
-    "smoother": (lambda u, k: u ** 3 * (u * (u * 6 - 15) + 10), 0, "như smooth mà gia tốc cũng bằng 0: camera, vật nối tiếp nhau"),
-    "lift":   (lift, .2, "chạy đều, chỉ êm hai đầu: beam quét, camera bám. k là phần lấy đà"),
-    "expo":   (lambda u, k: (1 - math.exp(-k * u)) / (1 - math.exp(-k)), 5, "nguội, tắt, hãm trong không khí: mỗi quãng mất cùng một tỉ lệ"),
-    "gain":   (lambda u, k: .5 * (2 * u) ** k if u < .5 else 1 - .5 * (2 - 2 * u) ** k, 3, "gắt giữa (k > 1) hoặc chậm giữa, khựng lại (k < 1): ngưỡng, hitstop"),
-    "hump":   (lambda u, k: (4 * u * (1 - u)) ** k, 1, "lên rồi về 0: độ sáng, cỡ một nhịp. k lớn thì nhọn"),
-    "flash":  (lambda u, k: (u / .06 if u < .06 else 1) * math.exp(-k * max(0, u - .06)), 6, "lóe: đầy ngay rồi tắt theo tỉ lệ, đuôi dài"),
-    "back":   (lambda u, k: 1 + (k + 1) * (u - 1) ** 3 + k * (u - 1) ** 2, 1.7, "vọt quá đích một lần rồi về: gai, vòng phép hiện"),
-    "spring": (spring, 2.5, "rung về chỗ: camera bị giật, khiên trúng đòn. k là số lần rung"),
-    "bounce": (lambda u, k: bounce(u), 0, "nảy trên sàn. Chỉ cho độ cao"),
-    "puff":   (lambda u, k: ((u + .02) ** (1 / 3) - .02 ** (1 / 3)) / (1.02 ** (1 / 3) - .02 ** (1 / 3)), 0, "bán kính khối khói khi thể tích nở đều: vọt ở đầu, về sau gần đứng"),
+    "out":    (lambda u, k: 1 - (1 - u) ** k, 3, "bursts and brakes: way of a fragment, radius of a wave. k 2 soft, 4–5 very hard"),
+    "in":     (lambda u, k: u ** k, 3, "pulled in, wind up, fall: slow, then faster"),
+    "inout":  (lambda u, k: (2 * u) ** k / 2 if u < .5 else 1 - (2 - 2 * u) ** k / 2, 2, "something heavy moves from here to there"),
+    "smooth": (lambda u, k: u * u * (3 - 2 * u), 0, "joins two values, no speed at both ends"),
+    "smoother": (lambda u, k: u ** 3 * (u * (u * 6 - 15) + 10), 0, "like smooth, no acceleration either: camera, movements in a row"),
+    "lift":   (lift, .2, "steady with soft ends only: sweeping beam, following camera. k is the share for speeding up"),
+    "expo":   (lambda u, k: (1 - math.exp(-k * u)) / (1 - math.exp(-k)), 5, "cooling, fading, braking in air: every stretch loses the same share"),
+    "gain":   (lambda u, k: .5 * (2 * u) ** k if u < .5 else 1 - .5 * (2 - 2 * u) ** k, 3, "hard in the middle (k > 1) or slow in the middle, holding (k < 1): thresholds, hitstop"),
+    "hump":   (lambda u, k: (4 * u * (1 - u)) ** k, 1, "up and back to 0: brightness, one pulse of size. A larger k is sharper"),
+    "flash":  (lambda u, k: (u / .06 if u < .06 else 1) * math.exp(-k * max(0, u - .06)), 6, "flash: full at once, then fades by shares, long tail"),
+    "back":   (lambda u, k: 1 + (k + 1) * (u - 1) ** 3 + k * (u - 1) ** 2, 1.7, "overshoots once and comes back: spikes, rune circles appearing"),
+    "spring": (spring, 2.5, "swings back into place: jerked camera, shield that was hit. k is the number of swings"),
+    "bounce": (lambda u, k: bounce(u), 0, "bounces on the floor. For height only"),
+    "puff":   (lambda u, k: ((u + .02) ** (1 / 3) - .02 ** (1 / 3)) / (1.02 ** (1 / 3) - .02 ** (1 / 3)), 0, "radius of smoke whose volume grows steadily: jumps at first, nearly stands later"),
 }
 
 
 def slopes(K):
-    """Độ dốc bậc ba đơn điệu ở từng mốc, đúng cách của runtime.js, để mốc in ra chạy lại y như vậy."""
+    """Monotone cubic slope at every key, the way runtime.js does it, so that printed keys play back the same."""
     d = [(b[1] - a[1]) / ((b[0] - a[0]) or 1e-6) for a, b in zip(K, K[1:])]
     m = [d[0]]
     for i in range(1, len(K) - 1):
@@ -237,7 +237,7 @@ def fit(f, tol, most=16):
     G = [i / N for i in range(N + 1)]
     F = [f(u) for u in G]
     span = max(F) - min(F) or 1
-    turn = [i for i in range(1, N) if (F[i] - F[i - 1]) * (F[i + 1] - F[i]) < 0]          # đỉnh và đáy phải là mốc
+    turn = [i for i in range(1, N) if (F[i] - F[i - 1]) * (F[i + 1] - F[i]) < 0]          # peaks and valleys have to be keys
     pick = sorted({0, N, *turn})
     while len(pick) < most:
         K = [[G[i], F[i]] for i in pick]
@@ -254,12 +254,12 @@ def ease(a):
     if a.what == "list" or a.what not in EASE:
         for n, (_, k, use) in EASE.items():
             print(f"{n:9}{'k=%-5g' % k if k else '       '} {use}")
-        return None if a.what == "list" else sys.exit(f"Không có curve {a.what}.")
+        return None if a.what == "list" else sys.exit(f"There is no curve {a.what}.")
     f, k, use = EASE[a.what]
     k = a.k if a.k is not None else k
     g = lambda u: mix(a.lo, a.hi, f(u, k))
     K, err = fit(g, a.tol)
-    print(f"{a.what}{f' k={k:g}' if k else ''}: {use}. {len(K)} mốc, lệch nhiều nhất {err:.1%}. " + (f"Nửa đời đầu đi {abs(g(.5) - g(0)) / abs(g(1) - g(0)):.0%}." if abs(g(1) - g(0)) > .5 * abs(a.hi - a.lo) else ""))
+    print(f"{a.what}{f' k={k:g}' if k else ''}: {use}. {len(K)} keys, at most {err:.1%} off. " + (f"The first half of its life covers {abs(g(.5) - g(0)) / abs(g(1) - g(0)):.0%}." if abs(g(1) - g(0)) > .5 * abs(a.hi - a.lo) else ""))
     print(json.dumps(K))
 
 
@@ -285,10 +285,10 @@ def main():
     if a.cmd == "throw":
         a.start, a.end, a.n = p3(a.start), p3(a.end), a.n or 8
         if len(a.start) != 3 or len(a.end) != 3 or not (a.time or a.top is not None or a.speed):
-            sys.exit("throw cần --from x,y,z --to x,y,z và một trong --time, --top, --speed.")
+            sys.exit("throw needs --from x,y,z --to x,y,z and one of --time, --top, --speed.")
         return throw(a)
     if not a.what:
-        sys.exit("Thiếu tên curve hoặc tệp đường. Xem --help.")
+        sys.exit("The name of a curve or a path file is missing. See --help.")
     if a.cmd == "ease":
         a.lo, a.hi = float(a.start), float(a.end)
         return ease(a)
@@ -297,7 +297,7 @@ def main():
 
 
 if __name__ == "__main__":
-    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+    try:  # the command, its output and its pictures appear on the shared page (journal.py of vfx-pipeline-visualization)
         sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
         import journal
         journal.start(__file__)

@@ -8,7 +8,7 @@ Mục: [Thứ tự](#thứ-tự) · [Một hình hay nhiễu](#một-hình-hay-n
 
 ## Thứ tự
 
-1. **Ảnh có tin được không.** `python ../vfx-post/scripts/clean.py list INPUT_DIR`. Khung bị méo, tách màu thì `warp.py` tự gỡ; khung phải tránh thì chọn khung khác.
+1. **Ảnh có tin được không.** `python ../vfx-parts/scripts/clean.py list INPUT_DIR`. Khung bị méo, tách màu thì `warp.py` tự gỡ; khung phải tránh thì chọn khung khác.
 2. **Part nào đè part nào.** `python ../vfx-parts/scripts/cover.py table INPUT_DIR`: khung nào part đứng một mình.
 3. **Một hình hay nhiễu.** `python scripts/noisefit.py read TAM/warp.json TAM/n`.
 4. **Cắt** những part là hình, **khớp nhiễu** cho những part là nhiễu.

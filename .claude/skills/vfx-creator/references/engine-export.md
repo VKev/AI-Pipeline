@@ -39,7 +39,31 @@ Cách làm từng motion trong Unity và Niagara: tra theo id trong `assets/moti
 
 ## Hậu kỳ
 
-`post`, `shake`, `bloom` của `effect.json` thành Volume, Post Process Material hay Camera Shake: bảng ở [safety-and-cost.md](../../vfx-post/references/safety-and-cost.md#sang-engine).
+`post`, `shake`, `bloom` của `effect.json` thành Volume, Post Process Material hay Camera Shake theo bảng dưới. Riêng part có `carrier: warp`: bước Part ghi `spot` thì là hậu kỳ tại một chỗ như bảng; ghi `object` thì trong engine dựng thành một tấm hoặc mesh thật (dạng ở bước 3D), material đọc ảnh nền rồi dời UV theo nhiễu: Unity URP bật Opaque Texture và dùng node Scene Color, Unreal dùng Refraction hoặc `SceneTexture` trong material trong suốt. Vẽ nó sau vật đục, trước các lớp lửa.
+
+### Chi phí từng loại
+
+| Loại | Giá | Máy yếu |
+|---|---|---|
+| âm bản, chớp, hai tông, tối góc, tông cảnh, hạt nhiễu | gần như không | dùng được |
+| tách màu | ba lần đọc ảnh | dùng được |
+| nhiễu rìa, vạch | vài lần tính nhiễu mỗi điểm ảnh | thay bằng một texture nhiễu |
+| sóng méo | một lần đọc ảnh, thêm bước chép khung hình | hạn chế số vòng cùng lúc |
+| nhòe tỏa tâm, nhòe cả khung | mười sáu lần đọc ảnh | giảm còn tám, chạy ở nửa cỡ |
+| bloom | nhiều lượt thu nhỏ và phóng to | giảm số bậc |
+
+Trên GPU di động, mỗi lượt hậu kỳ riêng là một lần chép cả khung hình. Gộp mọi loại vào **một** lượt như runtime đang làm, và tắt hẳn lượt đó khi không có hiệu ứng nào đang chạy.
+
+### Hiệu ứng màn hình sang engine
+
+| Loại | Unity URP | Unreal |
+|---|---|---|
+| tách màu, tối góc, tông cảnh, hạt nhiễu, bloom | Volume override có sẵn, script kéo `weight` theo curve | Post Process Volume, kéo `Blend Weight` theo curve |
+| âm bản, hai tông, nhiễu rìa, sóng méo, vạch, nhòe tỏa tâm | Full Screen Pass Renderer Feature với một material | Post Process Material trong Blendables |
+| rung, ép khung | Cinemachine Impulse hoặc script | Camera Shake |
+| khựng, chậm nhịp | đổi tốc độ của người đánh và người bị đánh, hoặc `Time.timeScale` | Custom Time Dilation hoặc Global Time Dilation |
+
+Tên tính năng đổi theo phiên bản, kiểm lại trong tài liệu của đúng bản engine đang dùng.
 
 ## Shader
 

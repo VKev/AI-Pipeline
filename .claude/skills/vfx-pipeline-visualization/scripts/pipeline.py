@@ -20,8 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from book import GATED, HERE, LEGACY, RUNTIME, SKILL, SOURCE, Book, layers_of, package, stop
 
 # thứ tự chạy, và câu nói bước đó cho biết gì
-ORDER = [("bbox", "trong ảnh có gì"), ("parts", "gộp thành part và nhóm, mỗi part một đồng hồ"), ("motion", "lực và đường bay 3D của từng part"), ("d3", "part nào là khối 3D, mesh, hay tấm quay về camera"),
-         ("post", "hiệu ứng nào chạy trên cả khung hình: tách màu, chớp, rung, nhiễu rìa; ảnh ref nào vì thế bị méo"),
+ORDER = [("bbox", "trong ảnh có gì"), ("parts", "gộp thành part và nhóm; ánh sáng hắt, phản chiếu, bề mặt, vùng méo tàng hình"),
+         ("post", "screen.py: hiệu ứng nào chạy trên cả khung hình, tách màu, chớp, rung, nhiễu rìa; ảnh ref nào vì thế bị méo"),
+         ("motion", "lực trên mặt ảnh và việc của từng part"), ("d3", "không gian, nguồn sáng, dạng và UV của từng part"),
          ("texture", "part nào cần texture, kiểu gì, hình gì, lấy từ đâu; phần nào để shader"), ("animation", "part nào động nhờ shader đổi texture"), ("creator", "dựng effect chạy được")]
 
 
@@ -39,9 +40,9 @@ def status(folder):
     print(b.path, "" if b.path.exists() else "| chưa có trang")
     for k, what in ORDER:
         v = late.get(k)
-        print(f"  {'xong ' if b.has(k) and not (v or {}).get('hard') else 'KHÓA ' if v and v['hard'] else 'chưa '} {SKILL[k]:14} {what}" + (f" | {made[k]['at'][:16].replace('T', ' ')}" if k in made else "") + (f" | {v['text']}" if v else "") + gated(b, k))
+        print(f"  {'xong ' if b.has(k) and not (v or {}).get('hard') else 'KHÓA ' if v and v['hard'] else 'chưa '} {SKILL[k]:14} {k:9} {what}" + (f" | {made[k]['at'][:16].replace('T', ' ')}" if k in made else "") + (f" | {v['text']}" if v else "") + gated(b, k))
     nxt = next((k for k, _ in ORDER if not b.has(k) or late.get(k, {}).get("hard") or any(w in gated(b, k) for w in ("CHƯA ĐO", "HỎNG"))), None)
-    print("Tiếp theo:", SKILL[nxt] if nxt else "đủ các bước. Viết lời giải thích bằng init, story nếu cần" if not b.has("story") else "đủ các bước")
+    print("Tiếp theo:", f"{SKILL[nxt]}, bước {nxt}" if nxt else "đủ các bước. Viết lời giải thích bằng init, story nếu cần" if not b.has("story") else "đủ các bước")
     loose = [f.name for f in b.path.parent.glob("vfx-*.html") if f != b.path and ".v1" not in f.name] if b.path.parent.exists() else []
     if loose:
         print("Báo cáo rời của bản cũ:", ", ".join(loose) + ("" if b.has("bbox") else ". Gom vào trang bằng lệnh import"))

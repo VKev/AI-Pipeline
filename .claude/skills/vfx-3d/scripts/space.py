@@ -89,11 +89,11 @@ def spread(pts):
 def draft(data, plan):
     """First guess: one component on the burst origin, an ordinary camera. Every number here has to be reviewed."""
     W, H = data['images'][0]['w'], data['images'][0]['h']
-    parted = [dict(id=g['id'], name=g['name'], anchor='HIT', axis='up', members=sorted(set(g['members'])), mode='ref', force=['F0'], why='CHƯA SOÁT: ' + g.get('why', '')) for g in data.get('groups') or []]
-    return dict(camera=dict(horizon_y=round(H * .4), vfov=35, person=[round(H * .8), round(H * .45), 1.75], why='CHƯA SOÁT: chân trời và cỡ người là số đoán.'),
-                anchors={'HIT': dict(px=list(plan['origin']), depth=8, why='CHƯA SOÁT')}, origin='HIT',
-                components=parted or [dict(id='MAIN', name='Hiệu ứng chính', anchor='HIT', axis='up', members=['*'], mode='ref', force=['F0'], why='CHƯA SOÁT: tách thành các component lớn, mỗi chỗ gắn một cái.')], tracks={}, clock='seconds', fps=12,
-                vectors=[dict(id='F0', main=1, kind='blast', at='HIT', time=[.08, 60], strength=10, name='Lực chính', why='CHƯA SOÁT: lực chính đi từ đâu tới đâu, mạnh nhất lúc nào. Viết các vector khác theo nó.')], solids=solids.draft('HIT'), forces=[])
+    parted = [dict(id=g['id'], name=g['name'], anchor='HIT', axis='up', members=sorted(set(g['members'])), mode='ref', force=['F0'], why='NOT REVIEWED: ' + g.get('why', '')) for g in data.get('groups') or []]
+    return dict(camera=dict(horizon_y=round(H * .4), vfov=35, person=[round(H * .8), round(H * .45), 1.75], why='NOT REVIEWED: horizon and size of the person are guesses.'),
+                anchors={'HIT': dict(px=list(plan['origin']), depth=8, why='NOT REVIEWED')}, origin='HIT',
+                components=parted or [dict(id='MAIN', name='Main effect', anchor='HIT', axis='up', members=['*'], mode='ref', force=['F0'], why='NOT REVIEWED: split into the big components, one per place it hangs on.')], tracks={}, clock='seconds', fps=12,
+                vectors=[dict(id='F0', main=1, kind='blast', at='HIT', time=[.08, 60], strength=10, name='Main force', why='NOT REVIEWED: from where to where does the main force go, when does it peak? Write the other vectors after it.')], solids=solids.draft('HIT'), forces=[])
 
 def owners(data, plan):
     """Component of every simulated track. Exact IDs win over patterns, earlier components win over later ones."""
@@ -265,9 +265,9 @@ def build(data, plan, model, times):
         # ---- does it hold up from another angle?
         cloud = [p[1:4] for it in got if it['law'] in VOLUME for p in it['path'] if p[5] > .05] + [p for it in got for p in it.get('line', [])]; s = spread(cloud) if len(cloud) > 3 else None; bad, hint = [], []
         sheet = s and s['flat'] < .4 and s['line'] > .2
-        if sheet: bad.append(f'phẳng: dày chỉ bằng {s["flat"] * 100:.0f}% bề rộng')
+        if sheet: bad.append(f'flat: only {s["flat"] * 100:.0f}% as thick as wide')
         far = [it['id'] for it in got if it['shape'] == 'ring' and it['path'] and not pins.get(it.get('emitter')) and size(cross(sub(it['path'][-1 if over.get(it['id'], {}).get('path') else 0][1:4], home.get(it.get('emitter'), (P0, axis))[0]), norm(home.get(it.get('emitter'), (P0, axis))[1]))) > .35 * max(p[4] for p in it['path'])] if len(got) > 1 else []
-        if far: bad.append('lệch khỏi tâm neo: ' + ', '.join(far[:6]))
+        if far: bad.append('off the centre of the anchor: ' + ', '.join(far[:6]))
         if B: # pieces of a beam: on the line in the picture, so they must be on the line in space too, not beside it at the depth of the anchor
             L = size(sub(B, P0)); a, b = cam.px(P0), cam.px(B); n = math.hypot(b[0] - a[0], b[1] - a[1]) or 1; wrong = []
             for it in got:
@@ -275,32 +275,32 @@ def build(data, plan, model, times):
                 p = max(it['path'], key=lambda q: q[4]); P = p[1:4]; x, y = cam.px(P); u = ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / n / n; aside = abs((x - a[0]) * (b[1] - a[1]) - (y - a[1]) * (b[0] - a[0])) / n
                 t = dot(sub(P, P0), axis); away = size(sub(sub(P, P0), mul(axis, t)))
                 if .15 < u < .9 and aside < .8 * p[4] * cam.F / cam.depth(P) and away > max(.4, .1 * L): wrong.append((away, it['id']))
-            if len(wrong) > 1: bad.append(f'{len(wrong)} khúc nằm trên đường tới {c["toward"]} ở trong ảnh, mà trong không gian lệch khỏi đường đó tới {max(wrong)[0]:.1f} m ({", ".join(k for _, k in wrong[:5])}): đang đứng cùng độ sâu với điểm gắn. Ghi tracks.ID.law là along')
+            if len(wrong) > 1: bad.append(f'{len(wrong)} pieces lie on the path to {c["toward"]} on the picture, but up to {max(wrong)[0]:.1f} m off that path in space ({", ".join(k for _, k in wrong[:5])}): they stand at the depth of the anchor. Set tracks.ID.law to along')
         off = max((e for e in err), default=(0, ''))
-        if off[0] > .12 * H: bad.append(f'{off[1]} lệch ref {off[0]:.0f} px')
+        if off[0] > .12 * H: bad.append(f'{off[1]} is {off[0]:.0f} px off the reference')
         ang = sorted(a for a, l in dirs if l in VOLUME)
         if len(ang) > 3:
             gap = max(b - a for a, b in zip(ang, ang[1:] + [ang[0] + 2 * math.pi]))
-            if gap > math.radians(130) and mode == 'ref': hint.append(f'ref bỏ trống {math.degrees(gap):.0f}° quanh tâm, cân nhắc remake')
+            if gap > math.radians(130) and mode == 'ref': hint.append(f'the reference leaves {math.degrees(gap):.0f}° round the centre empty, consider remake')
         move = [math.hypot(*off2(b, a)) for t in mine for a, b in zip(t['boxes'], t['boxes'][1:]) if a and b and model.role[t['id']] in ('burst', 'debris', 'ray', 'smoke')]
-        if move and sorted(move)[len(move) // 2] < 2 and mode == 'ref': hint.append('ref gần như không cho thấy chuyển động, cân nhắc remake')
+        if move and sorted(move)[len(move) // 2] < 2 and mode == 'ref': hint.append('the reference shows hardly any movement, consider remake')
         for e in c.get('emitters', []) if mode == 'remake' else []:
             q = [it for it in got if it.get('emitter') == e['id']]
             if e['law'] == 'vortex': # seen along the axis the arms must still be countable, seen from the side the dish must not be a line
                 z = [abs(dot(sub(p[1:4], P0), basis(e['axis'] if isinstance(e.get('axis'), list) else axis)[0])) for it in q for p in it['path'] if p[5] > .05]; r = max((size(sub(p[1:4], P0)) for it in q for p in it['path']), default=1)
-                if z and max(z) < .18 * r: bad.append(f'{e["id"]}: xoáy dẹt như đĩa giấy, thêm depth')
-            if e['law'] == 'cyclone' and len(q) >= 40 and e.get('arms', 9) > 3 and (hole := cyclone.gap(e, q, winds[e['wind']], clk)) > 175: bad.append(f'{e["id"]}: có lúc hở {hole:.0f}° quanh trục, nhìn từ trên không thành vòng')
-            if (w := even(e, q, clk)): hint.append(f'{e["id"]} đều như máy: {w}')
+                if z and max(z) < .18 * r: bad.append(f'{e["id"]}: the whirl is as flat as a paper plate, add depth')
+            if e['law'] == 'cyclone' and len(q) >= 40 and e.get('arms', 9) > 3 and (hole := cyclone.gap(e, q, winds[e['wind']], clk)) > 175: bad.append(f'{e["id"]}: at times a gap of {hole:.0f}° round the axis, from the top it is no ring')
+            if (w := even(e, q, clk)): hint.append(f'{e["id"]} is as regular as a machine: {w}')
         for k, q in pins.items():
-            if q and q.get('dead'): bad.append(f'{k}: không hạt nào sống ở ảnh có hộp nó theo, sửa time hoặc life')
-            elif q and q.get('off', 0) > .6 and next(e['law'] for e in c['emitters'] if e['id'] == k) not in ('along', 'rise'): hint.append(f'{k}: hộp nằm lệch một phía so với nguồn {q["off"]} nửa hộp. Đám bay lệch về phía đó thì nghiêng axis, hẹp cone, hoặc đặt at đúng nguồn; đừng dời nguồn')
-            elif q and not .4 < q['grow'] < 2.5 and next(e['law'] for e in c['emitters'] if e['id'] == k) != 'along': hint.append(f'{k}: khai rộng lệch {q["grow"]} lần so với hộp, sửa radius')
+            if q and q.get('dead'): bad.append(f'{k}: no particle is alive on the pictures that show its boxes, change time or life')
+            elif q and q.get('off', 0) > .6 and next(e['law'] for e in c['emitters'] if e['id'] == k) not in ('along', 'rise'): hint.append(f'{k}: its boxes lie {q["off"]} half boxes to one side of the source. A cloud that flies to that side: tilt axis, narrow cone, or set at to the right source. Do not move the source')
+            elif q and not .4 < q['grow'] < 2.5 and next(e['law'] for e in c['emitters'] if e['id'] == k) != 'along': hint.append(f'{k}: declared {q["grow"]} times off the width of its boxes, change radius')
         rows, E = [], c.get('emitters', []) if mode == 'remake' else []
         for w in {e['wind'] for e in E if e.get('layer')}: # the body in layers: they must slide over each other, and the eye must be able to follow
             b, h, rows = cyclone.strata(winds[w]); bad += b; hint += h; idle = [l['id'] for l in winds[w].q['layers'] if l['id'] not in {e.get('layer') for e in E}]
-            if idle: bad.append(f'tầng {", ".join(idle)} khai trong gió {w} mà không emitter nào chạy theo')
+            if idle: bad.append(f'layer {", ".join(idle)} is declared in wind {w} but no emitter follows it')
         for e in E: # a wall that turns in one piece
-            if e['law'] == 'cyclone' and not e.get('dish') and e.get('count', 0) >= 90 and max(map(abs, forces.pair(e.get('off', 0)))) < .12 and not winds[e['wind']].q.get('layers'): hint.append(f'{e["id"]}: vách của {e["wind"]} quay một tốc độ như nón sơn. Khai layers cho gió: nền chậm, lọn lớn vừa, sợi mảnh nhanh')
+            if e['law'] == 'cyclone' and not e.get('dish') and e.get('count', 0) >= 90 and max(map(abs, forces.pair(e.get('off', 0)))) < .12 and not winds[e['wind']].q.get('layers'): hint.append(f'{e["id"]}: the wall of {e["wind"]} turns at one speed like a painted cone. Give the wind layers: slow base, large strands in between, thin fast threads')
         comps.append(dict(id=c['id'], pins={k: q for k, q in pins.items() if q}, name=c['name'], **({'shot': c['shot']} if c.get('shot') else {}), mode=mode, strata=rows, keep=c.get('keep', ''), anchor=c['anchor'], at=[round(v, 3) for v in P0], axis=[round(v, 4) for v in axis], toward=c.get('toward'), why=c.get('why', ''), emitters=c.get('emitters', []) if mode == 'remake' else [],
                           members=[t['id'] for t in data['tracks'] if own.get(t['id']) == c['id']], count=len(got), replaced=len(mine) if mode == 'remake' else 0, flat=round(s['flat'], 2) if s else None, radius=round(s['rms'], 2) if s else None, err=off[0], bad=bad, hint=hint))
         items += got
@@ -314,7 +314,7 @@ def even(e, q, clk=None):
     T = [[clk.sec(p[0]) if clk else p[0] for p in it['path']] for it in q]
     cv = lambda v: (lambda m: math.sqrt(sum((x - m) ** 2 for x in v) / len(v)) / m if m > 1e-9 else 0)(sum(v) / len(v)); born = sorted(t[0] for t in T); gap = [b - a for a, b in zip(born, born[1:])]
     way = [sum(size(sub(b[1:4], a[1:4])) for a, b in zip(it['path'], it['path'][1:])) / max(1e-6, t[-1] - t[0]) for it, t in zip(q, T)]; soft = e.get('kind') in ('plume', 'haze') or e['law'] in ('rise', 'seep'); lim = (.6, .22, .22, .22) if soft else (.35, .08, .1, .1)
-    got = (cv(gap), cv([t[-1] - t[0] for t in T]), cv(way), cv([max(p[4] for p in it['path']) for it in q])); say = ('nhịp sinh', 'thời gian sống', 'tốc độ', 'cỡ')
-    return ', '.join(f'{n} chỉ lệch {100 * g:.0f}%' for n, g, l in zip(say, got, lim) if g < l and (l != lim[0] or born[-1] - born[0] > .2))
+    got = (cv(gap), cv([t[-1] - t[0] for t in T]), cv(way), cv([max(p[4] for p in it['path']) for it in q])); say = ('birth rhythm', 'life', 'speed', 'size')
+    return ', '.join(f'{n} differs by only {100 * g:.0f}%' for n, g, l in zip(say, got, lim) if g < l and (l != lim[0] or born[-1] - born[0] > .2))
 
 def off2(b, a): return b[0] + b[2] / 2 - a[0] - a[2] / 2, b[1] + b[3] / 2 - a[1] - a[3] / 2

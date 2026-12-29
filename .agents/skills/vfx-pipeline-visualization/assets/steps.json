@@ -53,7 +53,8 @@
    "Trong một nhóm, gộp các ID cùng dáng, cùng luật bay, cùng đồng hồ.",
    "Chỉ tách khi nêu được lý do: khác hình, khác kiểu dựng, khác đồng hồ, khác chuyển động, khác màu, khác cỡ.",
    "Tìm lớp không có hộp, như quầng sáng và ánh hắt sàn, bằng cách trừ với ảnh không có effect.",
-   "Tìm component được dùng lại: bỏ màu, xoay về cùng trục, lật thử, so ở cùng tuổi. Ghi nguồn, mọi chỗ dùng, mỗi chỗ đổi gì."
+   "Tìm component được dùng lại: bỏ màu, xoay về cùng trục, lật thử, so ở cùng tuổi. Ghi nguồn, mọi chỗ dùng, mỗi chỗ đổi gì.",
+   "Tách thứ không ai vẽ ra khỏi thứ có vẽ: quầng, ánh hắt lên bề mặt, ảnh phản chiếu, vùng méo tàng hình, hiệu ứng màn hình. Mỗi bề mặt gần effect ghi nó nhám hay bóng."
   ],
   "done": "Mỗi hộp thuộc đúng một part, part nào cũng có lý do tách, cổng Part đã qua và part lớn đã có người nhìn.",
   "avoid": [
@@ -64,6 +65,31 @@
   "out": "nhóm và part trên trang này",
   "skill": "vfx-parts",
   "cmd": "python scripts/parts.py render INPUT_DIR parts.json"
+ },
+ {
+  "id": "post",
+  "name": "Màn hình",
+  "needs": "post",
+  "ask": "Cái gì xảy ra với cả khung hình, không phải với một vật trong cảnh?",
+  "do": [
+   "Che effect lại, chỉ nhìn bốn góc khung: khung nào góc đổi màu, sáng lên, vặn đi thì khung đó có hiệu ứng màn hình.",
+   "Đo từng khung: độ sáng, khung âm bản, kênh đỏ và lam lệch nhau bao xa ở giữa và ở rìa, nhiễu màu ở rìa, camera có dời không.",
+   "Nêu được chạm, nổ, gồng nào gây ra nó. Không có gì gây ra thì bỏ. Sau bước 3D, lệnh settle treo nó vào đúng lực và điểm gắn.",
+   "Lên đỉnh ngay khung chạm, tắt trong vài phần mười giây. Chỉ cảnh báo và gồng mới lên từ từ.",
+   "Mọi loại hay dùng đều phải trả lời: dùng, hoặc bỏ vì sao.",
+   "So mẫu chạy trên trang với đúng ảnh ref đó rồi mới chốt số.",
+   "Ghi ảnh ref nào sạch, ảnh nào phải gỡ méo, ảnh nào phải tránh: bước Texture và Animation chỉ lấy hình ở ảnh còn tin được."
+  ],
+  "done": "Tắt từng hiệu ứng đều thấy cú đánh nhẹ đi, chỗ giữa khung lúc nào cũng đọc được, và ảnh gỡ méo ra thì nền thẳng lại.",
+  "avoid": [
+   "Dựng nhiễu rìa hay lệch màu thành một lớp trong cảnh: xoay camera là lộ tấm.",
+   "Để tách màu suốt effect ở mức mạnh: mỏi mắt, chữ không đọc được.",
+   "Quá ba lần chớp trong một giây: nguy hiểm cho người nhạy cảm ánh sáng.",
+   "Dùng hậu kỳ để che hình còn yếu."
+  ],
+  "out": "danh sách hiệu ứng màn hình với lúc nào, mạnh cỡ nào, thông số; tình trạng từng ảnh ref. Giây, điểm gắn và lực điền sau bước 3D",
+  "skill": "vfx-parts",
+  "cmd": "python scripts/screen.py render INPUT_DIR screen.json"
  },
  {
   "id": "motion",
@@ -114,31 +140,6 @@
   "out": "không gian 3D, mô phỏng chuyển động, dạng và UV của từng part",
   "skill": "vfx-3d",
   "cmd": "python scripts/shape.py render INPUT_DIR 3d.json"
- },
- {
-  "id": "post",
-  "name": "Màn hình",
-  "needs": "post",
-  "ask": "Cái gì xảy ra với cả khung hình, không phải với một vật trong cảnh?",
-  "do": [
-   "Che effect lại, chỉ nhìn bốn góc khung: khung nào góc đổi màu, sáng lên, vặn đi thì khung đó có hiệu ứng màn hình.",
-   "Đo từng khung: độ sáng, khung âm bản, kênh đỏ và lam lệch nhau bao xa ở giữa và ở rìa, nhiễu màu ở rìa, camera có dời không.",
-   "Mỗi hiệu ứng gắn với một lực: chạm, nổ, gồng. Không có lực nào gây ra thì bỏ.",
-   "Lên đỉnh ngay khung chạm, tắt trong vài phần mười giây. Chỉ cảnh báo và gồng mới lên từ từ.",
-   "Mọi loại hay dùng đều phải trả lời: dùng, hoặc bỏ vì sao.",
-   "So mẫu chạy trên trang với đúng ảnh ref đó rồi mới chốt số.",
-   "Ghi ảnh ref nào sạch, ảnh nào phải gỡ méo, ảnh nào phải tránh: bước Texture và Animation chỉ lấy hình ở ảnh còn tin được."
-  ],
-  "done": "Tắt từng hiệu ứng đều thấy cú đánh nhẹ đi, chỗ giữa khung lúc nào cũng đọc được, và ảnh gỡ méo ra thì nền thẳng lại.",
-  "avoid": [
-   "Dựng nhiễu rìa hay lệch màu thành một lớp trong cảnh: xoay camera là lộ tấm.",
-   "Để tách màu suốt effect ở mức mạnh: mỏi mắt, chữ không đọc được.",
-   "Quá ba lần chớp trong một giây: nguy hiểm cho người nhạy cảm ánh sáng.",
-   "Dùng hậu kỳ để che hình còn yếu."
-  ],
-  "out": "danh sách hiệu ứng màn hình với curve theo giây, thông số, lực gây ra; tình trạng từng ảnh ref",
-  "skill": "vfx-post",
-  "cmd": "python scripts/post.py render INPUT_DIR post.json"
  },
  {
   "id": "texture",

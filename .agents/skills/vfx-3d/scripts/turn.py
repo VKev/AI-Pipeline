@@ -1,28 +1,28 @@
-"""Xoay thử một texture: hình nào chịu được việc luôn quay mặt về camera, hình nào đổi góc nhìn là sai.
+"""Turns a texture as a test: which drawing survives facing the camera all the time, which one is wrong from another angle?
 
-  python turn.py TEXTURE.png --grid 4,2                     đo từng ô, coi như sprite quay hẳn về camera
-  python turn.py TEXTURE.png --grid 1,4 --form strip        coi như dải: chỉ được thẳng, chỗ cong để đường đi lo
-  python turn.py TEXTURE.png --grid 4,2 --out TAM/xoay.png  xếp hình quanh một vòng sàn rồi xoay camera 5 góc, nhìn là thấy sai
+  python turn.py TEXTURE.png --grid 4,2                        measures every cell as a camera facing sprite
+  python turn.py TEXTURE.png --grid 1,4 --form strip           as a strip: only straight drawings, the path does the bending
+  python turn.py TEXTURE.png --grid 4,2 --out SCRATCH/turn.png puts the drawings round a ring on the floor and turns the camera through 5 angles
 
-Tấm quay về camera chỉ đúng khi hình không mang theo hướng nhìn nào. Bốn thứ hay bị vẽ sẵn vào ô và lộ ra lúc xoay:
-  cong   liềm, móc, đuôi vẩy: chỗ cong là của ĐƯỜNG ĐI trong không gian, không phải của tờ giấy
-  đuôi   khối nặng một đầu, vuốt về một bên: đuôi phải chỉ theo hướng gió, mà gió thì đổi hướng khi xoay camera
-  dẹt    vòng, đĩa vẽ thành elip: phối cảnh của đúng một góc nhìn
-  dài    có trục riêng: phải khóa trục đó vào hướng thật (streak, spike, strip, upright)
-Cần numpy, Pillow.
+A camera facing card is right only when its drawing carries no view of its own. Four things are often painted in and show when the camera turns:
+  bend   sickle, hook, flicked tail: the bend belongs to the PATH in space, not to the sheet
+  tail   heavy at one end, drawn out to one side: a tail points along the wind, and the wind changes its side when the camera turns
+  flat   ring or disc drawn as an ellipse: the perspective of exactly one view
+  long   it has an axis: lock that axis to a real direction (streak, spike, strip, upright)
+Needs numpy and Pillow.
 """
 import argparse, math, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
 
-AXIS = ("strip", "trail", "streak", "spike", "upright", "plume", "path", "velocity", "radial")   # đã khóa một trục vào hướng thật
+AXIS = ("strip", "trail", "streak", "spike", "upright", "plume", "path", "velocity", "radial")   # one axis is already locked to a real direction
 LIMIT = dict(low=2.4, long=1.7, soft=1.55, bend=.09, skew=.42, axis_bend=.07)
-SHARE = .3                                    # quá ngần này số ô hỏng thì cả tờ hỏng; vài ô rách lúc tan thì bỏ qua
+SHARE = .3                                    # more bad cells than this and the sheet is bad; a few torn cells at the end do not count
 
 
 def cells(src, grid=(1, 1), size=128):
-    """Alpha của từng ô, đọc từ trái qua phải, trên xuống dưới. Ảnh không có alpha thì lấy độ sáng."""
+    """Alpha of every cell, left to right, top to bottom. A picture without alpha uses its brightness."""
     im = src if isinstance(src, Image.Image) else Image.open(src)
     a = np.asarray((im.getchannel("A") if "A" in im.getbands() else im.convert("L")), np.float32) / 255
     w, h = a.shape[1] // grid[0], a.shape[0] // grid[1]
@@ -36,8 +36,8 @@ def cells(src, grid=(1, 1), size=128):
 
 
 def measure(a, aspect=None):
-    """long: dài gấp mấy lần rộng. bend: độ võng của trục giữa chia cho chiều dài. skew: khối dồn về một đầu. hole: rỗng ở tâm.
-    aspect: rộng / cao thật của tấm khi dựng, nếu khác tỉ lệ của ô."""
+    """long: length over width. bend: sag of the middle axis over its length. skew: weight at one end. hole: empty in the centre.
+    aspect: real width / height of the card when built, if it differs from the cell."""
     m = np.where(a > .2, a, 0)
     if m.sum() < 12:
         return None
@@ -60,33 +60,33 @@ def measure(a, aspect=None):
     skew = abs(np.average(u ** 3, weights=w)) / max(np.average(u ** 2, weights=w) ** 1.5, 1e-6)
     r = np.hypot(u / max(u.std(), 1e-6), s / max(s.std(), 1e-6))
     core = (r < .45).sum() / max(1, math.pi * (.45 * u.std()) * (.45 * s.std()))
-    lie = "up" if abs(v[1, 1]) > .9 else "flat" if abs(v[0, 1]) > .9 else ""           # trục dài đứng, nằm ngang hay chéo
+    lie = "up" if abs(v[1, 1]) > .9 else "flat" if abs(v[0, 1]) > .9 else ""           # long axis upright, flat or slanted
     return dict(lie=lie, long=round(long, 2), bend=round(float(bend), 3), skew=round(float(skew), 2), hole=bool(core < .35))
 
 
 def verdict(q, form="sprite", mirror=False):
-    """Danh sách lỗi khi hình này quay mặt về camera. Rỗng là chịu được mọi góc.
-    form "stand": tấm quay về camera nhưng không tấm nào bị xoay nghiêng, nên trên dưới của ô luôn là trên dưới thật.
-    mirror: một nửa số tấm lật ngang, đuôi không còn cùng ngả về một phía."""
+    """What is wrong when this drawing faces the camera. Empty: it survives every angle.
+    form "stand": faces the camera but no card is rolled, so up and down of the cell are up and down for real.
+    mirror: half of the cards are flipped, so tails do not all lean to one side."""
     if not q:
         return []
-    low = form == "stand" and q["lie"] == "flat"                      # đống thấp nằm ngang: xoay quanh trục đứng vẫn là đống thấp
+    low = form == "stand" and q["lie"] == "flat"                      # a low heap lying flat: turned round the upright axis it is still a low heap
     if form in AXIS or form == "stand" and q["lie"] == "up":
-        return [f"cong sẵn {q['bend'] * 100:.0f}% chiều dài"] if q["long"] > 1.4 and q["bend"] > LIMIT["axis_bend"] else []
+        return [f"bent by {q['bend'] * 100:.0f}% of its length"] if q["long"] > 1.4 and q["bend"] > LIMIT["axis_bend"] else []
     out = []
     if q["hole"] and q["long"] > 1.25:
-        out.append(f"vòng vẽ dẹt {q['long']:.1f} lần, là phối cảnh của một góc nhìn")
+        out.append(f"a ring drawn {q['long']:.1f} times flatter, the perspective of one view")
     elif q["long"] > LIMIT["low" if low else "long"]:
-        out.append(f"dài gấp {q['long']:.1f} lần rộng mà không khóa trục")
+        out.append(f"{q['long']:.1f} times as long as wide without a locked axis")
     if q["long"] > LIMIT["soft"] and q["bend"] > LIMIT["bend"]:
-        out.append(f"cong sẵn {q['bend'] * 100:.0f}% chiều dài")
+        out.append(f"bent by {q['bend'] * 100:.0f}% of its length")
     if q["long"] > 1.4 and q["skew"] > LIMIT["skew"] and not (low and mirror):
-        out.append("nặng một đầu, vuốt đuôi về một bên")
+        out.append("heavy at one end, tail drawn out to one side")
     return out
 
 
 def judge(src, grid=(1, 1), form="sprite", aspect=None, use=None, mirror=False):
-    """(phần ô hỏng, các lý do hay gặp nhất). use: chỉ xét những ô này."""
+    """(share of bad cells, most common reasons). use: look at these cells only."""
     C = cells(src, grid)
     R = [verdict(q, form, mirror) for i, c in enumerate(C) if (use is None or i in use) and (q := measure(c, aspect))]
     said = {}
@@ -97,13 +97,13 @@ def judge(src, grid=(1, 1), form="sprite", aspect=None, use=None, mirror=False):
 
 
 def ring(src, grid, out, count=9, S=300):
-    """Xếp các ô quanh một vòng nằm sàn, chụp 5 góc. Hình chịu được xoay thì vẫn ra một vành; hình cong sẵn thì mỗi tấm chỉ một ngả."""
+    """Puts the cells round a ring on the floor, seen from 5 angles. A drawing that survives still forms a ring, a bent one leans its own way on every card."""
     im = src if isinstance(src, Image.Image) else Image.open(src)
     im = im.convert("RGBA")
     w, h = im.width // grid[0], im.height // grid[1]
     C = [im.crop((i * w, j * h, i * w + w, j * h + h)) for j in range(grid[1]) for i in range(grid[0])]
     C = [c.crop(c.getchannel("A").point(lambda v: 255 * (v > 40)).getbbox()) for c in C if np.asarray(c)[..., 3].mean() > 2] or C
-    C = [c for c in C if max(c.size) > .35 * max(w, h)] or C                        # bỏ khung gần tan hết
+    C = [c for c in C if max(c.size) > .35 * max(w, h)] or C                        # leave out the nearly dissolved cells
     views = [(0, 16), (60, 16), (120, 8), (200, 16), (0, 50)]
     sheet = Image.new("RGB", (len(views) * (S + 4), S), (24, 26, 32))
     from PIL import ImageDraw
@@ -129,29 +129,29 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src")
     ap.add_argument("--grid", default="1,1")
-    ap.add_argument("--form", default="sprite", help="sprite, stand (quay về camera, không tấm nào xoay nghiêng), hoặc dạng có khóa trục: strip, streak, spike, upright, plume")
-    ap.add_argument("--aspect", type=float, help="rộng / cao của tấm khi dựng")
+    ap.add_argument("--form", default="sprite", help="sprite, stand (faces the camera, no card is rolled), or a form with a locked axis: strip, streak, spike, upright, plume")
+    ap.add_argument("--aspect", type=float, help="width / height of the card when built")
     ap.add_argument("--out")
     a = ap.parse_args()
     grid, bad, n = tuple(int(v) for v in a.grid.split(",")), 0, 0
     for i, c in enumerate(cells(a.src, grid)):
         q = measure(c, a.aspect)
         if not q:
-            print(f"ô {i}: trống")
+            print(f"cell {i}: empty")
             continue
         e = verdict(q, a.form)
         n, bad = n + 1, bad + bool(e)
-        print(f"ô {i}: {'SAI KHI XOAY' if e else 'CHỊU ĐƯỢC'} | dài {q['long']} | võng {q['bend'] * 100:.0f}% | dồn {q['skew']} | {'; '.join(e) or 'không mang hướng nhìn nào'}")
+        print(f"cell {i}: {'WRONG WHEN TURNED' if e else 'SURVIVES'} | long {q['long']} | bend {q['bend'] * 100:.0f}% | skew {q['skew']} | {'; '.join(e) or 'carries no view of its own'}")
     if a.out:
         ring(a.src, grid, a.out)
     bad = bad > SHARE * n
     if bad:
-        print("Tách hình ra: khối tròn để quay về camera, phần cong và đuôi vẽ THẲNG rồi cho chạy trên dải `band` hoặc `path` uốn theo đường thật.")
+        print("Split the drawing: the round mass faces the camera, bend and tail are drawn STRAIGHT and run on a `band` or `path` that follows the real course.")
     sys.exit(1 if bad else 0)
 
 
 if __name__ == "__main__":
-    try:  # lệnh, kết quả in ra và ảnh của lần chạy này hiện ở trang chung (journal.py của vfx-pipeline-visualization)
+    try:  # the command, its output and its pictures appear on the shared page (journal.py of vfx-pipeline-visualization)
         sys.path.append(str(Path(__file__).resolve().parents[2] / "vfx-pipeline-visualization" / "scripts"))
         import journal
         journal.start(__file__)

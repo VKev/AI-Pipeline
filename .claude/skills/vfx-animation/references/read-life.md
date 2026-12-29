@@ -19,7 +19,7 @@ Mở băng hình ra nhìn trước, đọc số sau. Hàng trên là ref, hàng 
 |---|---|---|
 | vẫn hình cũ ở quá nửa số bước | cùng một hình đang dời và mòn | một hình, `warp` hoặc `flow`, `dissolve` |
 | uốn từ 0,08 | từng chỗ trôi một hướng | `warp` nhiễu to trôi theo hướng đo được, ngọn mạnh hơn gốc; dời cả tấm là sai |
-| đổi hẳn ở phần lớn số bước | hai lớp trở lên đang dính nhau, hoặc nhiều mảng lệch giờ | tách tiếp ([peel-layers.md](../../vfx-parts/references/peel-layers.md)); vẫn thế thì nhiều hạt của 3–4 hình lệch giờ; cuối cùng mới `flipbook` |
+| đổi hẳn ở phần lớn số bước | hai lớp trở lên đang dính nhau, hoặc nhiều mảng lệch giờ | tách tiếp ([layers.md](../../vfx-parts/references/layers.md)); vẫn thế thì nhiều hạt của 3–4 hình lệch giờ; cuối cùng mới `flipbook` |
 | diện tích tụt mà bề dày giữ | mất từng mảng | lỗ, chỗ đứt vẽ sẵn trong ô, hoặc `dissolve` nhiễu to |
 | diện tích và bề dày cùng tụt | mảnh dần thành sợi rồi hết | thu khoảng cách tới mép, không hạ alpha |
 | diện tích giữ mà chỗ đặc nhất tụt | nhạt đi | hạ alpha |

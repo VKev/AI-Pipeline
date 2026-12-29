@@ -1,207 +1,195 @@
 ---
 name: vfx-3d
-description: Dựng lại một VFX trong không gian 3D từ bước BBox, Part và Motion. Tính camera, điểm gắn, vector lực và mô phỏng đường bay bằng mét, rồi chọn cho từng part một kiểu hình học (quad billboard quay về camera, quad khóa một trục, mesh phẳng không quay về camera, Crossed Planes, mesh 3D kéo dài như nón, trụ, vòm, dải, hoặc khối đặc) kèm UV (u, v chạy theo đâu, lặp hay kẹp, trượt về phía nào), sao cho góc nào nhìn vào cũng tự nhiên. Dùng khi hỏi chỗ nào cần billboard, mesh, cone, cylinder, crossed planes, model 3D, trải UV thế nào; khi cần đường bay 3D, vị trí theo mét, camera của ref; khi effect bị phẳng, lộ tấm, hở miệng ống, mất hình lúc xoay camera; hoặc là bước của quy trình VFX sau vfx-motion, trước vfx-post. Chỉ phân tích và mô phỏng, không dựng effect. Lực trên ảnh 2D là việc của vfx-motion, hình vẽ trong ô là vfx-texture.
-compatibility: Python 3.10+ và Pillow. turn.py cần thêm numpy. Các thư mục skill vfx-* phải nằm cạnh nhau.
+description: Rebuilds a VFX in 3D space from its BBox, Part and Motion steps. Solves the camera, places anchors, forces, solid bodies and lamps in metres, simulates the flight paths, then gives every part one kind of geometry, camera facing quad, axis locked quad, flat mesh that does not face the camera, crossed planes, stretched 3D mesh such as cone, cylinder, dome or band, or solid, with its UV, so that the effect holds from every angle. Light on a floor or body and its reflection become a lamp plus the material of that surface. Use when the user asks where a billboard, mesh, cone, cylinder, crossed planes or 3D model is needed, how to unwrap UVs, for 3D paths, positions in metres, lights or the camera of a reference, when an effect looks flat, shows its cards, sits beside its axis or disappears as the camera turns, or as the pipeline step after vfx-motion and before vfx-texture. Analysis and simulation only. Forces on the 2D picture are vfx-motion, the drawing inside a card is vfx-texture, building is vfx-creator.
+compatibility: Python 3.10+ with Pillow, numpy for arc.py, turn.py and views.py. The sibling vfx-* skill folders must sit next to this one.
 ---
 
 # VFX 3D
 
-Trả lời ba câu, theo đúng thứ tự: **mọi thứ đứng ở đâu và bay thế nào trong không gian? Mỗi part tồn tại bằng hình học gì? UV của nó chạy ra sao?** Câu nào cũng phải đúng khi camera đi vòng, không chỉ ở góc ref.
+Answers three questions, in this order: **where does everything stand and how does it fly? What geometry does each part exist as? How does its UV run?** Every answer has to hold when the camera walks around, not only in the view of the reference.
 
 | | |
 |---|---|
-| Đọc | bước BBox, Part, Motion của `INPUT_DIR/.output/vfx-pipeline-visualization.html`. Thiếu bước nào thì chạy skill của bước đó trước |
-| Ghi | bước 3D của chính trang đó. Không tạo HTML nào khác |
-| Tệp làm việc | `TAM/3d.json`, trong thư mục tạm, ngoài `.output` |
-| Cổng | `python ../vfx-pipeline-visualization/scripts/gate.py d3 INPUT_DIR --save`. Bước sau chỉ ghi được khi cổng này QUA ([gates.md](../vfx-pipeline-visualization/references/gates.md)) |
-| Bước kế | `vfx-post` |
+| Reads | steps BBox, Part and Motion of `INPUT_DIR/.output/vfx-pipeline-visualization.html`. A step is missing: run its skill first |
+| Writes | step 3D of the same page. No other HTML |
+| Working file | `SCRATCH/3d.json`, outside `.output` |
+| Gate | `python ../vfx-pipeline-visualization/scripts/gate.py d3 INPUT_DIR --save`. Later steps cannot write before it passes |
+| Next | `python ../vfx-parts/scripts/screen.py settle INPUT_DIR`, which hangs the screen effects on the forces and anchors found here. Then `vfx-texture` |
 
-Đường dẫn script tính từ thư mục skill này.
+Paths are relative to this skill. Write names, reasons and notes in the user's language: they are shown on the page.
 
-**Số part là việc của `vfx-parts`, không phải ở đây.** Bốn mươi tia lửa mà bước Part ghi là một part thì ở đây là **một** dòng: một quad vẽ sẵn cả chùm, một mesh có vân trượt, hoặc một emitter. Mục `carrier`, `copies` của part nói là cái nào. Thấy sai thì quay lại sửa bước Part, đừng tự tách.
+## Rules that always hold
 
-## Bảy kiểu
+- **The number of parts is settled in `vfx-parts`.** Forty sparks that the Part step calls one part are **one** line here: one quad, one mesh with a sliding texture, or one emitter. `carrier` and `copies` say which. Wrong split: repair the Part step.
+- **Matching the reference view proves nothing.** Every point on one line of sight looks the same there, and a sphere, a shallow dome and a flat card give one and the same picture. Turn the view before believing a place or a form.
+- **Effects already built in this project are old and may be wrong.** Analyse the pictures at hand, never copy forms or numbers from another effect's page and never cite one in `why`. The **Kind** line on top of a reference says how far to trust it: *Knowledge* and *Method* hold for every effect, *Experience* (EXP) comes from one effect or one game and is measured again before use.
 
-Hỏi: *camera đi vòng thì cái gì đứng yên?*
+## Seven kinds of geometry
 
-| `face` | Kiểu | Chọn khi | Dạng (`form`) | UV thường là | Góc nó hỏng |
+Ask: *what stands still when the camera walks around it?*
+
+| `face` | Kind | Choose it when | Forms | Usual UV | Where it breaks |
 |---|---|---|---|---|---|
-| `cam` | **Quad billboard quay hẳn về camera** | hình tròn đều hoặc cụm không có hướng: quầng, lóe, múi khói, vỏ nổ rách | `sprite` `card` `bulge` | một ô phủ trọn, clamp | không góc nào, nhưng to và đứng một mình thì lộ ra là một tấm |
-| `axis` | **Quad khóa một trục**, bề ngang quay về mắt | có hướng thật: tia lửa, gai, lưỡi lửa, beam mảnh, đuôi | `streak` `spike` `upright` `plume` `strip` `trail` | v dọc trục từ gốc tới ngọn; dải thì u dọc đường | nhìn dọc trục co thành chấm |
-| `flat` | **Mesh phẳng, không quay về camera** | nằm trong một mặt thật: vết sàn, vòng phép, sóng, vết chém | `ring` `disc` `ground` `arc` | tỏa tròn: u quanh tâm, v từ trong ra | nhìn đúng mép còn một vạch |
-| `cross` | **Crossed Planes**, đứng yên | dài, có đường bao, nhìn được quanh trục: gai lửa, lửa đầu nòng | `cross` `flower` | mỗi tấm một ô, gốc v = 0 | `cross` nhìn dọc trục lộ chữ X; `flower` có tấm trước nên không |
-| `stretch` | **Mesh 3D kéo theo trục, vỏ, dải uốn** | ôm quanh trục hoặc vật, thấy mặt trong hay nửa sau: nón lửa, trụ, khiên, lốc | `tube` `cone` `wall` `dome` `shell` `helix` `band` `vortex` | quấn: u quanh trục (repeat, số nguyên), v dọc trục | miệng hở lộ vành cắt cụt |
-| `solid` | **Khối đặc** | che được thứ phía sau, có mặt sáng mặt tối: đá, băng | `solid` `prop` | trải riêng | |
-| `none` | Không có hình riêng | vẽ chung vào part khác, hoặc là ánh sáng | `painted` `screen` | | |
+| `cam` | **Camera facing quad** | round or without direction: glow, flash, puff, torn burst | `sprite` `card` `bulge` | one cell over the card, clamp | never, but one large card alone shows that it is a card |
+| `axis` | **Axis locked quad**, only its width turns to the eye | a real direction: spark, spike, flame, thin beam, tail | `streak` `spike` `upright` `plume` `strip` `trail` | v from root to tip; strips u along the path | shrinks to a dot along its axis |
+| `flat` | **Flat mesh, does not face the camera** | lies in a real plane: ground mark, magic circle, wave, slash | `ring` `disc` `ground` `arc` | polar: u around, v from inside out | a line when seen on edge |
+| `cross` | **Crossed planes**, fixed | long, with an outline, seen from around its axis: flame spike, muzzle fire | `cross` `flower` | one cell per plane, root v = 0 | `cross` shows an X along the axis, `flower` has a front plane against that |
+| `stretch` | **3D mesh stretched along an axis, shell, bent band** | wraps an axis or a body, its inside or far half is seen: fire cone, cylinder, shield, whirl | `tube` `cone` `wall` `dome` `shell` `helix` `band` `vortex` | wrap: u around (repeat, whole number), v along | open ends show a cut rim |
+| `solid` | **Solid** | hides what is behind, has a lit and a dark side: rock, ice | `solid` `prop` | its own unwrap | |
+| `none` | no geometry of its own | drawn into another part, light made by a lamp, effect on the frame | `painted` `screen` | | |
 
-Tra tiếp: từng kỹ thuật, cách đỡ góc hỏng, mẫu ghép cho beam, nổ, chém, khiên, lốc, và tên trong Unity, Niagara, Bevy ở [references/geometry.md](references/geometry.md). UV ở [references/uv.md](references/uv.md).
+## Workflow
 
-## Kiến thức, cách làm, kinh nghiệm
+Copy the list and tick it off:
 
-Dòng **Loại** (Kind) ở đầu mỗi tài liệu cho biết nó thuộc loại nào:
+- [ ] 1. `3d.json` drafted, or recovered from the page
+- [ ] 2. `space` reviewed: camera, anchors, vectors, solids, emitters, lamps. Nothing says `NOT REVIEWED`
+- [ ] 3. Every part has a form, `why`, `turn`; what faces the camera has `bake`; every hero has its six `views`
+- [ ] 4. Every part has its `uv`, the scroll agrees with the Motion step
+- [ ] 5. Every angle where something thins out has a `fill` or a `thin`
+- [ ] 6. `check` stops at nothing, every `REVIEW` line looked at on the picture
+- [ ] 7. Rendered, turned by hand, gate passed, reported
 
-| Loại | Là gì | Dùng thế nào |
-|---|---|---|
-| **Kiến thức** | đúng với VFX nói chung | luôn theo |
-| **Cách làm** | quy trình, kỹ thuật, công cụ dùng lại được ở nhiều effect | theo khi điều kiện "đọc khi", "dùng khi" đúng |
-| **Kinh nghiệm** | rút từ một effect đã làm, hoặc đếm trên thư viện của một game. Trong file chung thì ghi *(KN: nguồn)* | chỉ là gợi ý chỗ phải nhìn; đo lại trên ref rồi mới chốt |
-
-Kinh nghiệm trái với lời người dùng hoặc số đo trên ref thì bỏ kinh nghiệm. **Effect đã dựng sẵn trong dự án là bản cũ, có thể sai:** phân tích từ chính ảnh ref của effect đang làm, không chép part, dạng, lực hay số từ trang của effect khác, không lấy nó làm bằng chứng cho `why`. Lõi bọc điện, vỏ nổ rách, sét rẽ: [experience/electric.md](references/experience/electric.md). Nước, bọt: [experience/water.md](references/experience/water.md).
-
-## Quy trình
-
-Chép danh sách này ra và đánh dấu dần:
-
-- [ ] 1. Có nháp `3d.json`, mới hoặc lấy lại từ trang
-- [ ] 2. `space` đã soát: camera, điểm gắn, vector, vật cứng, emitter. Không còn chữ CHƯA SOÁT
-- [ ] 3. Mỗi part có kiểu, `why`, `turn`; tấm quay về mắt có `bake`; part `hero` có đủ sáu câu `views`
-- [ ] 4. Mỗi part có `uv`, chiều trượt khớp bước Motion
-- [ ] 5. Góc nào mỏng cũng đã có `fill` hoặc `thin`
-- [ ] 6. `check` không còn dòng chặn, mỗi dòng XEM LẠI đã nhìn lại trên ảnh
-- [ ] 7. Đã ghi vào trang, tự xoay và bật Lưới UV
-- [ ] 8. Đã báo lại
-
-### 1. Nháp
+### 1. Draft
 
 ```sh
-python scripts/shape.py init INPUT_DIR TAM/3d.json            # nháp mới
-python scripts/shape.py init INPUT_DIR TAM/3d.json --fresh    # bỏ mô phỏng đang có trong trang, nháp lại từ bước Motion
-python scripts/shape.py plan INPUT_DIR TAM/3d.json            # sửa tiếp bản đang có trong trang
+python scripts/shape.py init INPUT_DIR SCRATCH/3d.json            # new draft. --fresh ignores the simulation already in the page
+python scripts/shape.py plan INPUT_DIR SCRATCH/3d.json            # revision: take the current plan out of the page
 ```
 
-`init` làm sẵn phần máy móc: điểm trên ảnh thành điểm gắn ở một độ sâu tạm, mũi tên thành vector, số ảnh thành giây, part bay thành emitter, part đứng yên thành mesh có đường đổi cỡ, chữ của bước Part thành dạng và UV nháp. Nháp chưa có lý do nên chưa ghi vào trang được.
+`init` does the mechanical part: picture points become anchors at a provisional depth, arrows become vectors, picture numbers become seconds, flying parts become emitters, words of the Part step become a first form and UV. It has no reasons yet and will not render.
 
-### 2. Dựng không gian và mô phỏng chuyển động
+### 2. Space first
 
-Sửa mục `space` trước khi đụng tới dạng: chỗ đứng sai thì dạng nào cũng sai. Khóa của từng mục: [references/space.md](references/space.md). Lực nào ra curve nào: [references/physics.md](references/physics.md).
+Wrong places spoil every form, so settle `space` before touching `parts`. Keys: [references/space.md](references/space.md). Which force makes which curve: [references/physics.md](references/physics.md).
 
-1. **Camera.** Giải từ sàn và một vật biết cỡ (người 1,75 m). Ref có nhiều góc thì đọc [several-views.md](references/several-views.md), chạy `scripts/views.py`.
-2. **Điểm gắn.** Nháp để mọi điểm cùng một độ sâu. Đặt lại từng điểm: dính sàn thì chiếu xuống sàn, dính người thì lấy độ sâu của người, nằm trên đường đi của lực thì đặt đúng lên đường đó. Đích của một cú đánh nằm ở **mặt** vật cứng, không ở tâm.
-3. **Vector.** Bước Motion cho hướng trên ảnh, ở đây thêm độ sâu: lực đi ngang màn hình, chĩa vào mắt hay ra xa? Bằng chứng là phối cảnh: to dần, dẹt dần, bị che. `check` chiếu vector xuống ảnh, lệch quá 25° so với mũi tên 2D là sai.
-4. **Vật cứng.** Sàn, tường, người thành mặt phẳng, hộp, trụ, cầu. Lực chạm vào thì khai cái gì dội ra.
-5. **Emitter.** Mỗi part mà bước Motion ghi `fly` có một emitter, bay theo vector của nó, phủ nón hoặc cầu chứ không nằm trên một tờ giấy. `like` là ID các hộp nó phải trùng.
-6. **Part không bay** (`grow`, `turn`, `scroll`, `sweep`, `erode`, `still`): không cần emitter. Script lấy đường đổi cỡ, dời chỗ, xoay, độ đặc từ hộp của nó và chạy lại trên trang.
+1. **Camera.** Solve it from the floor and one thing of known size (a person is 1.75 m). More than one view of the attack: [references/several-views.md](references/several-views.md).
+2. **Anchors.** The draft puts all of them at one depth. Give each its own: on the floor, project it onto the floor; on a person, take the person's depth; on the path of a force, put it on that path. The target of a blow lies on the **surface** of the body, not in its middle.
+3. **Vectors.** Motion gave the direction on the picture, add the depth. The evidence is perspective: growing, flattening, being covered. `check` projects each vector back and rejects more than 25° from its arrow.
+4. **Solids.** Floor, wall, people as plane, box, capsule, sphere. Whatever a force hits says what comes back.
+5. **Emitters.** One for each part that `fly`s, along its vector, filling a cone or a sphere and not a sheet of paper. `like` names the boxes it has to cover.
+6. **Lamps.** Every `cast` or `mirror` part of the Part step needs one lamp in `lights`, standing where its **source** stands, and the solid it falls on needs its `material`. One lamp serves all parts with the same source.
+7. **Parts that do not fly** need no emitter: size, shift, turn and opacity over time are read from their boxes.
 
-Chém: tìm cung bằng `scripts/arc.py`, xem [weapon-swing.md](references/weapon-swing.md). Lốc, vòi nước: [whirl.md](references/whirl.md). Nét nhỏ: [small-strokes.md](references/small-strokes.md). Ném trúng đích, đi qua điểm cho trước: [curves.md](references/curves.md). Ref vẽ sai không gian: [judge-picture.md](references/judge-picture.md).
+### 3. A form for every part
 
-### 3. Chọn kiểu cho từng part
+Open the reference at full size, and its other views when there are any. Read [references/choose-form.md](references/choose-form.md) and go in this order: turn the drawing in your mind (`bake`), choose the kind, climb the four rungs of "round", check the list of common mistakes, set the place. Parameters, weak angles and names in Unity, Niagara and Bevy: [references/geometry.md](references/geometry.md). A mesh: [references/meshes.md](references/meshes.md).
 
-Mở ảnh ref ở cỡ gốc. **Ref có góc khác thì mở luôn các góc đó**: ảnh thật thay cho tưởng tượng. Đọc [references/choose-form.md](references/choose-form.md) rồi làm theo thứ tự:
+What the Part step marked as light, warp or screen effect is settled first:
 
-1. **Xoay thử**: hình nào chịu được việc quay về camera, hình nào không. Có ảnh nháp thì đo bằng `turn.py`, đừng đoán.
-2. **Bảy kiểu** ở trên, dừng ở kiểu đầu tiên đúng khi đi từ khối đặc xuống quad billboard.
-3. Thấy "tròn quanh lõi" thì đọc **Bốn bậc của tròn**. Một góc ref không chứng minh được cầu thật.
-4. Tra **Chỗ hay chọn nhầm** trước khi chốt.
-5. Dạng là mesh thì đọc [references/meshes.md](references/meshes.md) để chọn mesh cụ thể.
+| Part step | `form` here |
+|---|---|
+| `light.kind: glow` | `sprite` or `bulge` at its source, `painted` when the texture of the source or bloom does it |
+| `cast` | `screen`: the lamp makes it. A soft pool on a flat floor may be a `ground` card |
+| `mirror` | `screen`: the lamp and the gloss of the surface make it. A card is wrong from every other angle |
+| `warp.as: object` | a real quad or mesh that bends what is behind it: `sprite` for heat, `dome` or `ring` for a shock front, `tube` round a beam |
+| `warp.as: spot`, carrier `screen` | `screen`: nothing stands in the scene |
 
 ```json
 {"id": "PT12", "form": "ring", "anchor": "MUZ", "offset": [0, 0, 0], "axis": [0.77, 0.12, -0.63],
  "size": [2.1, 0.3], "place": "fixed", "count": 1, "mesh": "flat-ring",
- "uv": {"map": "polar", "u": "0 ở phía phải trục, chạy một vòng", "v": "0 mép trong, 1 mép ngoài", "wrap": ["repeat", "clamp"], "tile": [4, 1],
+ "uv": {"map": "polar", "u": "0 on the right of the axis, once around", "v": "0 inner edge, 1 outer edge", "wrap": ["repeat", "clamp"], "tile": [4, 1],
         "scroll": {"axis": "v", "way": 1, "once": true}},
- "why": "Vòng ôm quanh trục bắn, elip trong ảnh dẹt đúng theo góc của tia.",
- "turn": "Nhìn ngang tia thì vòng dẹt lại thành một vạch, đúng như vòng thật.", "fill": ["PT09", "PT14"], "confidence": "high"}
+ "why": "It surrounds the shot axis, the ellipse on the picture is as flat as the angle of the beam demands.",
+ "turn": "From the side of the beam it flattens to a line, as a real ring does.", "fill": ["PT09", "PT14"], "confidence": "high"}
 ```
 
-**Mọi part:**
+Every part needs `why` (evidence on the picture, not the name of the form again), `turn` (what is seen after turning 90° and from above: no sentence means no decision yet), `size` in metres, and `place`: `fixed`, or `particles` when the places come from the simulation. By case:
 
-- `why`: bằng chứng trên ảnh, không lặp lại tên dạng.
-- `turn`: xoay camera 90° và nhìn từ trên thì thấy gì. Không viết được câu này là chưa chọn xong.
-- `size` theo mét, nghĩa của hai số ở cột `size` trong `assets/forms.json`. `place: "particles"` khi chỗ đứng lấy theo từng hạt của mô phỏng.
-
-**Theo trường hợp:**
-
-| Trường hợp | Ghi thêm |
+| Case | Also write |
 |---|---|
-| Kiểu `cam`, `axis` | `bake`, **bắt buộc**. Những gì vẽ sẵn trong ô: `round`, `axis` thì xoay được; `bend`, `tail`, `view`, `wrap`, `contact` thì xoay là sai, phải đổi dạng hoặc tách hình |
-| Part `hero` | `views`, **bắt buộc**, sáu câu: `{"0", "45", "90", "180", "top", "low"}`. `low` là mắt sát sàn. Viết hình mắt thấy ở góc đó: đếm được mấy cánh, chỗ nào dày, cái gì che cái gì. Các câu giống nhau là chưa hình dung. Góc nào đọc ra "tấm mỏng" hay "răng lược" thì đổi dạng ngay |
-| Part `hero` có `stages` ở bước Part | `stages`: `{"birth", "peak", "fade"}`, mỗi lúc một câu về cỡ và đường bao của **khối**. Lúc đỉnh là cầu mà lúc tan là mảnh thì một mesh không gánh nổi: tách, hoặc đổi dáng |
-| `dome` | `proof`, **bắt buộc**: `{"khóa": "ảnh nào, thấy gì"}`, từ hai khóa trong `closed`, `far`, `flow`, `inside`, hoặc một mình `angle`. Không đủ thì đổi sang `card`, `bulge` |
-| `card` | `count` 2–3, cùng tâm |
-| Lớp phải vẽ trước hoặc sau lớp khác cùng chỗ | `bias`: mét kéo về phía mắt đang nhìn, thường 0,05–0,3; âm là lùi lại. **Không** dùng `offset` |
-| Part thật sự không nằm ở điểm gắn hay trên trục của lực | `offset` và `aside`: ảnh nào cho thấy, độ sâu lấy từ đâu |
-| `vortex` | `arms`: bằng đúng số đếm ở BBox. Một họ chia ra vài part thì cộng lại phải bằng |
-| Xoáy vẽ sẵn trên một tấm (`carrier` là `sheet`, `card`) | giữ dạng tấm, ghi `arms` để giữ số cánh |
-| `ground` | `foot`: `[rộng, về phía camera, ra sau]`. `check` tính sẵn số |
-| `arc` | `from` là hướng từ tâm tới chỗ bắt đầu chém, `sweep` là góc quét quanh `axis` (độ, có dấu), lấy từ `scripts/arc.py fit` |
-| `band` | `lean` (0 nằm sàn, 90 dựng đứng), `curl` (độ khum) |
-| `strip` ôm quanh trục | `around`, bán kính vòng ôm theo mét |
-| Nối hai điểm gắn | `to` |
-| `ring` `disc` `arc` `tube` `cone` `cross` `flower` | `axis`, trừ khi đã có `to` |
-| Đặt nhiều hơn 2,5 lần số thấy trong ref, hoặc ít hơn nửa số mảng văng | `rhythm`: thêm hay bớt ở đâu, giữ nhịp thế nào |
-| `painted` | `into`, ID part chứa nó |
-| Part nằm trong `reuse` ở mức `component`, `part`, `mesh` | cùng `form`, cùng `mesh`, `size` nhân `scale`. Hai bản của một cung hay nằm trên **hai mặt phẳng khác nhau**: đọc trục của từng bản trên ảnh |
-| Số đo của bước Motion sai | `against`: vì sao |
+| kind `cam` or `axis` | `bake`, what is **painted into the cell**. `round` and `axis` may turn. `bend`, `tail`, `view`, `wrap`, `contact` may not: change the form or take the drawing apart |
+| `hero` part | `views`: `{"0", "45", "90", "180", "top", "low"}`, one sentence each on what the eye sees there: how many arms, where it is thick, what covers what. `low` is close to the floor. Reads like "thin card" or "comb" anywhere: change the form |
+| `hero` with `stages` | `stages`: `{"birth", "peak", "fade"}`, size and outline of the **volume** at each. A ball at the peak and shreds at the end do not fit one mesh |
+| `dome` | `proof`: `{"key": "which picture, what is seen"}`, two of `closed`, `far`, `flow`, `inside`, or `angle` alone. Not enough: `card` or `bulge` |
+| `card` | `count` 2–3 around one centre |
+| two layers in one place | `bias`: metres towards the eye **that is looking**, usually 0.05–0.3, negative is behind. Never `offset` |
+| a part that truly stands off its anchor or force axis | `offset` and `aside`: which picture shows it, where the depth comes from |
+| `vortex`, or a whirl painted on a `sheet` or `card` | `arms`: exactly the count of the BBox step |
+| `ground` | `foot`: `[width, towards the camera, away from it]`. `check` prints the numbers |
+| `arc` | `from` and `sweep`, taken from `scripts/arc.py fit` ([references/weapon-swing.md](references/weapon-swing.md)) |
+| `band` | `lean` (0 lies on the floor, 90 stands), `curl` (how much its section is cupped) |
+| `strip` that wraps an axis | `around`: the radius it wraps, in metres |
+| joins two anchors · lies round an axis | `to` · `axis` |
+| `painted` | `into`: the part that contains it |
+| far more or fewer pieces than the reference shows | `rhythm`: where they are added or left out |
+| part in `reuse` | same `form` and `mesh`, `size` times `scale`, its **own** axis |
+| the Motion step measured it wrongly | `against`: why |
 
 ### 4. UV
 
-Đọc [references/uv.md](references/uv.md). Ba điều quyết định:
+Read [references/uv.md](references/uv.md). Three things decide:
 
-- **Cái gì chạy thì chọn kiểu trải theo nó.** Lan ra: `polar`, trượt v. Chạy quanh: `polar`, trượt u. Xoáy vào: `spiral`. Dọc tia: `along`. Leo quanh thân: `wrap`.
-- **Bước Motion ghi `scroll` hoặc `sweep`** thì đó là chuyển động duy nhất của part: mesh đứng yên, chỉ vân trượt. `uv.scroll` là bắt buộc.
-- **Chiều khép vòng** thì `repeat` và số lần lặp nguyên. **Trượt một lượt** thì `clamp`. **Đầu hở** thì ghi `ends`.
+- **What runs chooses the unwrap.** Spreads out: `polar`, scroll v. Runs around: `polar`, scroll u. Winds in: `spiral`. Along a beam: `along`. Climbs round a body: `wrap`.
+- **Motion says `scroll` or `sweep`**: the mesh stands still and only the texture slides, so `uv.scroll` is required.
+- A direction that closes on itself is `repeat` with a whole `tile`. A single pass is `clamp`. Open ends need `ends`.
 
-### 5. Đi vòng quanh 60 góc
+### 5. Walk around it
 
-`check` tính mỗi part còn thấy bao nhiêu ở 12 hướng × 5 độ cao mắt, từ sát sàn tới từ trên. Part mỏng đi ở góc nào thì phải trả lời, theo thứ tự nên thử:
+`check` computes how much of every part is left from 60 angles, 12 directions × 5 eye heights. Answer each angle where a part thins out, trying in this order:
 
-1. `fill`: ID các part vẫn đầy ở đúng góc đó. Script kiểm lại.
-2. Đổi kiểu: `cross` thành `flower`, `ring` thêm vành `wall`, `strip` thành `band`, thêm `disc` ở đầu tia.
-3. `thin`: vật thật cũng mỏng, từ năm chữ trở lên. **Thứ dính sàn nhìn sát đất dẹt thành một vệt là đúng**, đừng thêm tấm đứng để bù.
+1. `fill`: IDs of parts that are still full at that angle. The script verifies them.
+2. Another form: `cross` to `flower`, a standing `wall` next to a `ring`, `strip` to `band`, a `disc` at the end of a beam.
+3. `thin`: the real thing is thin there too, in five words or more. A ground mark seen from the floor **is** a line. Do not add a standing card for it.
 
-Cả component mà thủng ở một góc thì bị chặn, dù từng part đều đã giải thích.
+A component that opens up at some angle is rejected even when every part has an excuse.
 
-### 6. Soát
-
-```sh
-python scripts/shape.py check INPUT_DIR TAM/3d.json
-```
-
-Nó chạy mô phỏng, in OK hoặc BAD cho từng component, vector, vật cứng, rồi **chặn** khi: dạng, `uv`, `bake`, `views`, `proof` thiếu hoặc sai luật; xoáy sai số cánh; tấm sàn lệch chân đế quá 30%; part đứng lệch trục, bị đẩy theo hướng nhìn của ref, điểm gắn lùi dọc tia ảnh, hạt tóe ra từ chỗ không có gì; part hoặc component mất hình mà không ai đỡ. Ngoài ra nó chiếu hình lên ảnh ref và **hỏi lại** chỗ đứng lệch, cỡ lệch, vòng để sprite, cả nhóm cùng một độ sâu, quá nhiều khối đặc.
-
-Mỗi dòng XEM LẠI phải nhìn lại trên ảnh: sửa, hoặc giữ và nói vì sao trong `note`. Đừng đổi dạng chỉ để hết dòng báo.
-
-### 7. Ghi vào trang rồi tự xoay
+### 6. Check
 
 ```sh
-python scripts/shape.py render INPUT_DIR TAM/3d.json
-python ../vfx-pipeline-visualization/scripts/pipeline.py shot INPUT_DIR TAM/p.png --step mesh --part PT12
+python scripts/shape.py check INPUT_DIR SCRATCH/3d.json
 ```
 
-Mở bước **3D** của trang và xem:
+It runs the simulation, prints OK or BAD per component, vector and solid, and stops on missing or contradicting keys, wrong counts, parts that stand off their axis, were pushed along the view of the reference or burst out of nothing, and light without a lamp or a surface. Each lamp is projected back: its pool and its mirrored image have to fall on their boxes. `REVIEW` lines are questions: look at the picture, then change the plan or keep it and say why in `note`. Do not change a form only to silence a line. Reading the motion lines, and what makes motion good and not only correct: [references/review-motion.md](references/review-motion.md).
 
-- Góc ref: khung lưới nằm trùng nét của ảnh, hạt bay trùng hướng, đúng lúc.
-- Xoay đủ vòng ở ba độ cao: không nhóm nào dẹt thành một dải, vòng vẫn ôm trục, vết sàn vẫn nằm sàn.
-- Chọn từng part chính: đọc `turn` cạnh hình đang xoay, hai thứ phải nói cùng một điều. Bản đồ góc nhìn viền đỏ ở đâu thì xoay tới đúng đó.
-- Bật **Lưới UV**: ô vuông có vuông không, đỏ có tăng về phía ngọn không, chạy đúng chiều vân trong ref không.
+### 7. Render, turn, report
 
-### 8. Báo lại
+```sh
+python scripts/shape.py render INPUT_DIR SCRATCH/3d.json
+python ../vfx-pipeline-visualization/scripts/pipeline.py shot INPUT_DIR SCRATCH/p.png --step mesh --part PT12 --yaw 90 --pitch -30
+```
 
-Mỗi kiểu bao nhiêu part; part nào phân vân và lựa chọn kia là gì; góc nào mỏng và ai đỡ; part nào cần dựng mesh riêng; chỗ nào độ sâu chỉ là phỏng đoán.
+- Reference view: the wire frames lie on the drawing, particles fly the right way at the right time, lamps (yellow stars) sit in what shines.
+- A full turn at three heights: no group flattens into a sheet, rings keep surrounding their axis, ground marks stay on the ground.
+- From above and at 90°: the centre of every glow, ring and flash lies **on** the axis.
+- UV grid on: squares are square, red grows towards the tip, the pattern runs the way it does in the reference.
 
-## Bẫy hay gặp
+Tell the user to reload the page. Report how many parts of each kind, which were close calls and what the alternative is, which angles are thin and what covers them, what needs a mesh of its own, and where depth is only a guess.
 
-- **Góc ref trùng khít nên tin là đúng chỗ.** Tấm bị đẩy 30 cm theo hướng nhìn của ref vẫn trùng khít, xoay ra thì nằm cạnh tia chứ không trên tia. Bật bản nhìn từ trên và góc 90°: tâm mọi quầng, vòng, lóe phải nằm trên trục. `check` và cổng `d3` chặn ba kiểu lệch này ([Chỗ đứng](references/choose-form.md#chỗ-đứng)).
-- **Góc ref trùng khít nên tin là đúng dạng.** Vỏ cầu, vòm nông, tấm phẳng ra cùng một hình ở góc đó. Phải xoay 60°, 120°, 180° quanh chính part đó, lại gần rồi nhìn.
-- "3D" không có nghĩa là khối đặc. Trên 30% số part là khối đặc thì gần như chắc chọn nhầm.
-- Cả component toàn quad billboard thì đi vòng quanh vẫn đúng một bức tranh. Cần ít nhất một thứ đứng yên trong không gian: vòng, vết sàn, nón, dải, mảnh văng.
-- Ngược lại, mọi thứ đều là mesh thì khói lửa ra nhựa. Thứ có thể tích mà không có mặt thì để quay về mắt.
-- Dựng mười emitter cho mười tia vẽ sẵn trên một tấm. Đọc `carrier` của bước Part.
-- Đừng xin qua lỗi `bake` bằng `note`: người chơi xoay camera là thấy.
-- Bụi, mây, khí chạy theo vòng gần như luôn là hai part: cuộn dài `band` mang hướng gió, múi tròn `sprite` mang độ xốp.
-- Dạng nào làm mất số cánh, số luồng, khoảng trống đếm được trong ref là chọn sai, dù góc nào cũng "đủ dày".
-- Khi `vfx-creator` thử trên mọi góc mà ra kiểu khác thì sửa ở đây, đừng chỉ sửa ở bản dựng.
+## Gotchas
 
-## Script
+- "3D" does not mean solid. More than 30 % solids is nearly always a mistake.
+- A component of nothing but camera facing quads is the same painting from everywhere. It needs one thing that stands still: ring, ground mark, cone, band, debris. The other way round, smoke and fire made only of meshes look like plastic.
+- Ten emitters for ten rays that are painted on one card. Read `carrier`.
+- Dust, cloud or gas that runs in a circle is nearly always two parts: long rolls as `band` for the wind, a few round `sprite` puffs for the body.
+- A form that loses the arms, wisps or gaps that can be counted in the reference is wrong, however full it looks.
+- When `vfx-creator` finds another form while testing all angles, repair it here too, not only in the build.
 
-Chạy script kèm `INPUT_DIR`: chữ nó in ra và ảnh nó xuất tự vào hồ sơ của bước này trên trang ([cách giữ](../vfx-pipeline-visualization/SKILL.md#hồ-sơ-của-từng-bước)). Lệnh nào trong bảng cũng có `--help`.
+## Files
 
-| Script | Việc |
+| Read | When |
 |---|---|
-| `scripts/shape.py` | `init`, `plan`, `check`, `render`: không gian, mô phỏng, dạng, UV, 60 góc. `space` xuất riêng mô phỏng |
-| `scripts/views.py` | camera từ nhiều góc ref, trải mặt sàn, dò độ sâu |
-| `scripts/arc.py` | cung chém: tìm mặt phẳng, tâm, bán kính; cắt mesh |
-| `scripts/curve.py` | đường qua điểm cho trước, ném trúng đích, curve thành số |
-| `scripts/turn.py` | đo và xoay thử một texture: hình nào chịu được việc quay về camera |
+| [references/space.md](references/space.md) | step 2, for the keys of `space` |
+| [references/physics.md](references/physics.md) | step 2, before writing vectors, solids and emitters |
+| [references/several-views.md](references/several-views.md) | the reference shows the attack from more than one camera |
+| [references/weapon-swing.md](references/weapon-swing.md) | a sword or another held weapon is swung |
+| [references/whirl.md](references/whirl.md) | a tornado, spout or funnel, or a mouth, dome, shield, portal that turns in layers |
+| [references/small-strokes.md](references/small-strokes.md) | writing `small`: the clock of each stroke and mass family |
+| [references/curves.md](references/curves.md) | a path through given points, a throw that must land, a curve as numbers |
+| [references/choose-form.md](references/choose-form.md) | step 3, for every part |
+| [references/geometry.md](references/geometry.md) | step 3 and 5: parameters and weak angles of a form, names in an engine |
+| [references/meshes.md](references/meshes.md) | the form is a mesh |
+| [references/uv.md](references/uv.md) | step 4 |
+| [references/review-motion.md](references/review-motion.md) | step 6 and 7 |
+| [references/experience/electric.md](references/experience/electric.md) | glowing core wrapped in electricity, torn burst, forked bolts |
+| [references/experience/water.md](references/experience/water.md) | water, foam |
 
-`room`, `seat` (chỗ đứng), `uvmap`, `around`, `space`, `forces`, `solids`, `vectors`, `cyclone`, `small`, `pin` là mô-đun do `shape.py` gọi, không chạy riêng.
+| Script | Use |
+|---|---|
+| `scripts/shape.py` | `init`, `plan`, `check`, `render`; `space` exports the simulation alone |
+| `scripts/views.py` | cameras from several views, floor laid flat, depth of loose pieces |
+| `scripts/arc.py` | arc of a swing: plane, centre, radius, mesh |
+| `scripts/curve.py` | path through points, throw at a target, curves as keys |
+| `scripts/turn.py` | measures and turns a texture: which drawing survives facing the camera |
+
+Every script here has `--help`, and what it prints goes into this step's record on the page by itself. The other files in `scripts/` are modules of `shape.py`.

@@ -24,8 +24,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'vfx-pipeline-visualization' / 'scripts'))
 from book import Book
 
-SAY = {'card': 'một tấm', 'slide': 'một mesh, vân trượt', 'grains': 'nhiều mảnh tự đi', 'still': 'đứng yên', 'redrawn': 'đổi hình, không theo được', 'few': 'chưa đủ chứng cứ'}
-vi = lambda v, n=2: f'{v:.{n}f}'.rstrip('0').rstrip('.').replace('.', ',') if n else f'{v:.0f}'
+SAY = {'card': 'one card', 'slide': 'one mesh, sliding texture', 'grains': 'separate pieces', 'still': 'stands still', 'redrawn': 'redrawn, cannot be followed', 'few': 'not enough evidence'}
+vi = lambda v, n=2: f'{v:.{n}f}'.rstrip('0').rstrip('.') if n else f'{v:.0f}'
 
 
 # ---- on the boxes
@@ -84,8 +84,8 @@ def on_boxes(boxes, ids, n, far=6):
     if real[top] < .65 * sum(real.values()) or len(mine) < 2 and mine[0]['n'] < 5: return dict(v='few', rows=rows, split=real)
     m = lambda k: float(np.median([r[k] for r in mine]))
     out = dict(v=top, rows=rows, pairs=len(mine), n=int(m('n')), s=m('s'), g=m('g'), off=m('off'), told=m('told'))
-    if top == 'card': out['say'] = f"{out['n']} nét đi chung một phép dời qua {len(mine)} cặp ảnh, lệch {vi(100 * out['off'], 0)}%" + (f": cả cụm to {vi(out['s'])} lần, từng nét cũng to {vi(out['g'])} lần" if abs(math.log(out['s'])) >= .08 else ', cụm giữ nguyên dáng')
-    else: out['say'] = f"cụm to {vi(out['s'])} lần mà từng nét chỉ {vi(out['g'])} lần qua {len(mine)} cặp ảnh: hạt rời" if mine[0].get('why') == 'size' else f"{out['n']} nét đi lệch nhau {vi(100 * out['off'], 0)}% bề rộng cụm qua {len(mine)} cặp ảnh: mỗi nét một đường"
+    if top == 'card': out['say'] = f"{out['n']} marks share one movement over {len(mine)} picture pairs, {vi(100 * out['off'], 0)}% off" + (f": the bunch grows {vi(out['s'])} times and every mark {vi(out['g'])} times" if abs(math.log(out['s'])) >= .08 else ', the bunch keeps its arrangement')
+    else: out['say'] = f"the bunch grows {vi(out['s'])} times but every mark only {vi(out['g'])} times over {len(mine)} picture pairs: separate pieces" if mine[0].get('why') == 'size' else f"{out['n']} marks drift apart by {vi(100 * out['off'], 0)}% of the bunch over {len(mine)} picture pairs: every mark goes its own way"
     return out
 
 
@@ -155,10 +155,10 @@ def on_pixels(get, spans, n):
     top = max(votes, key=votes.get); mine = [r for r in out if r['v'] == top]; m = lambda k: float(np.median([r[k] for r in mine]))
     if top == 'weak' or votes[top] < .5 * sum(votes.values()): return dict(v='few', rows=out)
     q = dict(v=top, rows=out, s=m('s'), turn=m('turn'), way=[round(m_, 2) for m_ in np.mean([r['way'] for r in mine], 0)], ran=m('ran'), outline=m('outline'), told=m('told'))
-    if top == 'slide': q['say'] = f"đường bao trùng {vi(100 * q['outline'], 0)}% suốt các ảnh mà vân bên trong chạy một chiều {vi(100 * q['ran'], 0)}% bề dài: mesh đứng yên, texture trượt"
-    if top == 'card': q['say'] = f"cả hình đi chung một phép dời, to {vi(q['s'])} lần mỗi ảnh" + (f", xoay {vi(q['turn'], 0)}°" if abs(q['turn']) > 1 else '') + ', đường bao đi theo: một tấm'
-    if top == 'grains': q['say'] = 'các mảng trong hình đi mỗi chỗ một hướng'
-    if top == 'redrawn': q['say'] = 'hai ảnh liền nhau không nối được: hình được vẽ lại, hoặc nhiều lớp chồng nhau'
+    if top == 'slide': q['say'] = f"the outline stays {vi(100 * q['outline'], 0)}% the same while the marks inside run one way over {vi(100 * q['ran'], 0)}% of the length: the mesh stands still, the texture slides"
+    if top == 'card': q['say'] = f"the whole drawing shares one movement, {vi(q['s'])} times the size per picture" + (f", turned by {vi(q['turn'], 0)}°" if abs(q['turn']) > 1 else '') + ', the outline goes along: one card'
+    if top == 'grains': q['say'] = 'the patches inside go every way'
+    if top == 'redrawn': q['say'] = 'two neighbouring pictures cannot be connected: redrawn, or several layers over each other'
     return q
 
 
@@ -167,11 +167,11 @@ def settle(boxes, pixels, marks):
     """One answer from two measurements. Boxes know the size of each mark, pixels know the outline."""
     b, p = boxes['v'], pixels['v']
     if p == 'slide' and b != 'grains': v, say = 'slide', pixels['say']
-    elif p == 'slide': v, say = ('slide', pixels['say']) if pixels['outline'] > .85 else ('few', f"hộp nói hạt rời, điểm ảnh nói vân trượt: nhìn lại bằng one.py sheet")
+    elif p == 'slide': v, say = ('slide', pixels['say']) if pixels['outline'] > .85 else ('few', f"the boxes say separate pieces, the pixels say a sliding texture: look at it with one.py sheet")
     elif b in ('card', 'grains'): v, say = b, boxes['say']
     elif p == 'card' and (marks < 6 or b == 'still'): v, say = p, pixels['say']
-    elif p in ('still',) or b == 'still': v, say = 'still', 'hình và vân đều đứng yên, chỉ đổi độ sáng: một tấm hoặc một mesh'
-    else: v, say = 'few', pixels.get('say') or 'ít ảnh hoặc ít nét nối được, phải nhìn bằng mắt'
+    elif p in ('still',) or b == 'still': v, say = 'still', 'outline and marks stand still, only the brightness changes: one card or one mesh'
+    else: v, say = 'few', pixels.get('say') or 'too few pictures or marks could be connected, judge by eye'
     return dict(v=v, say=say, boxes={k: q for k, q in boxes.items() if k != 'rows'}, pixels={k: q for k, q in pixels.items() if k != 'rows'})
 
 
@@ -191,7 +191,7 @@ def measure(tracks, images, members, get=None):
     spans = {}
     for k, fr in members:
         for i in fr: spans.setdefault(i, []).append(own[k][i][:4])
-    return settle(on_boxes(own, list(own), n), on_pixels(get or reader(images), spans, n), len(own)) if spans else dict(v='few', say='part không có hộp', boxes=dict(v='few'), pixels=dict(v='few'))
+    return settle(on_boxes(own, list(own), n), on_pixels(get or reader(images), spans, n), len(own)) if spans else dict(v='few', say='the part has no boxes', boxes=dict(v='few'), pixels=dict(v='few'))
 
 
 def groups(boxes, ids, n, least=5):
@@ -258,8 +258,8 @@ def sheet(get, parts, tracks, n, out):
         for m, (im, say) in enumerate(zip(T, (f"{p['id']} anh {best['i'] + 1}", f"anh {best['j'] + 1}", 'chong thang', f"chong sau khi doi x{abs(best['f']):.2f}"))):
             im = np.uint8(np.clip(im, 0, 1) * 255); im = cv2.resize(im, None, fx=min(1, 300 / im.shape[1]), fy=min(1, 300 / im.shape[1])); row[:im.shape[0], m * 306:m * 306 + im.shape[1]] = im[:300]; cv2.putText(row, say, (m * 306 + 5, 292), 0, .5, (90, 255, 90), 1, cv2.LINE_AA)
         rows.append(row)
-    if not rows: sys.exit('không part nào có hai ảnh để đặt chồng')
-    cv2.imencode(Path(out).suffix or '.jpg', np.vstack(rows))[1].tofile(str(out)); print(out, 'cột 4: trắng xám là khớp, đỏ xanh tách rời là không khớp')
+    if not rows: sys.exit('error: no part has two pictures to lay over each other')
+    cv2.imencode(Path(out).suffix or '.jpg', np.vstack(rows))[1].tofile(str(out)); print(out, 'column 4: white and grey fit, red and cyan apart do not')
 
 
 # ---- a texture that slides inside an outline: how fast, how often it repeats
@@ -298,17 +298,17 @@ def first_peak(c, least=.25):
 def scroll(rows):
     """rows: picture by position along the line, brightness of the band. Only what moves is kept: the still outline is subtracted."""
     K = np.asarray(rows, np.float32); n, W = K.shape
-    if n < 6 or W < 40: return dict(v='few', say='cần ít nhất 6 ảnh liên tiếp và đoạn dài 40 px')
+    if n < 6 or W < 40: return dict(v='few', say='needs at least 6 pictures in a row and a stretch of 40 px')
     X = K - cv2.GaussianBlur(K, (0, 0), sigmaX=max(8, W / 10), sigmaY=.01); whole = float((X ** 2).mean()); X = X - X.mean(0); left = float((X ** 2).mean())
-    if left < max(.6, .04 * whole): return dict(v='still', say='vân không đổi giữa các ảnh: đứng yên')
+    if left < max(.6, .04 * whole): return dict(v='still', say='the texture does not change between the pictures: it stands still')
     c, v = speed(X, min(90, .35 * W))
-    if c < .3: return dict(v='redrawn', score=round(c, 2), say=f'không dời nào khớp quá {vi(c)}: vân bị vẽ lại, nhấp nháy, hoặc dời quá nửa ô mỗi ảnh')
-    if abs(v) < .75: return dict(v='still', score=round(c, 2), say='vân nằm nguyên chỗ, chỉ đổi độ sáng')
+    if c < .3: return dict(v='redrawn', score=round(c, 2), say=f'no shift fits better than {vi(c)}: redrawn, flickering, or more than half a repeat per picture')
+    if abs(v) < .75: return dict(v='still', score=round(c, 2), say='the texture stays in place, only the brightness changes')
     ends = [speed(X[:, a:b], min(90, .5 * (b - a))) for a, b in ((0, W // 2), (W // 2, W))]; ends = [q[1] if q[0] > .3 else None for q in ends]
     tile = first_peak([1.] + [corr(X[:, :-d], X[:, d:]) for d in range(1, int(.7 * W))]); beat = first_peak([1.] + [corr(X[:-k], X[k:]) for k in range(1, max(2, 2 * n // 3))])
     out = dict(v='slide', score=round(c, 2), speed=v, near=ends[0], far=ends[1], tile=tile, period=beat, long=W)
     if not tile and beat and abs(v) * beat < 3 * W: out['tile'] = tile = round(abs(v) * beat)
-    out['say'] = f"vân trượt {'từ A tới B' if v > 0 else 'từ B về A'}, {vi(abs(v), 1)} px mỗi ảnh (khớp {vi(c)})" + (f"; ô dài {tile} px, đoạn AB dài {vi(W / tile, 1)} ô" if tile else '; chưa thấy chỗ lặp, ô dài hơn đoạn này') + (f"; lặp lại sau {beat} ảnh" if beat else '') + (f"; nửa gần A {vi(abs(ends[0]), 1)}, nửa gần B {vi(abs(ends[1]), 1)} px mỗi ảnh" if None not in ends else '')
+    out['say'] = f"the texture slides {'from A to B' if v > 0 else 'from B to A'}, {vi(abs(v), 1)} px per picture (fit {vi(c)})" + (f"; one repeat is {tile} px, AB holds {vi(W / tile, 1)} of them" if tile else '; no repeat seen, it is longer than this stretch') + (f"; the same picture again after {beat} pictures" if beat else '') + (f"; the half near A {vi(abs(ends[0]), 1)}, the half near B {vi(abs(ends[1]), 1)} px per picture" if None not in ends else '')
     return out
 
 
@@ -347,7 +347,7 @@ def selftest():
         r = scroll([env + np.interp((x - v * i) % 70 + 140, np.arange(630), tile) + rng.normal(0, 3, 300) for i in range(30)]); assert r['v'] == 'slide' and abs(r['speed'] - v) < .6 and abs(r['tile'] - 70) < 4, (v, r)
     assert scroll([env + tile[:300] + rng.normal(0, .5, 300) for _ in range(30)])['v'] == 'still' and scroll([env + cv2.GaussianBlur(rng.normal(0, 90, (1, 300)).astype(np.float32), (0, 0), 4)[0] for _ in range(30)])['v'] == 'redrawn'
     im = np.zeros((300, 300), np.uint8); cv2.line(im, (40, 250), (240, 90), 255, 5); s = straight(im, (40, 250), (240, 90), 20); assert s[18:23].mean() > 200 > 20 > s[:8].mean(), s.mean(1)
-    print('ĐẠT: vân trượt đo ra tốc độ và độ dài ô, một tấm, hạt rời cùng lực, hạt rời mỗi hạt một tốc, vân trượt, thiếu chứng cứ')
+    print('PASS: speed and repeat of a sliding texture, one card, pieces under one force, pieces with their own speeds, sliding mesh, missing evidence')
 
 
 def main():
@@ -365,15 +365,15 @@ def main():
         rows = [np.median(straight(get(i), P, Q, a.wide).astype(np.float32).max(2), 0) for i in fr]; r = scroll(rows); fps = d.get('fps') or 0
         print(r['say'])
         beat = r.get('period') or r.get('tile') and r['tile'] / abs(r['speed'])
-        if r['v'] == 'slide' and beat: print(f"uv.scroll.speed = fps / {vi(beat, 1)} ô mỗi giây ({vi(fps or 30)} fps: {vi((fps or 30) / beat, 1)}), way {'1' if r['speed'] > 0 else '-1'} khi u hoặc v tăng từ A tới B")
+        if r['v'] == 'slide' and beat: print(f"uv.scroll.speed = fps / {vi(beat, 1)} repeats per second ({vi(fps or 30)} fps: {vi((fps or 30) / beat, 1)}), way {'1' if r['speed'] > 0 else '-1'} when u or v rises from A to B")
         if a.out:
             K = np.float32(rows); K = K - cv2.GaussianBlur(K, (0, 0), sigmaX=max(8, K.shape[1] / 10), sigmaY=.01); K = np.clip(128 + 90 * K / (np.abs(K).max() * .5 + 1e-6), 0, 255).astype(np.uint8)
-            cv2.imencode('.png', cv2.resize(K, None, fx=2, fy=max(2, 400 // len(K)), interpolation=cv2.INTER_NEAREST))[1].tofile(a.out); print(a.out, 'ngang là A tới B, xuống là thời gian: vân trượt ra sọc chéo, đứng yên ra sọc dọc')
+            cv2.imencode('.png', cv2.resize(K, None, fx=2, fy=max(2, 400 // len(K)), interpolation=cv2.INTER_NEAREST))[1].tofile(a.out); print(a.out, 'across is A to B, down is time: a sliding texture gives slanted stripes, a still one upright stripes')
         return
     if a.do == 'find':
         ids = a.only.split(',') if a.only else [t['id'] for t in d['tracks']]; g = groups({t['id']: t['boxes'] for t in d['tracks']}, ids, n)
-        for q in g: print(len(q), 'nét đi chung một tấm:', ', '.join(q))
-        return print(len(g), 'nhóm. Không có nhóm nào nghĩa là chưa thấy qua hộp, không phải là hạt rời: xem thêm one.py test' if not g else 'nhóm')
+        for q in g: print(len(q), 'marks move as one card:', ', '.join(q))
+        return print(len(g), 'groups. None found through the boxes does not mean separate pieces: run one.py test as well' if not g else 'groups')
     if a.plan:
         import parts as P
         d2 = P.pair(b); raw = json.loads(Path(a.plan).read_text('utf-8-sig')); seen = {t['id']: [i for i, q in enumerate(t['boxes']) if q] for t in d['tracks']}

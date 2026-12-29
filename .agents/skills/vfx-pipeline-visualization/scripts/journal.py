@@ -25,9 +25,10 @@ ROOM = 12_000_000             # tổng ảnh nhật ký nhúng vào trang, tính
 IMAGE = {".png", ".jpg", ".jpeg", ".webp"}
 QUIET = {"test"}              # tự kiểm script, không phải kết quả phân tích
 LOOK = {"status", "shot", "build"}  # của pipeline.py: xem hoặc vẽ lại chính trang này
-KEY = {"vfx-bbox": "bbox", "vfx-parts": "parts", "vfx-motion": "motion", "vfx-3d": "d3", "vfx-post": "post", "vfx-texture": "texture",
+KEY = {"vfx-bbox": "bbox", "vfx-parts": "parts", "vfx-motion": "motion", "vfx-3d": "d3", "vfx-texture": "texture",
        "vfx-animation": "animation", "vfx-creator": "creator", "vfx-pipeline-visualization": "story"}
 HEAD = '<script type="application/json" id="book-log">'
+SCREEN = {"screen", "measure", "clean", "bend"}      # script của vfx-parts thuộc bước Màn hình. bend.py scan tìm vùng méo tàng hình nên thuộc bước Part
 NOW, PAGES = {}, set()
 
 
@@ -147,6 +148,8 @@ def name_of(file, args):
     step, sub = KEY.get(file.parents[1].name, "story"), ""
     if re.fullmatch(r"[a-z][a-z0-9_-]{1,15}", args[0]) and not Path(args[0]).is_dir():
         sub = args[0]
+    if step == "parts" and file.stem in SCREEN and sub != "scan":
+        step = "post"
     if file.stem == "gate":
         step, sub = ("parts", sub) if sub in ("eye", "see") else (args[2], sub) if sub == "why" and len(args) > 2 else (sub, "") if sub in KEY.values() else ("story", sub)
     if file.stem == "render" and "--plan" in args:

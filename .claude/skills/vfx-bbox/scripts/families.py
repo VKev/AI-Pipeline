@@ -1,4 +1,8 @@
-"""Families: small strokes, and the soft or solid masses they sit on. Which kinds exist, what each must describe, and what nobody described yet."""
+"""Kinds of strokes and masses, and what the manifest must say about each. Module of render.py and sweep.py; run alone it prints the questions.
+
+  python families.py                 every kind, how to tell it
+  python families.py spray bolt      what each piece of these kinds asks. Answer them in "anatomy" of the manifest
+"""
 import re
 
 # ---- strokes. kind: what makes it different from its neighbours
@@ -14,6 +18,7 @@ KINDS = {
     'mark':    'small drawn sign: glyph, tick, dash, gem, engraved line',
 }
 PIECES = ('root', 'body', 'kink', 'branch', 'tip', 'halo')
+ASKS = dict(root='what it hangs on, how it starts', body='thick to thin ratio, straight or curved', kink='what a bend looks like', branch='side strokes: where they leave, how thick', tip='how it ends', halo='glow around it, and how wide')
 # how the marks of one family move from one picture to the next. Evidence for vfx-parts, which decides how many quads draw them
 MOVES = {
     'whole':  'they keep their arrangement: the bunch grows, turns or shifts as one, and every mark grows with it',
@@ -42,7 +47,7 @@ BESIDE = re.compile(r'\b(?:quanh|bọc|ở|của|trên|dưới|từ|theo|sau|tr�
 
 
 def head(t):
-    """What the mark IS. 'Khói bọc tia' and 'glow around the beam' name a second thing after the joining word."""
+    """What the mark IS. 'Smoke round the beam' and 'glow around the beam' name a second thing after the joining word."""
     return ' '.join(BESIDE.split(s)[0].strip() or s for s in (t['type'], t['name']))
 
 
@@ -130,3 +135,20 @@ def doubts(data, size):
             looks = {' '.join(str(t.get('look', '')).lower().split()) for t in data['tracks'] if t['id'] in f['ids']} - {''}
             if len(looks) < len(f['ids']): out.append(('shape', f['id'], f"{f['name']}: {len(f['ids'])} shapes but only {len(looks)} different looks. The eye tells them apart by silhouette, so write one look each"))
     return out
+
+
+if __name__ == '__main__':
+    import argparse, sys
+    sys.stdout.reconfigure(encoding='utf-8')
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument('kind', nargs='*', help='one or more of: ' + ', '.join([*KINDS, *MASSES]))
+    want = a.parse_args().kind
+    wrong = [k for k in want if k not in KINDS and k not in MASSES]
+    if wrong: a.error(f'unknown kind {", ".join(wrong)}. Known: {", ".join([*KINDS, *MASSES])}')
+    if not want:
+        for title, rows in (('strokes', KINDS), ('masses', {k: v[0] for k, v in MASSES.items()})):
+            print(title); [print(f'  {k:8} {v}') for k, v in rows.items()]
+    for k in want:
+        print(f'{k}: {KINDS.get(k) or MASSES[k][0]}')
+        for q, v in (ASKS if k in KINDS else MASSES[k][1]).items(): print(f'  {q:8} {v}')
+        if k in MASSES: print('  also     count, rhythm, joins')

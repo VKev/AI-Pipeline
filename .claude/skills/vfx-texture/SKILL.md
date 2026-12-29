@@ -1,6 +1,6 @@
 ---
 name: vfx-texture
-description: Quyết định mỗi part của một VFX có cần texture không, cần thì kiểu nét gì (nét tay stylized, mảng cứng 2–3 tông, nét sắc lõi sáng, mềm nhiều tầng xám, hoa văn, nhiễu, mask), hình của ô, bậc xám, lưới, tỉ lệ, chiều chảy, và việc nào để shader lo (tô màu, quầng, nhòe, loang). Texture luôn thuần xám cộng alpha để đổi màu bằng dải màu. Dùng khi hỏi chỗ nào cần texture, style texture là gì, nên vẽ hình gì, chỗ nào chỉ cần shader; khi texture nhìn phẳng, bị kéo giãn, hoặc cần đổi texture màu sang trắng đen; hoặc là bước của quy trình VFX sau vfx-post, trước vfx-animation. Texture tự đổi hình theo thời gian là việc của vfx-animation, vẽ bản cuối và dựng effect là vfx-creator.
+description: Quyết định mỗi part của một VFX có cần texture không, cần thì kiểu nét gì (nét tay stylized, mảng cứng 2–3 tông, nét sắc lõi sáng, mềm nhiều tầng xám, hoa văn, nhiễu, mask), hình của ô, bậc xám, lưới, tỉ lệ, chiều chảy, và việc nào để shader lo (tô màu, quầng, nhòe, loang). Texture luôn thuần xám cộng alpha để đổi màu bằng dải màu. Dùng khi hỏi chỗ nào cần texture, style texture là gì, nên vẽ hình gì, chỗ nào chỉ cần shader; khi texture nhìn phẳng, bị kéo giãn, hoặc cần đổi texture màu sang trắng đen; hoặc là bước của quy trình VFX sau vfx-3d, trước vfx-animation. Texture tự đổi hình theo thời gian là việc của vfx-animation, vẽ bản cuối và dựng effect là vfx-creator.
 compatibility: Python 3.10+ với Pillow và numpy. Các thư mục skill vfx-* phải nằm cạnh nhau.
 ---
 
@@ -79,7 +79,7 @@ Dựng xong thì đo lại: `detail.py compare KHUNG_REF KHUNG_DUNG`. Vùng dày
 | `stock` | mù nền, nhiễu lót, không ai nhớ hình. Luồng khói, ô băng, tấm sàn không bao giờ thuộc loại này |
 | `shared` | cùng họ nét **và cùng đường bao** với part khác. Ghi `share`, `outline` của chính nó và `same`: giống ở chỗ nào trên ref. Hoặc bước Part ghi `reuse`: cùng một hình nhưng xoay, lật, cắt, đổi cỡ, đổi màu |
 | `shader` | loang trơn, quầng, viền theo góc nhìn |
-| `none` | vật rắn, màu và đèn lấy từ material |
+| `none` | vật rắn, màu và đèn lấy từ material; ánh hắt và phản chiếu (`light` ở bước Part, đèn và độ bóng lo); vùng méo tàng hình (`carrier: warp`, chỉ cần nhiễu dời nền) |
 
 **Một hình dùng nhiều nơi.** Bước Part có bảng `reuse` ([cách nhận ra](../vfx-parts/references/reuse.md)). `init` đọc bảng đó và đặt sẵn `shared`. Khi soi ở 300% mà thấy thêm một cặp cùng dấu lạ (cùng khía, cùng lỗ, cùng móc) thì quay lại bước Part ghi thêm, đừng chỉ ghi ở đây.
 

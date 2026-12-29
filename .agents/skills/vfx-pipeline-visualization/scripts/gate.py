@@ -216,7 +216,7 @@ def big_parts(b):
     """part phải có người nhìn: một hộp của nó từ 70 điểm ảnh, sống từ ba ảnh. Vụn, kim, quầng thì phép đếm và cổng Motion đã lo"""
     d = b.need("parts"); B = boxes_of(d)
     few = 1 if len(b.need("bbox")["files"]) < 8 else 3                 # ref vài ảnh rời thì máy không đo được đồng hồ, chỉ còn mắt
-    return [p for p in d["parts"] if len(B[p["id"]]) >= few and max(min(q[2:4]) for v in B[p["id"]].values() for q in v) >= 70
+    return [p for p in d["parts"] if p.get("carrier") not in ("warp", "screen") and len(B[p["id"]]) >= few and max(min(q[2:4]) for v in B[p["id"]].values() for q in v) >= 70
             and not re.search("vụn|than|kim|chấm|spark|ember|dust|quầng", p["name"], re.I)]
 
 
@@ -282,7 +282,7 @@ def parts(b, only=None, draw=None):
         k = p["id"]
         if only and k not in only:
             continue
-        if p.get("carrier") == "light":                                       # quầng không có điểm ảnh của riêng nó: trong hộp là mọi thứ nó hắt lên
+        if p.get("carrier") in ("light", "warp", "screen"):                   # ánh sáng, vùng méo, hiệu ứng màn hình không có điểm ảnh của riêng nó: trong hộp là hình của thứ khác
             continue
         body = [B[q["id"]] for q in d["parts"] if q["id"] != k and q.get("carrier") in ("sheet", "solid")] if p.get("carrier") in ("grains", "trail") else []
         for bs, run in [(bs, run[:9]) for bs in places(p, tr) for run in runs(sorted(bs), r.t)]:

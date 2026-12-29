@@ -63,19 +63,19 @@ def strata(W):
     a, b = W.a + .35 * (W.b - W.a), W.release if W.release is not None else W.b; mid = min(b - .1, (W.a + b) / 2 + .15 * (b - W.a)); r = W.wall(.5) * W.now(mid)[0]; spin = math.degrees(abs(W.rate(mid, r)))
     for q in L:
         d = spin * q['share']; step, room = d / 60, 360 / max(1, q.get('strands', 6)); rows.append([q['id'], q['name'], q['share'], round(d), round(360 / d, 2) if d else 0])
-        if step > .5 * room: bad.append(f'{q["id"]}: {q.get("strands", 6)} lọn quay {d:.0f}°/s, mỗi khung đi {step:.0f}° mà hai lọn cách nhau {room:.0f}°, mắt thấy quay ngược như bánh xe. Bớt lọn, hoặc chậm lại')
-        elif step > .33 * room: hint.append(f'{q["id"]}: mỗi khung đi {100 * step / room:.0f}% khoảng cách hai lọn, gần tới mức mắt thấy đứng hoặc quay ngược')
+        if step > .5 * room: bad.append(f'{q["id"]}: {q.get("strands", 6)} strands turn {d:.0f}°/s, {step:.0f}° per frame while two strands are {room:.0f}° apart: the eye sees it turn backwards like a wheel. Fewer strands, or slower')
+        elif step > .33 * room: hint.append(f'{q["id"]}: moves {100 * step / room:.0f}% of the gap between two strands per frame, close to standing still or turning backwards for the eye')
     v = [q['share'] for q in L]
-    if max(v) / min(v) < 1.6: bad.append(f'nhanh nhất chỉ gấp {max(v) / min(v):.2f} lần chậm nhất, cả thân đi như một tấm. Cần từ 1,6 lần'.replace('.', ',', 1))
+    if max(v) / min(v) < 1.6: bad.append(f'the fastest is only {max(v) / min(v):.2f} times the slowest, the whole body goes like one sheet. At least 1.6 times'.replace('.', ',', 1))
     for p, q in zip(L, L[1:]):
         k = q['share'] / p['share']
-        if .87 < k < 1.15: bad.append(f'{p["id"]} và {q["id"]} chênh {100 * abs(k - 1):.0f}%, mắt không thấy trượt qua nhau. Từ 20% trở lên')
-        elif k > 2.2: hint.append(f'{q["id"]} nhanh gấp {k:.1f} lần tầng ngay trong nó, hai tầng đọc thành hai vật rời')
-        if k > 1 and q.get('width', 0) > p.get('width', 9e9): hint.append(f'{q["id"]} nhanh hơn mà lọn lại to hơn {p["id"]}. To thì nặng và chậm, mảnh thì nhanh')
-        if q.get('lift', 0) <= p.get('lift', 0): hint.append(f'{q["id"]} không nằm ngoài {p["id"]}: lift phải tăng dần, nếu không hai lớp chồng một chỗ và chớp')
-    if len({q.get('climb', 0) for q in L}) == 1: hint.append('mọi tầng leo cùng một tốc độ, chỉ trượt ngang. Tầng nhanh leo nhanh hơn thì ra đường xoắn khác nhau')
-    if len(L) > 5: hint.append(f'{len(L)} tầng: mắt chỉ tách được chừng 3 tới 5')
-    if W.release is not None and len({q.get('rip') for q in L}) == 1: hint.append('mọi tầng rách cùng một lúc. Tầng mảnh ngoài cùng rách trước, nền giữ lại sau cùng')
+        if .87 < k < 1.15: bad.append(f'{p["id"]} and {q["id"]} differ by {100 * abs(k - 1):.0f}%, the eye sees no sliding. At least 20%')
+        elif k > 2.2: hint.append(f'{q["id"]} is {k:.1f} times as fast as the layer right inside it, they read as two separate things')
+        if k > 1 and q.get('width', 0) > p.get('width', 9e9): hint.append(f'{q["id"]} is faster but its strands are larger than those of {p["id"]}. Large is heavy and slow, thin is fast')
+        if q.get('lift', 0) <= p.get('lift', 0): hint.append(f'{q["id"]} does not lie outside {p["id"]}: lift has to rise, or both layers share a place and flicker')
+    if len({q.get('climb', 0) for q in L}) == 1: hint.append('all layers climb at one speed and only slide sideways. When the fast one climbs faster the spirals differ')
+    if len(L) > 5: hint.append(f'{len(L)} layers: the eye separates about 3 to 5')
+    if W.release is not None and len({q.get('rip') for q in L}) == 1: hint.append('all layers tear at the same moment. The thin outer one tears first, the base last')
     return bad, hint, rows
 
 def resolve(sp, A): return {q['id']: Wind(q, A) for q in sp.get('winds', [])}

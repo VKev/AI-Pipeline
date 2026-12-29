@@ -39,31 +39,31 @@ def audit(sp, families):
         q, bad = given.get(f['id']), []
         row = dict(id=f['id'], name=f['name'], kind=f['kind'], count=len(f['ids']), bad=bad, **(q or {}))
         out.append(row)
-        if not q: bad.append('chưa có motion riêng'); continue
+        if not q: bad.append('has no motion of its own yet'); continue
         L = LIMITS[f['kind']]
         life = q.get('life')
-        if not (isinstance(life, list) and len(life) == 2 and all(map(num, life)) and 0 < life[0] <= life[1]): bad.append('life là [ngắn nhất, dài nhất], giây'); continue
-        if not num(q.get('grow')): bad.append('thiếu grow, giây tới lúc đủ dài'); continue
-        if not L['grow'][0] <= q['grow'] <= L['grow'][1]: bad.append(f"grow {q['grow']:g} s ngoài khoảng {L['grow'][0]:g}–{L['grow'][1]:g} s của {f['kind']}")
-        if life[0] < L['life'][0] or life[1] > L['life'][1]: bad.append(f"life {life[0]:g}–{life[1]:g} s ngoài khoảng {L['life'][0]:g}–{L['life'][1]:g} s của {f['kind']}")
-        if q['grow'] > .6 * life[0]: bad.append('mọc gần hết đời, không kịp đọc')
-        if life[1] < 1.15 * life[0] and f['kind'] not in ('mark', 'prop', 'shell', 'plate') and len(f['ids']) > 2: bad.append('mọi nét sống bằng nhau, sẽ tắt cùng lúc')
-        if q.get('hold') not in L['hold']: bad.append(f"hold là {', '.join(L['hold'])}")
-        if q.get('die') not in DIE: bad.append(f"die là {', '.join(DIE)}")
-        if q.get('force') not in vec: bad.append('force phải là một vector trong vectors')
-        if not str(q.get('where', '')).strip(): bad.append('thiếu where: gốc bám vào đâu, nằm trước hay sau')
+        if not (isinstance(life, list) and len(life) == 2 and all(map(num, life)) and 0 < life[0] <= life[1]): bad.append('life is [shortest, longest], seconds'); continue
+        if not num(q.get('grow')): bad.append('grow is missing, seconds until it is fully long'); continue
+        if not L['grow'][0] <= q['grow'] <= L['grow'][1]: bad.append(f"grow {q['grow']:g} s is outside {L['grow'][0]:g}–{L['grow'][1]:g} s for {f['kind']}")
+        if life[0] < L['life'][0] or life[1] > L['life'][1]: bad.append(f"life {life[0]:g}–{life[1]:g} s is outside {L['life'][0]:g}–{L['life'][1]:g} s for {f['kind']}")
+        if q['grow'] > .6 * life[0]: bad.append('grows for nearly all of its life, nobody can read it')
+        if life[1] < 1.15 * life[0] and f['kind'] not in ('mark', 'prop', 'shell', 'plate') and len(f['ids']) > 2: bad.append('all strokes live equally long and will go out together')
+        if q.get('hold') not in L['hold']: bad.append(f"hold is {', '.join(L['hold'])}")
+        if q.get('die') not in DIE: bad.append(f"die is {', '.join(DIE)}")
+        if q.get('force') not in vec: bad.append('force has to be a vector in vectors')
+        if not str(q.get('where', '')).strip(): bad.append('where is missing: what its root sits on, in front or behind')
         if f['kind'] in MORPH:
-            if not (isinstance(q.get('change'), list) and len(q['change']) >= 3): bad.append('thiếu change: ít nhất ba dáng từ lúc sinh tới lúc tan, dáng sau khác dáng trước')
-            if not str(q.get('vary', '')).strip(): bad.append('thiếu vary: hai hình cạnh nhau khác nhau ở đời, tốc độ, cỡ, chiều cuộn thế nào')
-        if f['kind'] == 'fork' and life[1] > .5 and not (isinstance(q.get('change'), list) and len(q['change']) >= 3): bad.append('sống quá 0,5 s thì cần change: ít nhất ba dáng, ví dụ khép kín, bung, mỏng, gãy')
+            if not (isinstance(q.get('change'), list) and len(q['change']) >= 3): bad.append('change is missing: at least three silhouettes from birth to end, each unlike the one before')
+            if not str(q.get('vary', '')).strip(): bad.append('vary is missing: how two neighbours differ in life, speed, size, turn')
+        if f['kind'] == 'fork' and life[1] > .5 and not (isinstance(q.get('change'), list) and len(q['change']) >= 3): bad.append('lives longer than 0.5 s and needs change: at least three silhouettes, for example closed, open, thin, broken')
         a = q.get('after')
-        if a and a not in known: bad.append(f'after: không có họ {a}')
-        if a and not num(q.get('lag')): bad.append('có after thì cần lag, giây trễ sau nét chính')
-        if f['kind'] in ('bolt', 'bend', 'fork') and f['anatomy']['branch'].strip().lower() not in ('none', 'không có') and f['kind'] in ('bolt', 'bend', 'fork') and not str(q.get('branch', '')).strip(): bad.append('thiếu branch: nhánh ra cùng khung hay trễ, tắt trước hay sau thân')
+        if a and a not in known: bad.append(f'after: there is no family {a}')
+        if a and not num(q.get('lag')): bad.append('after needs lag, seconds behind the main stroke')
+        if f['kind'] in ('bolt', 'bend', 'fork') and f['anatomy']['branch'].strip().lower() not in ('none', 'không có') and f['kind'] in ('bolt', 'bend', 'fork') and not str(q.get('branch', '')).strip(): bad.append('branch is missing: do the branches come with the trunk or later, go out before or after it')
     same = {}
     for r in out:
         if r.get('life') and r['kind'] not in ('mark', 'prop', 'shell', 'plate', 'crystal'): same.setdefault((tuple(r['life']), r.get('grow')), []).append(r)
     for g in same.values():
         if len(g) > 2:
-            for r in g: r['bad'].append('chép cùng nhịp với ' + ', '.join(x['id'] for x in g if x is not r))
+            for r in g: r['bad'].append('copies the timing of ' + ', '.join(x['id'] for x in g if x is not r))
     return out

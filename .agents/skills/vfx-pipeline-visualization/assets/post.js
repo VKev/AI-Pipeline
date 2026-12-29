@@ -1,5 +1,5 @@
 /* ================= bước Màn hình: hiệu ứng trên cả khung hình =================
-   Dữ liệu do vfx-post ghi. Mẫu chạy bằng đúng khối HAUKY cắt từ runtime của vfx-creator, đặt lên ảnh ref gần nhất chưa có hiệu ứng. */
+   Dữ liệu do screen.py của vfx-parts ghi. Mẫu chạy bằng đúng khối HAUKY cắt từ runtime của vfx-creator, đặt lên ảnh ref gần nhất chưa có hiệu ứng. */
 const SCR = D.post ? D.post.effects : [], SVOC = D.words.post.kinds, SMEAS = D.post && D.post.measure, S_OFF = id => !!(A.fxOff || {})[id]; let SGL = null;
 function screenGl() {
   if (SGL) return SGL; const c = canvas2(640, 360), g = c.getContext('webgl2', { alpha: false, preserveDrawingBuffer: true }); if (!g) return SGL = { off: 'trình duyệt không có WebGL2' };
@@ -49,7 +49,7 @@ function screenFacts() {
 const screenPart = p => { const q = SCR.filter(e => (e.parts || []).includes(p.id)), no = (D.post.leave || {})[p.id]; return q.length ? `<p>Part này là hiệu ứng trên cả khung hình, nên chạy bằng hậu kỳ chứ không dựng thành lớp trong cảnh.</p>${q.map(screenCard).join('')}` : `<p>Part này nằm trong cảnh, không phải hiệu ứng màn hình.${no ? ' ' + esc(no) : ''} Hiệu ứng màn hình phủ lên nó như phủ lên mọi thứ khác.</p>`; };
 const screenMade = () => `${SCR.length} hiệu ứng, ${Object.keys(D.post.skip || {}).length} loại đã xét mà không dùng`;
 const screenTools = () => [...(V ? [press('postRef', 'Mẫu trên ảnh ref', A.postRef)] : []), ...SCR.map(e => press('fx-' + e.id, esc(e.name), !S_OFF(e.id)))];
-/* cho post.py compare: ảnh sạch, mẫu, ảnh ref của một hiệu ứng */
+/* cho screen.py compare: ảnh sạch, mẫu, ảnh ref của một hiệu ứng */
 function postPair(id) { const e = SCR.find(q => q.id === id), i = S_seen(e), w = Math.min(960, W), url = src => { const c = canvas2(w, Math.round(w / AR)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/png'); }; return { t: RT[i], seen: i + 1, clean: url(imgs[e.clean - 1]), sample: url(screenApply(e.clean - 1, SCR.filter(q => q.id === id || (q.with || []).includes(id)), RT[i], w)), ref: url(imgs[i]) }; }
 function screenCheck(put) {
   if (!D.post) return; const G = screenGl(); put(!G.off, 'Shader hậu kỳ chạy được', G.off || `${SCR.length} hiệu ứng`); if (G.off) return; const c = canvas2(240, Math.round(240 / AR)), g = c.getContext('2d', { willReadFrequently: true }), read = s => { g.drawImage(s, 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height).data; }, dead = [];

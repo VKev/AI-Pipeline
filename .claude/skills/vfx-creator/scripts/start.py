@@ -181,7 +181,7 @@ def layer(s, q, order):
     i = q["id"]
     d, t, m = s.d3.get(i, {}), s.texture(i), s.anim.get(i, {})
     form = d.get("form") or "sprite"
-    if s.forms[form]["kind"] == "none":
+    if s.forms[form]["kind"] == "none" or q.get("carrier") in ("warp", "screen") or (q.get("light") or {}).get("kind") == "mirror":
         return None
     (t0, t1, one), items = s.when(q), s.items.get(i, [])
     many = d.get("place") == "particles" and bool(items) or not d and len(items) > 3
@@ -377,6 +377,26 @@ def layer(s, q, order):
     return {"id": L.pop("id"), "todo": "; ".join(todo), **L}
 
 
+def lamps(s):
+    """Đèn của bước 3D → lights của runtime. Runtime có bốn đèn điểm, nên đèn dạng vạch thành hai điểm khi còn chỗ."""
+    from page import shades
+    rows, out = s.space.get("lights") or [], []
+    room = 4 - len(rows)
+    for q in rows:
+        tone = next((r[len(r) // 2][1] for i in q["from"] if (r := s.texture(i).get("ramp"))), "#ffffff")
+        c = shades.linear(shades.rgbs([tone])[0])
+        a, top, z = q["time"]
+        spots = [q["at"]] if not q.get("to") else [add(q["at"], mul(sub(q["to"], q["at"]), u)) for u in ((.25, .75) if room > 0 else (.5,))]
+        room -= len(spots) - 1
+        # runtime sáng theo 1 / (1 + d²·k), không nhân góc chiếu: nửa sáng ở r khi 1/k = r² − h². r nhỏ hơn h thì không tới được, lấy hẹp nhất mà chân đèn chưa tắt
+        h, wide = q["height"], min(20, max(.5 * q["height"] ** 2, q["reach"] ** 2 - q["height"] ** 2, .1))
+        hot = (1 + h * h / wide) / len(spots)                               # chân đèn luôn sáng thêm đúng một lần màu của mặt đó
+        for n, P in enumerate(spots):
+            out.append({"id": q["id"] + (f".{n + 1}" if len(spots) > 1 else ""), "at": V(P), "hdr": [F(hot * x / max(max(c), 1e-3)) for x in c], "curve": [[F(max(0, a - .01)), 0], [F(max(a, min(top, z) - .01)), 1], [F(max(top, z)), 0]],
+                        "k": F(1 / wide)})
+    return out[:4]
+
+
 def screen(post):
     """Bước Màn hình → post, shake, bloom của effect.json, và lời nhắc cho thứ runtime không tự làm (khựng, chậm nhịp)."""
     out, say, punch = {}, [], None
@@ -404,7 +424,7 @@ def start(folder, out):
     if out.exists():
         sys.exit(f"{out} đã có, không ghi đè. Sửa tiếp tệp đó hoặc chọn tên khác.")
     if s.lack:
-        need = {"d3": "vfx-3d", "texture": "vfx-texture", "animation": "vfx-animation", "post": "vfx-post"}
+        need = {"d3": "vfx-3d", "texture": "vfx-texture", "animation": "vfx-animation", "post": "vfx-parts (screen.py)"}
         print("Chưa có bước", ", ".join(need[k] for k in s.lack) + ": nháp sẽ đoán phần đó. Nên chạy đủ rồi mới dựng.")
     sp, end, cam = s.space, s.space.get("end") or 2, s.space["camera"]
     mid = mul([sum(c["at"][k] for c in sp["components"]) for k in range(3)], 1 / len(sp["components"]))
@@ -459,7 +479,7 @@ def start(folder, out):
             d["why"] = f"Hiệu ứng màn hình {owned[d['id']]['id']}, chạy ở post"
     styles = [s.texture(q["id"]).get("style") for q in s.parts["parts"]]
     spec = {"title": s.parts["title"], "situation": "", "style": "stylized" if sum(x in ("brush", "cel", "line", "flat") for x in styles) > len(styles) / 4 else "", "fps": 30, "duration": [0, F(end, 2)],
-            "film": marks, "bloom": .045, **over, "groups": [{"id": "main", "name": s.parts["title"], "at": 0}], "cameras": cams, "stage": {"actors": actors(sp)}, "components": comps, "refs": refs, "layers": layers, "details": detail, "changes": change,
+            "film": marks, "bloom": .045, **over, "groups": [{"id": "main", "name": s.parts["title"], "at": 0}], "cameras": cams, "stage": {"actors": actors(sp)}, "components": comps, "refs": refs, "layers": layers, **({"lights": lit} if (lit := lamps(s)) else {}), "details": detail, "changes": change,
             "notes": [*([f"Camera suy từ ảnh: {cam['why']}"] if cam.get("why") else []), *remind], "review": []}
     if cam.get("shots"):          # nhiều góc máy: target nằm ngang tầm effect của đoạn đó, để xoay thì effect ở giữa
         spec["shots"] = []

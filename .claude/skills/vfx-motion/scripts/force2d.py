@@ -30,7 +30,7 @@ DOES = {    # what a part does. The first three are done by the quad, the next f
 BODY = {'floor': 'sàn', 'wall': 'tường', 'person': 'người, thân bị trúng hoặc người ra đòn', 'weapon': 'vũ khí, nòng, gậy', 'block': 'khối, đá, hòm', 'shield': 'khiên, cầu chắn'}
 MATTER, HOLD = ('hard', 'brittle', 'soft'), ('fixed', 'heavy', 'held', 'loose')
 GIVES = ('recoil', 'splash', 'spread', 'bounce', 'knock', 'stop', 'crack')
-RAW = 'CHƯA SOÁT'
+RAW = 'NOT REVIEWED'
 
 text = lambda v: isinstance(v, str) and bool(v.strip())
 num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
@@ -40,7 +40,7 @@ deg = lambda x, y: math.degrees(math.atan2(-y, x)) % 360          # y of a pictu
 apart = lambda a, b: abs((a - b + 180) % 360 - 180)
 ARROW = '→↗↑↖←↙↓↘'
 say_way = lambda d: f'{ARROW[round(d / 45) % 8]} {d:.0f}°'
-vi = lambda v, n=1: f'{v:.{n}f}'.rstrip('0').rstrip('.').replace('.', ',') if n else f'{v:.0f}'
+vi = lambda v, n=1: f'{v:.{n}f}'.rstrip('0').rstrip('.') if n else f'{v:.0f}'
 
 
 def mean_way(V):
@@ -128,9 +128,9 @@ many = lambda data: {t['id'] for t in data['tracks'] if (t.get('count') or 1) > 
 
 def draft(data, plan, parts, shift=None):
     boxes, n = {t['id']: t['boxes'] for t in data['tracks']}, len(data['files']); laws = {}
-    for p in parts: g = measure(p, boxes, n, shift, many(data)); laws[p['id']] = dict(does=guess(p, g), force='F0', why=f'{RAW}: máy đoán từ hộp.')
-    return dict(points={'TAM': [round(v) for v in plan['origin']]}, forces=[dict(id='F0', main=1, kind='blast', name='Lực chính', at='TAM', time=[1, n], peak=1, strength=10, parts=[p['id'] for p in parts], why=f'{RAW}: lực chính đi từ đâu tới đâu, mạnh nhất ở ảnh nào. Viết các lực khác theo nó.')],
-                bodies=[dict(id='SAN', name='Sàn', what='floor', at='TAM', matter='hard', hold='fixed', gives=['stop'], why=f'{RAW}: thêm người ra đòn, vũ khí, thân bị trúng, tường, khiên. Không có sàn thì xóa.')], laws=laws)
+    for p in parts: g = measure(p, boxes, n, shift, many(data)); laws[p['id']] = dict(does=guess(p, g), force='F0', why=f'{RAW}: guessed from the boxes.')
+    return dict(points={'TAM': [round(v) for v in plan['origin']]}, forces=[dict(id='F0', main=1, kind='blast', name='Main force', at='TAM', time=[1, n], peak=1, strength=10, parts=[p['id'] for p in parts], why=f'{RAW}: from where to where does the main force go, on which picture does it peak? Write the other forces after it.')],
+                bodies=[dict(id='SAN', name='Floor', what='floor', at='TAM', matter='hard', hold='fixed', gives=['stop'], why=f'{RAW}: add the attacker, the weapon, the body that is hit, walls, shields. Delete this when there is no floor.')], laws=laws)
 
 
 def validate(data, plan, parts, check):
@@ -177,55 +177,55 @@ def audit(data, plan, parts, shift=None):
     boxes, n = {t['id']: t['boxes'] for t in data['tracks']}, len(data['files']); P, F, L = plan['points'], {v['id']: v for v in plan['forces']}, plan['laws']; B = {q['id']: q for q in plan.get('bodies') or []}
     M, laws = {p['id']: measure(p, boxes, n, shift, many(data)) for p in parts}, []
     for p in parts:
-        k, q, g = p['id'], L[p['id']], M[p['id']]; does = some(q['does']); bad, say = [], []; ok = text(q.get('against')); wrong = (lambda s: say.append(s + ' (đã giải thích)')) if ok else bad.append
-        if RAW in q['why']: bad.append('law còn là bản nháp của máy, chưa ai soát')
+        k, q, g = p['id'], L[p['id']], M[p['id']]; does = some(q['does']); bad, say = [], []; ok = text(q.get('against')); wrong = (lambda s: say.append(s + ' (explained)')) if ok else bad.append
+        if RAW in q['why']: bad.append('law is still a draft of the machine, nobody reviewed it')
         if g['seen']:
-            if g.get('one') == 'slide' and 'scroll' not in does: wrong('vân trượt trong đường bao đứng yên, mà does không có scroll')
-            if 'scroll' in does and g.get('one') in ('card', 'grains'): wrong(f"does ghi scroll mà bước Part đo ra {'cả tấm đi chung' if g['one'] == 'card' else 'hạt rời mỗi hạt một đường'}")
-            if 'move' in does and g['pictures'] > 2 and (g.get('total', 0) < .1): wrong(f"does ghi move mà tâm chỉ dời {vi(100 * g.get('total', 0), 0)}% cỡ của nó")
-            if 'still' in does and len(does) == 1 and g['pictures'] > 2 and (g.get('total', 0) > .5 or g.get('grow', 1) > 1.8): wrong(f"does ghi still mà hộp dời {vi(100 * g.get('total', 0), 0)}% cỡ của nó, to {vi(g.get('grow', 1))} lần")
-            if 'fly' in does and p.get('carrier') in ('card', 'sheet'): wrong('does ghi fly mà bước Part ghi đây là một tấm hoặc một mesh. Một tấm thì nét trên nó không tự bay')
-            if 'flash' in does and g['pictures'] > 6: wrong(f"does ghi flash mà thấy trong {g['pictures']} ảnh")
-        elif q['force'] == 'none': say.append('không thấy trên ảnh, suy ra')
+            if g.get('one') == 'slide' and 'scroll' not in does: wrong('the texture slides inside a still outline, but does has no scroll')
+            if 'scroll' in does and g.get('one') in ('card', 'grains'): wrong(f"does says scroll, the Part step measured {'one card that moves as a whole' if g['one'] == 'card' else 'separate pieces with their own paths'}")
+            if 'move' in does and g['pictures'] > 2 and (g.get('total', 0) < .1): wrong(f"does says move, but the centre shifts by only {vi(100 * g.get('total', 0), 0)}% of its size")
+            if 'still' in does and len(does) == 1 and g['pictures'] > 2 and (g.get('total', 0) > .5 or g.get('grow', 1) > 1.8): wrong(f"does says still, but the box shifts by {vi(100 * g.get('total', 0), 0)}% of its size and grows {vi(g.get('grow', 1))} times")
+            if 'fly' in does and p.get('carrier') in ('card', 'sheet'): wrong('does says fly, but the Part step says this is one card or one mesh. Marks on one card do not fly by themselves')
+            if 'flash' in does and g['pictures'] > 6: wrong(f"does says flash, but it is seen in {g['pictures']} pictures")
+        elif q['force'] == 'none': say.append('not seen on the picture, inferred')
         w = flows(g, does); laws.append(dict(id=k, name=p['name'], does=does, force=q['force'], why=q['why'], way=q.get('way', w[0] if w else None), measured={a: b for a, b in g.items() if a != 'go'}, bad=bad, say=say, **{a: q[a] for a in ('with', 'against', 'curve') if a in q}))
     out = []
     for k, v in F.items():
-        at, want = spot(v, F, P), aim(v, F, P); mine = [q for q in laws if q['force'] == k]; bad, say, ways, ring = [], [], [], []; ok = text(v.get('against')); wrong = (lambda s: say.append(s + ' (đã giải thích)')) if ok else bad.append
-        if RAW in v['why']: bad.append('lực này còn là bản nháp của máy, chưa ai soát')
-        if not mine and not text(v.get('unseen')): bad.append('chưa part nào chịu lực này. Gắn part vào, hoặc ghi unseen: vì sao nó có mà ref không cho thấy')
+        at, want = spot(v, F, P), aim(v, F, P); mine = [q for q in laws if q['force'] == k]; bad, say, ways, ring = [], [], [], []; ok = text(v.get('against')); wrong = (lambda s: say.append(s + ' (explained)')) if ok else bad.append
+        if RAW in v['why']: bad.append('this force is still a draft of the machine, nobody reviewed it')
+        if not mine and not text(v.get('unseen')): bad.append('no part answers to this force. Attach one, or write unseen: why it exists although the reference does not show it')
         for q in mine:
             g = M[q['id']]; f = flows(g, q['does'])
             if f and want is not None: ways.append((apart(f[0], want), f[1], q['id'], f[0]))
             if (r := around(g, at)): ring.append((*r, q['id'], g))
             born = g['seen'] and g['seen'][0]
-            if born and not v['time'][0] - 1.01 <= born <= v['time'][1] + 1.01: wrong(f"{q['id']} hiện ở ảnh {born}, ngoài lúc lực tác động ({vi(v['time'][0])}–{vi(v['time'][1])})")
+            if born and not v['time'][0] - 1.01 <= born <= v['time'][1] + 1.01: wrong(f"{q['id']} appears in picture {born}, while the force does not act ({vi(v['time'][0])}–{vi(v['time'][1])})")
         lim = {'push': 35, 'lift': 45, 'weight': 60, 'react': 60, 'hit': 100}.get(v['kind'], 40)
         if ways:
             off = [w for w in ways if w[0] > lim]; good = [w for w in ways if w[0] <= lim]
-            if good: say.append(f"{len(good)} part đi đúng hướng, lệch {vi(statistics.median(w[0] for w in good), 0)}° so với mũi tên")
-            for w in off: wrong(f'{w[2]} đo ra {say_way(w[3])}, lệch {vi(w[0], 0)}° so với lực ({say_way(want)})')
+            if good: say.append(f"{len(good)} parts go the right way, {vi(statistics.median(w[0] for w in good), 0)}° off the arrow")
+            for w in off: wrong(f'{w[2]} measured {say_way(w[3])}, {vi(w[0], 0)}° off the force ({say_way(want)})')
         if ring and v['kind'] in ('pull', 'blast', 'spread', 'swirl', 'hit'):
             m = sum(r[2] for r in ring); R, T = (sum(r[i] * r[2] for r in ring) / m for i in (0, 1)); who = ', '.join(r[3] for r in ring)
-            if v['kind'] == 'swirl': (say.append if abs(T) > .3 else wrong)(f"{who}: quay quanh tâm {vi(abs(T), 2)}/1, {'ngược' if T > 0 else 'thuận'} chiều kim đồng hồ")
-            else: (say.append if (R < -.3 if v['kind'] == 'pull' else R > (.2 if v['kind'] == 'hit' else .3)) else wrong)(f"{who}: hướng {'vào' if R < 0 else 'ra'} {vi(abs(R), 2)}/1 so với tâm lực")
+            if v['kind'] == 'swirl': (say.append if abs(T) > .3 else wrong)(f"{who}: turns round the centre {vi(abs(T), 2)}/1, {'counterclockwise' if T > 0 else 'clockwise'}")
+            else: (say.append if (R < -.3 if v['kind'] == 'pull' else R > (.2 if v['kind'] == 'hit' else .3)) else wrong)(f"{who}: goes {'in' if R < 0 else 'out'} {vi(abs(R), 2)}/1 from the centre of the force")
         if v['kind'] == 'weight':
             fall = [r['measured']['fall'] for r in mine if 'fall' in r['measured']]
-            if fall: (say.append if statistics.median(fall) > .1 else wrong)(f'đường bay cong xuống {vi(statistics.median(fall), 2)} px mỗi ảnh²' if statistics.median(fall) > .1 else 'đường bay không cong xuống')
-        if mine and not ways and not ring: say.append('hộp không đủ để đo hướng, đọc bằng mắt')
-        if not all(1 <= t <= n for t in v['time']) and not text(v.get('unseen')): bad.append(f'time ra ngoài {n} ảnh, ghi unseen: ảnh không cho thấy lúc nào')
+            if fall: (say.append if statistics.median(fall) > .1 else wrong)(f'the path bends down by {vi(statistics.median(fall), 2)} px per picture²' if statistics.median(fall) > .1 else 'the path does not bend down')
+        if mine and not ways and not ring: say.append('too few boxes to measure a direction, read it by eye')
+        if not all(1 <= t <= n for t in v['time']) and not text(v.get('unseen')): bad.append(f'time leaves the {n} pictures, write unseen: the pictures do not show when')
         # who answers this force
         if v['kind'] == 'push' or v['kind'] == 'blast' and v.get('main'):
             back = [q for q in F.values() if q.get('of') == k]
-            if v['kind'] == 'push' and not any(q['kind'] in ('hit', 'spread') for q in back) and not text(v.get('lands')): bad.append('lực đẩy tới nơi mà không có gì đáp lại (hit, spread). Nó đập vào đâu? Không trúng gì thì ghi lands')
-            if v['kind'] == 'push' and not any(q['kind'] == 'react' for q in back) and not text(v.get('noreact')): bad.append('thứ phóng ra lực không bị giật lại (react). Ref không cho thấy thì ghi noreact')
+            if v['kind'] == 'push' and not any(q['kind'] in ('hit', 'spread') for q in back) and not text(v.get('lands')): bad.append('the push arrives and nothing answers (hit, spread). What does it hit? If nothing, write lands')
+            if v['kind'] == 'push' and not any(q['kind'] == 'react' for q in back) and not text(v.get('noreact')): bad.append('what fires is not pushed back (react). If the reference shows none, write noreact')
         out.append(dict(id=k, name=v['name'], kind=v['kind'], word=KINDS[v['kind']][0], main=bool(v.get('main')), of=v.get('of'), on=v.get('on'), at=at, spot=v.get('at'), to=P[v['to']] if v.get('to') else None, toward=v.get('to'), dir=want, time=v['time'], peak=v.get('peak'), strength=v['strength'], why=v['why'], parts=[q['id'] for q in mine], bad=bad, say=say, reach=v.get('reach'), **{a: v[a] for a in ('unseen', 'lands', 'noreact', 'against') if a in v}))
     hard = []
     for k, q in B.items():
         on = [v for v in F.values() if v.get('on') == k]; bad = [f"{RAW.lower()}"] if RAW in q['why'] else []
         for give, kind in (('recoil', 'react'), ('splash', 'hit'), ('spread', 'spread')):
-            if give in q['gives'] and not any(v['kind'] == kind for v in on): bad.append(f'gives ghi {give} mà không lực {kind} nào ghi on: {k}')
+            if give in q['gives'] and not any(v['kind'] == kind for v in on): bad.append(f'gives says {give}, but no force {kind} has it as on: {k}')
         hard.append(dict(q, px=P[q['at']], word=BODY[q['what']], bad=bad, answers=[v['id'] for v in on]))
-    if not B and not text(plan.get('nobody')): out[0]['bad'].append('chưa kể vật cứng nào (sàn, người, vũ khí, đích). Đúng là không có thì ghi nobody')
+    if not B and not text(plan.get('nobody')): out[0]['bad'].append('no solid is named (floor, person, weapon, target). If there really is none, write nobody')
     return dict(points=P, forces=out, bodies=hard, laws=laws, fps=plan.get('fps'), camera=plan.get('camera', ''))
 
 
@@ -250,7 +250,7 @@ def selftest():
     g = measure(P('UP', hull(up.values()), up, carrier='grains'), up, n); assert g['fall'] < .8, g['fall']; assert measure(parts[2], B, n)['fall'] > 5
     sit = {'D': [box(300 + (4 if j % 2 else -4), 200, 30) for j in range(8)], 'C': [box(300 + 9 * j, 200) for j in range(8)], **{f'E{i}': [box(300 + (12 + 9 * j) * math.cos(i), 200 + (12 + 9 * j) * math.sin(i)) for j in range(8)] for i in range(4)}}
     g = measure(dict(id='S', name='S', union=[[200, 100, 200, 200]] * 8, members=[[k, list(range(8))] for k in sit], carrier='grains'), sit, 8, crowd={'C'}); assert {q[0] for q in g['go']} == {'E0', 'E1', 'E2', 'E3'}, g['go']
-    print('ĐẠT: lộ dần, bung ra, rơi, hãm không bị đọc thành rơi, đĩa nháy tại chỗ không tính là bay, vân trượt; hướng khai ngược bị bắt')
+    print('PASS: wiped in, bursting, falling, braking is not read as falling, a disc that flickers in place does not count as flying, sliding texture; a force declared the wrong way is caught')
 
 
 if __name__ == '__main__':

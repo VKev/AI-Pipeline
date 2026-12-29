@@ -41,10 +41,10 @@ python scripts/gate.py BƯỚC INPUT_DIR --save           # đo cổng của m�
 | # | Skill | Trả lời | Đọc từ | Cổng |
 |---|---|---|---|---|
 | 1 | `vfx-bbox` | trong ảnh có những gì, vật nào mới, vật nào cũ | ảnh ref | `bbox` |
-| 2 | `vfx-parts` | thứ nào là một part, thứ nào là hai part đè lên nhau | 1 | `parts`, cộng lời soát bằng mắt |
+| 2 | `vfx-parts` | thứ nào là một part, thứ nào là hai part đè lên nhau; đâu chỉ là ánh hắt, phản chiếu, bề mặt gì; đâu là vùng méo tàng hình, đâu là hiệu ứng màn hình (`screen.py`), ảnh ref nào bị nó bẻ méo | 1 | `parts`, cộng lời soát bằng mắt |
 | 3 | `vfx-motion` | trên ảnh 2D: lực nào đẩy cái gì, mỗi part thật ra làm gì (dời, trượt vân, lộ dần, bay từng hạt) | 1, 2 | `motion` |
-| 4 | `vfx-3d` | dựng lại trong 3D: camera, vector, mô phỏng đường bay; mỗi part là quad billboard, mesh phẳng, Crossed Planes, mesh kéo dài hay khối đặc, và UV | 1, 2, 3 | `d3` |
-| 5 | `vfx-post` | cái gì xảy ra với cả khung hình, ảnh ref nào bị nó bẻ méo | 1, 3, 4 | không có, so bằng `compare` |
+| 4 | `vfx-3d` | dựng lại trong 3D: camera, vector, mô phỏng đường bay; mỗi part là quad billboard, mesh phẳng, Crossed Planes, mesh kéo dài hay khối đặc, và UV; đèn nào hắt lên mặt nào | 1, 2, 3 | `d3` |
+| 5 | `vfx-parts`, lệnh `screen.py settle` | treo hiệu ứng màn hình của bước 2 vào lực, điểm gắn và đồng hồ vừa có ở 3, 4. Chỉ một lệnh | 2, 3, 4 | không có, so bằng `screen.py compare` |
 | 6 | `vfx-texture` | cần hình gì, lấy từ đâu, chỗ nào là nhiễu | 2, 4, 5 | `texture` |
 | 7 | `vfx-animation` | hình đổi thế nào trong một đời hạt | 2, 4, 5, 6 | `animation` |
 | 8 | `vfx-creator` | effect chạy được, đặt cạnh ref | 2 tới 7 | `creator` |
@@ -54,7 +54,7 @@ Thứ tự này không đổi chỗ được:
 
 - **Motion đọc trên ảnh, 3D dựng trong không gian**: Motion chỉ dùng điểm ảnh và số ảnh. Mét, camera, độ sâu, mô phỏng hạt đều ở 3D. Bay sai trong 3D mà mũi tên trên ảnh đúng thì sửa ở 3D.
 - **Part trước Motion**: đường bay là của một part. Gộp nhầm hai thứ thì đường bay đo ra là trung bình của cả hai.
-- **Màn hình trước Texture**: méo, tách màu, chớp bẻ hỏng chính tấm ảnh dùng để lấy texture. Biết ảnh nào bị thì mới tránh hoặc gỡ được.
+- **Màn hình tìm ngay ở Part, trước Motion và Texture**: rung máy trông y như vật dời, còn méo, tách màu, chớp bẻ hỏng chính tấm ảnh dùng để lấy texture. Biết ảnh nào bị thì mới trừ, tránh hoặc gỡ được. `settle` sau 3D vì lúc đó mới có mét và giây.
 - **Texture trước Animation**: phải biết hình là vẽ sẵn, cháy dần hay do nhiễu thì mới chọn được cách cho nó động.
 
 Bước sau **không ghi được** khi một bước nó đọc chưa qua cổng. Script in `Dừng:` nghĩa là chưa có gì được ghi.
@@ -104,14 +104,15 @@ Hình sai mà sửa thẳng ở bản dựng thì chỉ che lỗi, lần sau v�
 | Thiếu hẳn một thứ: tia lửa, mảng đen, vầng sáng ngoài | 1 BBox, rồi 2 Part | `sweep.py gaps`, `soft`: có hộp chưa. Có hộp thì xem part nào nhận |
 | Một hình nửa đen nửa sáng, mỗi khung một khác, "hai vòng nằm lên nhau" | 2 Part | `peel.py`, `cover.py`, `gate.py see`: hai đồng hồ thì là hai part |
 | Thiếu lực, không giật, không dội, hiểu nhầm vân trượt là vật bay | 3 Motion | mũi tên trên ảnh ở bước Motion |
-| Đúng ở góc ref mà bay sai khi xoay, sai độ sâu | 4 3D, mục `space` | góc 90° và từ trên của bước 3D, dòng "so với mũi tên 2D" |
+| Đúng ở góc ref mà bay sai khi xoay, sai độ sâu | 4 3D, mục `space` | góc 90° và từ trên của bước 3D, dòng "against the 2D arrow" |
 | Vân chạy ngược, có đường nối, miệng ống lộ vết cắt | 4 3D, mục `uv` | Lưới UV ở bước 3D |
 | Xoay ra thì dẹt thành một tờ, mất hình | 4 3D: cả đám hạt dẹt thì sửa emitter, một hình dẹt thì đổi kiểu hoặc ghi `fill` | bản đồ góc nhìn ở bước 3D, `angles.py measure` |
 | Lộ tấm, sai cỡ, trượt khỏi điểm gắn | 4 3D | `turn.py`, cổng `d3` |
-| Góc ref trùng khít mà xoay ra thành quả bóng nhăn, mảnh vỏ cong | 4 3D: tấm quay về camera bị đọc thành cầu thật | mục "Bốn bậc của tròn" trong `choose-form.md`, `form3d.py check`, `orbit.py sheet --only --zoom` |
+| Góc ref trùng khít mà xoay ra thành quả bóng nhăn, mảnh vỏ cong | 4 3D: tấm quay về camera bị đọc thành cầu thật | mục "Four rungs of round" trong `choose-form.md`, `form3d.py check`, `orbit.py sheet --only --zoom` |
 | Đủ hình, đúng màu mà nhìn nghèo, trơn, thiếu nét so với ref | 6 Texture | `../vfx-texture/scripts/detail.py compare --box` ở vùng bận nhất: vùng dày nét dưới 0,75 lần ref, hoặc nét đúng chỗ dưới 50% |
-| Nền, gạch, người bị cong; viền đỏ lam; nháy; rung; đúng hình mà thiếu lực | 5 Màn hình | `bend.py read`, `post.py compare` |
-| Texture mang theo màu, gạch nền, hoặc hình của part khác | 6 Texture. Lấy từ ảnh bị méo thì về 5, dính part khác thì về 2 | `clean.py list`, `cover.py table` |
+| Nền, gạch, người bị cong; viền đỏ lam; nháy; rung; đúng hình mà thiếu lực | 2 Part, mục màn hình (`screen.py plan`), rồi 5 | `bend.py read`, `screen.py compare` |
+| Vũng sáng trên sàn, vệt phản chiếu trôi khỏi chỗ khi xoay; sàn bóng mà dựng ra mờ, hoặc ngược lại | 2 Part (`light`, `materials`), rồi 4 3D (`space.lights`) | `surface.py` của `vfx-parts`, dòng `light` khi `shape.py check` |
+| Texture mang theo màu, gạch nền, hoặc hình của part khác | 6 Texture. Lấy từ ảnh bị méo hoặc dính part khác thì về 2 | `clean.py list`, `cover.py table` |
 | Sai dáng, sai nét, mép quá gắt hoặc quá nhòe | 6 Texture | `texture.py compare` |
 | Vân mỗi khung một khác mà dựng ra đứng yên hoặc giật như lật ảnh | 6 Texture (`made`: nhiễu hay cháy dần), rồi 7 Animation | `noisefit.py read` |
 | Đứng hình, tan sai kiểu, tắt quá sớm hoặc quá muộn | 7 Animation | `life.py strip`, cổng `animation` |
@@ -129,7 +130,7 @@ Hình sai mà sửa thẳng ở bản dựng thì chỉ che lỗi, lần sau v�
 | 2 Part | 3, 4, 5, 6, 7, 8 |
 | 3 Motion | 4, 5, 6, 7, 8 |
 | 4 3D | 5, 6, 7, 8 |
-| 5 Màn hình | 6, 7, 8 |
+| Chỉ phần màn hình của 2 | 5, 6, 7, 8 |
 | 6 Texture | 7, 8 |
 | 7 Animation | 8 |
 | 8 Bản dựng | chỉ đo lại cổng `creator` và các góc |

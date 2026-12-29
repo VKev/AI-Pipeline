@@ -1,0 +1,737 @@
+{
+ "kinds": {
+  "bloom": {
+   "name": "Quầng sáng (bloom)",
+   "run": "scene",
+   "does": "Chỗ rất sáng loang ra ngoài mép",
+   "when": "Lõi, tia, mép nóng có HDR trên 1. Gần như effect sáng nào cũng dùng. Độ mạnh dò trên cả đoạn: tăng từng nấc tới khi số khung thiếu quầng hết giảm (KN fire-arrow: 0,25).",
+   "not": "Chỉnh theo một khung. Quầng rộng hơn vài chục điểm ảnh là một lớp riêng, bloom không thay được.",
+   "asks": true,
+   "params": {
+    "amount": [
+     "độ mạnh, cố định cả effect",
+     0,
+     0.4,
+     0.045
+    ]
+   },
+   "en": {
+    "does": "Very bright places bleed over their edge",
+    "when": "Cores, beams and hot edges with HDR above 1, so almost every glowing effect. Find the strength over the whole sequence: raise it step by step until the number of frames that lack glow stops falling",
+    "not": "Tuning on one frame. A glow wider than a few dozen pixels is a layer of its own, bloom does not replace it",
+    "params": {
+     "amount": "strength, one value for the whole effect"
+    }
+   }
+  },
+  "chroma": {
+   "name": "Tách màu đỏ lam",
+   "run": "post",
+   "does": "Kênh đỏ và kênh lam lệch nhau ngược chiều từ một tâm ra rìa, mép hình có viền đỏ một bên, lam một bên",
+   "when": "Nhịp chạm mạnh, năng lượng, không gian bị bẻ. Mạnh trong vài khung rồi rút.",
+   "not": "Để suốt ở mức cao: chữ, đường ngắm nhòe, nhìn lâu mỏi mắt.",
+   "asks": true,
+   "params": {
+    "amount": [
+     "mỗi kênh lệch bao nhiêu ở góc khung, tính theo chiều cao khung",
+     0,
+     0.06,
+     0.01
+    ],
+    "power": [
+     "1 là lệch đều dần, 2–3 là chỉ rìa mới lệch",
+     0.3,
+     4,
+     1.5
+    ]
+   },
+   "en": {
+    "does": "Red and blue shift in opposite directions away from a centre, edges get a red rim on one side and a blue one on the other",
+    "when": "A strong hit, energy, bent space. Strong for a few frames, then gone",
+    "not": "Left on at a high level: text and crosshair blur, the eye tires",
+    "params": {
+     "amount": "shift of each channel at the corner, in frame heights",
+     "power": "1 grows evenly, 2–3 only the rim shifts"
+    }
+   }
+  },
+  "invert": {
+   "name": "Khung âm bản",
+   "run": "post",
+   "flash": true,
+   "does": "Cả khung đảo màu một hai khung: tối thành sáng, sáng thành tối",
+   "when": "Đúng khung chạm của một đòn lớn nhất trong effect, một lần.",
+   "not": "Đòn thường, đòn đánh liên tục, nền vốn đã sáng.",
+   "asks": true,
+   "params": {
+    "gain": [
+     "độ sáng của ảnh âm bản",
+     0.2,
+     2,
+     1
+    ],
+    "mono": [
+     "0 là đảo từng kênh màu, 1 là chỉ đảo sáng tối rồi nhuộm bằng hai màu dưới",
+     0,
+     1,
+     0
+    ],
+    "keep": [
+     "1 là chỗ vốn trắng nóng không bị đảo",
+     0,
+     1,
+     0
+    ],
+    "colorIn": [
+     "màu nền ở gần tâm sau khi đảo",
+     "color",
+     "#ffffff"
+    ],
+    "colorOut": [
+     "màu nền ở rìa sau khi đảo",
+     "color",
+     "#ffffff"
+    ],
+    "spread": [
+     "bán kính bắt đầu và kết thúc chỗ chuyển hai màu, 1 là góc khung",
+     "pair",
+     [
+      0.15,
+      0.9
+     ]
+    ]
+   },
+   "en": {
+    "does": "The whole frame turns negative for one or two frames",
+    "when": "Exactly the contact frame of the biggest hit, once",
+    "not": "Normal hits, repeated hits, backgrounds that are bright already",
+    "params": {
+     "gain": "brightness of the negative",
+     "mono": "0 inverts each channel, 1 swaps light and dark only and tints with the two colours below",
+     "keep": "1 keeps white hot places from being inverted",
+     "colorIn": "background colour near the centre after inverting",
+     "colorOut": "background colour at the rim after inverting",
+     "spread": "radius where the change between the two colours starts and ends, 1 is the corner"
+    }
+   }
+  },
+  "twotone": {
+   "name": "Khung hai tông",
+   "run": "post",
+   "flash": true,
+   "does": "Cả khung chỉ còn hai màu phẳng, hình thành bóng cắt giấy",
+   "when": "Nhịp chạm kiểu anime, đi trước hoặc sau khung âm bản.",
+   "not": "Effect tả thực; quá ba khung liền.",
+   "asks": false,
+   "params": {
+    "threshold": [
+     "độ sáng tách hai tông",
+     0,
+     1,
+     0.4
+    ],
+    "soft": [
+     "bề dày chỗ chuyển",
+     0,
+     0.5,
+     0.03
+    ],
+    "dark": [
+     "màu phần tối",
+     "color",
+     "#000000"
+    ],
+    "light": [
+     "màu phần sáng",
+     "color",
+     "#ffffff"
+    ]
+   },
+   "en": {
+    "does": "The whole frame has two flat colours left, shapes become paper cuts",
+    "when": "Anime style contact beat, before or after a negative",
+    "not": "Realistic effects, more than three frames in a row",
+    "params": {
+     "threshold": "brightness that separates the two tones",
+     "soft": "width of the transition",
+     "dark": "colour of the dark part",
+     "light": "colour of the light part"
+    }
+   }
+  },
+  "flash": {
+   "name": "Chớp phủ màu",
+   "run": "post",
+   "flash": true,
+   "does": "Một màu phủ đều lên cả khung rồi tắt",
+   "when": "Nổ, chí mạng, chiêu cuối. Lên trong một khung, tắt trong 0,05–0,2 s.",
+   "not": "Đã có khối sáng choán hết khung: khối đó đã là chớp.",
+   "asks": true,
+   "params": {
+    "amount": [
+     "độ phủ lúc mạnh nhất",
+     0,
+     1,
+     0.8
+    ],
+    "color": [
+     "màu phủ",
+     "color",
+     "#ffffff"
+    ]
+   },
+   "en": {
+    "does": "One colour covers the frame evenly, then goes",
+    "when": "Explosion, critical hit, ultimate. Up within one frame, gone in 0.05–0.2 s",
+    "not": "A bright mass already fills the frame: that mass is the flash",
+    "params": {
+     "amount": "cover at its strongest",
+     "color": "colour of the cover"
+    }
+   }
+  },
+  "shake": {
+   "name": "Rung camera",
+   "run": "camera",
+   "does": "Cả khung giật rồi dao động tắt dần",
+   "when": "Có va chạm nặng và người chơi ở gần. Lệch hẳn ngay khung chạm, tắt trong 0,2–0,6 s.",
+   "not": "Ref có camera đứng yên và người dùng muốn giống ref; đòn nhẹ.",
+   "asks": true,
+   "params": {
+    "amp": [
+     "lệch xa nhất, mét ở chỗ tâm effect",
+     0,
+     0.6,
+     0.12
+    ],
+    "freq": [
+     "số lần dao động mỗi giây",
+     2,
+     40,
+     18
+    ]
+   },
+   "en": {
+    "does": "The whole frame jerks, then swings out",
+    "when": "A heavy hit close to the player. Full offset on the contact frame, gone in 0.2–0.6 s",
+    "not": "A reference with a still camera that has to be matched, light hits",
+    "params": {
+     "amp": "furthest offset, metres at the centre of the effect",
+     "freq": "swings per second"
+    }
+   }
+  },
+  "zoom": {
+   "name": "Ép khung hình",
+   "run": "camera",
+   "does": "Góc nhìn khép vào vài phần trăm rồi trả lại",
+   "when": "Cùng nhịp với rung, hoặc trong lúc gồng.",
+   "not": "Người chơi đang ngắm; hơn 6%.",
+   "asks": false,
+   "params": {
+    "amount": [
+     "ép bao nhiêu phần góc nhìn",
+     0,
+     0.15,
+     0.035
+    ]
+   },
+   "en": {
+    "does": "The view closes in by a few percent and comes back",
+    "when": "Together with a shake, or during the wind up",
+    "not": "While the player aims, or above 6%",
+    "params": {
+     "amount": "share of the view angle that is closed"
+    }
+   }
+  },
+  "hitstop": {
+   "name": "Khựng nhịp",
+   "run": "time",
+   "does": "Mọi thứ đứng lại vài khung ngay lúc chạm",
+   "when": "Trúng đòn cận chiến, chí mạng: 0,03–0,12 s.",
+   "not": "Effect chạy một mình không có đòn đánh: chỉ thấy như bị giật.",
+   "asks": true,
+   "params": {
+    "seconds": [
+     "đứng bao lâu",
+     0.01,
+     0.3,
+     0.06
+    ]
+   },
+   "en": {
+    "does": "Everything stands still for a few frames at contact",
+    "when": "Melee hit, critical hit: 0.03–0.12 s",
+    "not": "An effect that plays alone, without a hit: it only looks like a stutter",
+    "params": {
+     "seconds": "how long it stands still"
+    }
+   }
+  },
+  "slowmo": {
+   "name": "Chậm nhịp",
+   "run": "time",
+   "does": "Thời gian chạy chậm lại một đoạn",
+   "when": "Đòn kết, chiêu cuối trong cảnh cắt.",
+   "not": "Giữa lúc người chơi đang điều khiển.",
+   "asks": false,
+   "params": {
+    "rate": [
+     "tốc độ lúc chậm nhất, 1 là bình thường",
+     0.05,
+     1,
+     0.3
+    ]
+   },
+   "en": {
+    "does": "Time runs slower for a while",
+    "when": "Finishing blow, ultimate in a cut scene",
+    "not": "While the player is in control",
+    "params": {
+     "rate": "speed at its slowest, 1 is normal"
+    }
+   }
+  },
+  "shock": {
+   "name": "Sóng méo khung",
+   "run": "post",
+   "does": "Một vòng khúc xạ nở ra từ tâm nổ, nền sau nó bị đẩy cong",
+   "when": "Nổ, dậm, dịch chuyển, trên nền có chi tiết để thấy méo.",
+   "not": "Nền trống một màu: méo mà không ai thấy.",
+   "asks": true,
+   "params": {
+    "amount": [
+     "đẩy xa nhất, theo chiều cao khung",
+     -0.15,
+     0.15,
+     0.03
+    ],
+    "width": [
+     "bề dày vòng, theo chiều cao khung",
+     0.01,
+     0.5,
+     0.08
+    ],
+    "radius": [
+     "bán kính lúc đầu và lúc cuối, theo chiều cao khung",
+     "pair",
+     [
+      0.05,
+      0.7
+     ]
+    ]
+   },
+   "spot": true,
+   "en": {
+    "does": "A refracting ring runs outward from a centre and pushes the background behind it",
+    "when": "Explosion, stomp, teleport, on a background with detail",
+    "not": "An empty background of one colour: nobody sees it",
+    "params": {
+     "amount": "furthest push, in frame heights",
+     "width": "thickness of the ring, in frame heights",
+     "radius": "radius at the start and at the end, in frame heights"
+    }
+   }
+  },
+  "warp": {
+   "name": "Méo cục bộ",
+   "run": "post",
+   "does": "Nền và người quanh một điểm lượn sóng như nhìn qua hơi nóng, mỗi chỗ lệch một hướng, ra khỏi bán kính thì hết hẳn; nhiều chỗ chạy cùng lúc được",
+   "when": "Phát bắn, trúng đòn, gồng: ô gạch, đường thẳng, viền người quanh đó bị cong trong vài khung.",
+   "not": "Nền trống một màu, hoặc cả khung cùng xê dịch (đó là rung).",
+   "asks": true,
+   "params": {
+    "radius": [
+     "tầm ảnh hưởng, theo chiều cao khung",
+     0.03,
+     1.2,
+     0.28
+    ],
+    "amount": [
+     "dời xa nhất, theo chiều cao khung",
+     0,
+     0.08,
+     0.006
+    ],
+    "scale": [
+     "số hạt nhiễu trên một chiều cao khung",
+     2,
+     60,
+     18
+    ],
+    "push": [
+     "phần đẩy tỏa tâm, 0 là chỉ có nhiễu",
+     0,
+     1,
+     0.1
+    ],
+    "speed": [
+     "nhiễu trôi nhanh chậm",
+     0,
+     12,
+     2.4
+    ]
+   },
+   "spot": true,
+   "en": {
+    "does": "Background and people around one point ripple as if seen through hot air. Every place moves its own way, beyond the radius nothing moves. Several at once are possible",
+    "when": "Shot, hit, wind up: tiles, straight lines and outlines bend there for a few frames",
+    "not": "An empty background, or the whole frame moves together (that is a shake)",
+    "params": {
+     "radius": "reach, in frame heights",
+     "amount": "furthest shift, in frame heights",
+     "scale": "noise grains per frame height",
+     "push": "share of outward push, 0 is noise only",
+     "speed": "how fast the noise drifts"
+    }
+   }
+  },
+  "radial": {
+   "name": "Nhòe tỏa tâm",
+   "run": "post",
+   "does": "Hình nhòe dọc theo tia từ tâm ra, tâm vẫn nét",
+   "when": "Lao tới, nổ sát mặt, một hai nhịp.",
+   "not": "Kéo dài hơn nửa giây; máy yếu.",
+   "asks": true,
+   "params": {
+    "amount": [
+     "độ dài vệt nhòe, phần khoảng cách tới tâm",
+     0,
+     0.5,
+     0.12
+    ]
+   },
+   "en": {
+    "does": "The picture blurs along rays from a centre that stays sharp",
+    "when": "A dash, an explosion in the face, one or two beats",
+    "not": "Longer than half a second, weak machines",
+    "params": {
+     "amount": "length of the blur, as a share of the distance to the centre"
+    }
+   }
+  },
+  "smear": {
+   "name": "Nhòe một hướng",
+   "run": "post",
+   "does": "Cả khung kéo vạch song song theo một góc, như camera giật trong lúc phơi khung",
+   "when": "Một tới bốn khung ngay sau cú bật dây, cú chạm có rung. Đổi góc giữa các khung thì đặt nhiều cái nối nhau.",
+   "not": "Khi hình đã nhấc từ chính khung nhòe của ref: nhòe hai lần. Khi chỉ một vật chạy nhanh: đó là vệt của vật.",
+   "asks": false,
+   "params": {
+    "amount": [
+     "độ dài vệt, theo chiều cao khung",
+     0,
+     0.12,
+     0.02
+    ],
+    "angle": [
+     "góc vệt, độ; 0 là ngang, dương là nghiêng xuống phải",
+     -180,
+     180,
+     0
+    ]
+   },
+   "en": {
+    "does": "The whole frame is dragged into parallel streaks at one angle, as if the camera jerked during the exposure",
+    "when": "One to four frames right after a release or a hit that shakes. When the angle changes per frame, chain several",
+    "not": "The drawing was lifted from a smeared frame of the reference: it would blur twice. One fast object: that is the trail of the object",
+    "params": {
+     "amount": "length of the streaks, in frame heights",
+     "angle": "angle in degrees, 0 is horizontal, positive leans down to the right"
+    }
+   }
+  },
+  "blur": {
+   "name": "Nhòe cả khung",
+   "run": "post",
+   "does": "Mất nét toàn khung",
+   "when": "Choáng, ngất, chuyển cảnh.",
+   "not": "Để che chi tiết xấu.",
+   "asks": false,
+   "params": {
+    "amount": [
+     "bán kính nhòe, theo chiều cao khung",
+     0,
+     0.05,
+     0.012
+    ]
+   },
+   "en": {
+    "does": "The whole frame loses its sharpness",
+    "when": "Stun, faint, scene change",
+    "not": "To hide ugly detail",
+    "params": {
+     "amount": "blur radius, in frame heights"
+    }
+   }
+  },
+  "edge": {
+   "name": "Nhiễu màu ở rìa khung",
+   "run": "post",
+   "does": "Mảng hoặc vân đỏ lam hiện ở rìa màn hình, giữa khung vẫn sạch",
+   "when": "Báo năng lượng đang tụ hoặc vừa nổ: mắt nhìn giữa, rìa cảm nhận.",
+   "not": "Rìa khung có thanh máu, bản đồ cần đọc.",
+   "asks": true,
+   "params": {
+    "amount": [
+     "rìa bị vặn bao xa, theo chiều cao khung",
+     0,
+     0.15,
+     0.02
+    ],
+    "ink": [
+     "vân màu tự sáng cỡ nào",
+     0,
+     3,
+     0.5
+    ],
+    "scale": [
+     "số mảng dọc chiều cao khung",
+     1,
+     30,
+     5
+    ],
+    "inner": [
+     "bán kính bắt đầu, 1 là góc khung",
+     0,
+     0.95,
+     0.45
+    ],
+    "speed": [
+     "vân trôi nhanh cỡ nào",
+     0,
+     20,
+     0.6
+    ],
+    "polar": [
+     "0 là mảng loang, 1 là vòng và tia quanh tâm",
+     0,
+     1,
+     0
+    ],
+    "ridge": [
+     "0 là mảng mềm, 1 là gân mảnh",
+     0,
+     1,
+     0
+    ],
+    "split": [
+     "vân lam nằm xa tâm hơn vân đỏ bao nhiêu, theo chiều cao khung",
+     0,
+     0.15,
+     0
+    ],
+    "apart": [
+     "0 là hai màu cùng một vân, số khác là hai vân riêng",
+     0,
+     20,
+     4
+    ],
+    "colorA": [
+     "màu mảng thứ nhất",
+     "color",
+     "#a01020"
+    ],
+    "colorB": [
+     "màu mảng thứ hai",
+     "color",
+     "#1828a0"
+    ]
+   },
+   "en": {
+    "does": "Red and blue patches or grain at the rim of the screen, the middle stays clean",
+    "when": "Energy gathers or has just burst: the eye looks at the middle and feels the rim",
+    "not": "Health bars or a map sit at the rim",
+    "params": {
+     "amount": "how far the rim is twisted, in frame heights",
+     "ink": "how strongly the grain glows by itself",
+     "scale": "patches per frame height",
+     "inner": "radius where it starts, 1 is the corner",
+     "speed": "how fast it drifts",
+     "polar": "0 are clouds, 1 are rings and rays round the centre",
+     "ridge": "0 are soft patches, 1 are thin veins",
+     "split": "how much further out the blue grain sits than the red one, in frame heights",
+     "apart": "0 is one grain for both colours, any other number gives two separate grains",
+     "colorA": "colour of the first grain",
+     "colorB": "colour of the second grain"
+    }
+   }
+  },
+  "vignette": {
+   "name": "Tối hoặc nhuộm bốn góc",
+   "run": "post",
+   "does": "Bốn góc chìm vào một màu, mắt dồn về giữa",
+   "when": "Đang gồng, sắp có đòn lớn, máu thấp (đỏ).",
+   "not": "Nền ref vốn tối góc sẵn: đó là ánh sáng của cảnh.",
+   "asks": true,
+   "params": {
+    "amount": [
+     "đậm nhất ở góc",
+     0,
+     1,
+     0.6
+    ],
+    "inner": [
+     "bán kính bắt đầu",
+     0,
+     1,
+     0.45
+    ],
+    "soft": [
+     "độ dài chỗ chuyển",
+     0.05,
+     1,
+     0.55
+    ],
+    "color": [
+     "màu góc",
+     "color",
+     "#000000"
+    ]
+   },
+   "en": {
+    "does": "The four corners sink into one colour, the eye is led to the middle",
+    "when": "Wind up, a big blow is coming, low health (red)",
+    "not": "The reference has dark corners all the time: that is the light of the scene",
+    "params": {
+     "amount": "darkest value at the corner",
+     "inner": "radius where it starts",
+     "soft": "length of the transition",
+     "color": "colour of the corners"
+    }
+   }
+  },
+  "grade": {
+   "name": "Đổi tông cả cảnh",
+   "run": "post",
+   "does": "Sáng, tối, gắt, bạc màu, nhuộm màu toàn khung",
+   "when": "Cảnh tối đi để effect nổi, bạc màu lúc khựng, ám màu của chiêu.",
+   "not": "Chỉ một vùng quanh effect sáng lên: đó là ánh hắt, việc của lớp sáng.",
+   "asks": true,
+   "params": {
+    "exposure": [
+     "số bậc sáng, −1 là tối còn một nửa",
+     -4,
+     4,
+     0
+    ],
+    "contrast": [
+     "1 là giữ nguyên",
+     0.2,
+     3,
+     1
+    ],
+    "saturation": [
+     "0 là đen trắng, 1 là giữ nguyên",
+     0,
+     3,
+     1
+    ],
+    "tint": [
+     "màu nhân lên cả khung",
+     "color",
+     "#ffffff"
+    ]
+   },
+   "en": {
+    "does": "Exposure, contrast, saturation or tint of the whole frame changes",
+    "when": "The scene darkens so that the effect stands out, colours drain during a hitstop, the tint of a spell",
+    "not": "Only the surroundings of the effect get brighter: that is light cast on the scene, a part",
+    "params": {
+     "exposure": "stops, −1 is half as bright",
+     "contrast": "1 keeps it",
+     "saturation": "0 is grey, 1 keeps it",
+     "tint": "colour multiplied over the frame"
+    }
+   }
+  },
+  "lines": {
+   "name": "Vạch tập trung",
+   "run": "post",
+   "does": "Vạch nhọn từ rìa chỉ vào tâm, kiểu manga",
+   "when": "Lao nhanh, đòn kết phong cách vẽ tay.",
+   "not": "Effect tả thực; hơn nửa giây.",
+   "asks": false,
+   "params": {
+    "amount": [
+     "độ đậm",
+     0,
+     1,
+     0.8
+    ],
+    "count": [
+     "số vạch quanh vòng",
+     10,
+     300,
+     90
+    ],
+    "inner": [
+     "vạch dừng cách tâm bao xa",
+     0,
+     0.95,
+     0.45
+    ],
+    "rate": [
+     "số lần đổi vạch mỗi giây",
+     0,
+     30,
+     15
+    ],
+    "color": [
+     "màu vạch",
+     "color",
+     "#ffffff"
+    ]
+   },
+   "en": {
+    "does": "Pointed lines from the rim aim at the centre, manga style",
+    "when": "Fast dash, finishing blow in a hand drawn style",
+    "not": "Realistic effects, longer than half a second",
+    "params": {
+     "amount": "strength",
+     "count": "lines round the circle",
+     "inner": "how far from the centre they stop",
+     "rate": "changes of the pattern per second",
+     "color": "colour of the lines"
+    }
+   }
+  },
+  "grain": {
+   "name": "Hạt nhiễu",
+   "run": "post",
+   "does": "Nhiễu hạt li ti trên cả khung",
+   "when": "Phong cách phim, tín hiệu hỏng.",
+   "not": "Để thay chi tiết còn thiếu của texture.",
+   "asks": false,
+   "params": {
+    "amount": [
+     "độ đậm",
+     0,
+     0.4,
+     0.06
+    ]
+   },
+   "en": {
+    "does": "Fine noise over the whole frame",
+    "when": "Film look, broken signal",
+    "not": "To stand in for missing texture detail",
+    "params": {
+     "amount": "strength"
+    }
+   }
+  }
+ },
+ "runs": {
+  "post": "shader chạy trên ảnh đã dựng xong",
+  "scene": "một thông số của cảnh, cố định cả effect",
+  "camera": "camera di chuyển",
+  "time": "đồng hồ của trận đấu"
+ },
+ "runsEn": {
+  "post": "shader on the finished picture",
+  "scene": "one setting of the scene, fixed for the whole effect",
+  "camera": "the camera moves",
+  "time": "the clock of the fight"
+ }
+}

@@ -18,7 +18,7 @@ Trả lời một câu cho mỗi part: **hình trên hạt thay đổi thế nà
 
 Đường dẫn script tính từ thư mục skill này.
 
-- **Khung có hiệu ứng màn hình không kể đời của hạt.** Sóng méo, tách màu, nhòe làm mọi thứ cùng méo một lúc. Ảnh nào phải tránh, ảnh nào phải gỡ thì bước Màn hình đã ghi: `python ../vfx-post/scripts/clean.py list INPUT_DIR`. Hình méo ở đúng khung đó mà khung sau lành lại thì là màn hình, không phải `warp` của hạt.
+- **Khung có hiệu ứng màn hình không kể đời của hạt.** Sóng méo, tách màu, nhòe làm mọi thứ cùng méo một lúc. Ảnh nào phải tránh, ảnh nào phải gỡ thì bước Màn hình đã ghi: `python ../vfx-parts/scripts/clean.py list INPUT_DIR`. Hình méo ở đúng khung đó mà khung sau lành lại thì là màn hình, không phải `warp` của hạt.
 - Một hạt thường là cả một mảng bọt, một lọn khói: phải đọc được mảng đó sinh, uốn, thủng, đứt, mất ra sao rồi mới chọn kỹ thuật.
 - **Một hình vẽ, một luật đổi.** Biến đổi thấy trên ref gần như luôn tái tạo được bằng nhiễu, thời gian, và nhiều hạt lệch giờ. Vẽ từng khung là bậc cuối của [thang kỹ thuật](references/choose-technique.md#thang-kỹ-thuật-thử-từ-trên-xuống), kể cả khi có video ref.
 - **Đứng yên cũng là một câu trả lời.** Gần một nửa số lớp trong thư viện để texture nguyên, chỉ đổi cỡ và độ đặc. Lớp nào cũng cuộn thì cả effect sôi như nhau, mắt không có chỗ nghỉ.

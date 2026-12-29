@@ -21,11 +21,11 @@ import journal
 HERE = Path(__file__).resolve().parent.parent
 NAME = "vfx-pipeline-visualization.html"
 MARK, OLD = "<!-- vfx-pipeline-visualization:2 -->", "<!-- vfx-pipeline-visualization:1 -->"
-SKILL = {"bbox": "vfx-bbox", "parts": "vfx-parts", "motion": "vfx-motion", "d3": "vfx-3d", "post": "vfx-post", "texture": "vfx-texture",
+SKILL = {"bbox": "vfx-bbox", "parts": "vfx-parts", "post": "vfx-parts", "motion": "vfx-motion", "d3": "vfx-3d", "texture": "vfx-texture",
          "animation": "vfx-animation", "creator": "vfx-creator", "story": "vfx-pipeline-visualization"}
 KEYS = ("images", *SKILL)
 # mỗi bước đọc những bước nào: để biết bước nào đã cũ khi bước trước nó đổi
-READS = {"parts": ("bbox",), "motion": ("bbox", "parts"), "d3": ("parts", "motion"), "post": ("bbox", "motion", "d3"), "texture": ("parts", "d3", "post"),
+READS = {"parts": ("bbox",), "motion": ("bbox", "parts"), "d3": ("parts", "motion"), "post": ("bbox", "parts"), "texture": ("parts", "d3", "post"),
          "animation": ("parts", "d3", "post", "texture"), "creator": ("parts", "motion", "d3", "post", "texture", "animation"), "story": ("creator",)}
 # bước có cổng dựng lại (gate.py). Bước đọc nó chỉ ghi được khi cổng đã qua với đúng bản đang có
 GATED = ("bbox", "parts", "motion", "d3", "texture", "animation")
@@ -182,6 +182,9 @@ class Book:
             newer = [q for q, r in m.get("from", {}).items() if q in self.raw and self.rev(q) != r]
             if newer and k in self.raw and k not in out and k != "story":
                 out[k] = {"hard": False, "text": f"làm trước lần sửa gần nhất của {', '.join(SKILL[q] for q in newer)}"}
+        d, s = self.get("post"), self.space() or {}
+        if d and "post" not in out and s.get("clock") and d.get("clock") != s["clock"] and any(q.get("when") for q in d["effects"]):
+            out["post"] = {"hard": False, "text": "còn tính theo số thứ tự ảnh hoặc giờ cũ, chạy screen.py settle của vfx-parts để treo vào giây và điểm gắn của bước 3D"}
         return out
 
     def save(self):
@@ -394,11 +397,13 @@ def respace(space, stand, parts):
     solids = []
     for q in space.get("solids") or []:                          # vật cứng dời theo điểm gắn, giữ nguyên cỡ thật
         far = sub(new[q["anchor"]], old[q["anchor"]]) if q.get("anchor") in new else [0, 0, 0]
-        solids.append({**{k: q.get(k) for k in ("id", "name", "shape", "matter", "hold", "gives", "why", "jolt", "bad", "say")}, **({"shot": q["shot"]} if q.get("shot") else {}), "shift": far,
+        solids.append({**{k: q.get(k) for k in ("id", "name", "shape", "matter", "hold", "gives", "why", "jolt", "bad", "say")}, **{k: q[k] for k in ("material", "finish") if q.get(k)}, **({"shot": q["shot"]} if q.get("shot") else {}), "shift": far,
                        "look": {k: add(v, far) if k in ("a", "b", "c", "p") else v for k, v in q["look"].items()}})
     shift = {q["id"]: q.pop("shift") for q in solids}
+    drift = lambda k: sub(new[k], old[k]) if k in new else [0, 0, 0]
+    lamps = [{**q, "at": add(q["at"], drift(q.get("anchor"))), **({"to": add(q["to"], drift(q.get("end")))} if q.get("to") else {})} for q in space.get("lights") or []]
     contacts = [{**m, "at": add(m["at"], shift.get(m["solid"], [0, 0, 0]))} for m in space.get("contacts") or []]
-    return {"camera": cam, "anchors": new, "clock": space.get("clock"), "fps": space.get("fps"), "items": items, "vectors": vectors, "solids": solids, "contacts": contacts,
+    return {"camera": cam, "anchors": new, "clock": space.get("clock"), "fps": space.get("fps"), "items": items, "vectors": vectors, "solids": solids, "lights": lamps, "contacts": contacts,
             "components": [{**{k: c.get(k) for k in ("id", "name", "mode", "why", "anchor", "toward")}, **({"shot": c["shot"]} if c.get("shot") else {}), "at": new[c["anchor"]]} for c in space["components"]],
             "forces": [{k: f.get(k) for k in ("id", "name", "kind", "at", "time")} for f in space.get("forces") or []]}
 
@@ -433,7 +438,7 @@ def package(book):
 
 
 # từ vựng dùng chung giữa script và trang: dạng khối, kiểu texture, kỹ thuật animation
-WORDS = {"d3": "vfx-3d/assets/forms.json", "texture": "vfx-texture/assets/styles.json", "animation": "vfx-animation/assets/techniques.json", "post": "vfx-post/assets/effects.json"}
+WORDS = {"d3": "vfx-3d/assets/forms.json", "texture": "vfx-texture/assets/styles.json", "animation": "vfx-animation/assets/techniques.json", "post": "vfx-parts/assets/effects.json"}
 VIEWS = {"bbox": "vfx-bbox/assets/viewer.html", "motion": "vfx-motion/assets/viewer.html", "parts": "vfx-parts/assets/viewer.html", "creator": "vfx-creator/assets/web/viewer.html"}
 
 

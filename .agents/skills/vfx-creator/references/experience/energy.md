@@ -2,7 +2,7 @@
 
 **Loại:** Kinh nghiệm. **Nguồn:** một video tham khảo 9,9 giây, 30 khung mỗi giây, hình gốc 640 × 339, một góc máy cố định. Dựng hai lần: lần đầu 74 lớp vẽ bằng công thức, trượt vì dựng hết một lượt rồi mới so; lần sau dùng phim tách từ video, 60 lớp, khớp góc ref nhưng xoay ra lộ tấm và phải vá nhiều. **Đừng lấy cách làm phim ở đây làm mẫu**: cách mặc định là [layers.md](../layers.md), phần dùng lại được là nhịp, màu, độ mềm.
 
-**Đọc khi** effect là năng lượng, phép thuật, laser khóa rồi nổ trên nền tối. Nổ nói chung ở [situations/explosion.md](../situations/explosion.md), cách tách phim ở [film-from-video.md](../film-from-video.md) (có bảng lỗi khi tách và khi xoay), phần màn hình ở `../vfx-post/references/experience/energy.md`.
+**Đọc khi** effect là năng lượng, phép thuật, laser khóa rồi nổ trên nền tối. Nổ nói chung ở [situations/explosion.md](../situations/explosion.md), cách tách phim ở [film-from-video.md](../film-from-video.md) (có bảng lỗi khi tách và khi xoay), phần màn hình ở `../vfx-parts/references/experience/energy.md`.
 
 ## Nhịp đo được
 
